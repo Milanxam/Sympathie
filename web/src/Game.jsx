@@ -1,6 +1,7 @@
+import { AnimatePresence, motion } from "framer-motion";
 import { useGame } from "./useGame.js";
 import { useI18n } from "./i18n.js";
-import { Screen, Brand, ConnectionBadge } from "./components/ui.jsx";
+import { Screen, Brand, ConnectionBadge, Spinner } from "./components/ui.jsx";
 import Lobby from "./screens/Lobby.jsx";
 import PromptScreen from "./screens/PromptScreen.jsx";
 import Ranking from "./screens/Ranking.jsx";
@@ -26,7 +27,10 @@ export default function Game({ code, name, playerId, onLeave }) {
         <Screen>
           <div className="flex flex-1 flex-col items-center justify-center gap-4">
             <Brand />
-            <p className="animate-pulse text-muted">{t("game.joining", { code })}</p>
+            <p className="flex items-center gap-2 text-muted">
+              <Spinner />
+              {t("game.joining", { code })}
+            </p>
           </div>
         </Screen>
       </>
@@ -59,7 +63,17 @@ export default function Game({ code, name, playerId, onLeave }) {
   return (
     <>
       <ConnectionBadge status={status} />
-      {screen}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={state.phase}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.22, ease: "easeOut" }}
+        >
+          {screen}
+        </motion.div>
+      </AnimatePresence>
     </>
   );
 }

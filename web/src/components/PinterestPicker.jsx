@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Search } from "lucide-react";
+import { Spinner } from "./ui.jsx";
 import { useI18n } from "../i18n.js";
 import { searchImages } from "../net.js";
 
@@ -105,7 +106,7 @@ export default function PinterestPicker({ onAdd, onSave, disabled, addLabel, emb
         disabled={disabled || loading || adding || !query.trim()}
         className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-surface py-2.5 text-sm font-bold text-primary ring-1 ring-border disabled:opacity-50"
       >
-        <Search className="h-4 w-4" />
+        {loading ? <Spinner /> : <Search className="h-4 w-4" />}
         {loading ? t("pin.searching") : t("pin.search")}
       </button>
 

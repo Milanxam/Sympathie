@@ -4,27 +4,27 @@
 
 /* Fallback palette before JS runs (must match theme.js `earthy`). */
 :root {
-  --color-bg: #fbf6ef;
-  --color-surface: #fffcf8;
-  --color-surface-muted: #f6efe6;
-  --color-border: #e8ddd2;
-  --color-text: #3a322a;
-  --color-text-soft: #5c5148;
-  --color-text-muted: #8a7d72;
-  --color-text-faint: #a8988c;
-  --color-accent: #f3d5c8;
-  --color-accent-hover: #ebc9ba;
-  --color-accent-text: #3a322a;
-  --color-accent-soft: #f8e6de;
-  --color-accent-dark: #e4c4b6;
+  --color-bg: #f4f0e6;
+  --color-surface: #fffcf6;
+  --color-surface-muted: #d7e6f0;
+  --color-border: #e2d9cc;
+  --color-text: #2c3338;
+  --color-text-soft: #4a545c;
+  --color-text-muted: #7a848c;
+  --color-text-faint: #9aa4ac;
+  --color-accent: #5c849c;
+  --color-accent-hover: #4e7388;
+  --color-accent-text: #4e7088;
+  --color-accent-soft: #d7e6f0;
+  --color-accent-dark: #6e94ae;
   --color-olive: #c9d9c4;
   --color-success: #7a9a78;
   --color-success-soft: #d5e4d2;
   --color-warning: #c4a15a;
   --color-danger: #c48b90;
   --color-danger-hover: #b0747a;
-  --color-on-accent: #3a322a;
-  --color-on-dark: #3a322a;
+  --color-on-accent: #fffcf6;
+  --color-on-dark: #2c3338;
   --color-overlay: rgba(58, 50, 42, 0.55);
   --color-shadow: #3a322a;
   --color-chart-0: #f3d5c8;
@@ -41,20 +41,17 @@
   --color-avatar-5: #e4efe6;
   --color-avatar-6: #f4e0d4;
   --color-avatar-7: #f7e8dc;
-  --tone-blush: #f3d5c8;
-  --tone-sage: #e4efe4;
-  --tone-rose: #f6e4e8;
-  --tone-mix: color-mix(in srgb, #f3d5c8 48%, #e4efe4);
+  --tone-blush: #fffcf6;
+  --tone-sage: #fffcf6;
+  --tone-rose: #fffcf6;
+  --tone-mix: #d7e6f0;
 }
 
 html {
   min-height: 100%;
-  background-color: #fbf6ef;
-  background-image: url("/paper-background.png");
-  background-size: cover;
-  background-position: center top;
-  background-attachment: fixed;
-  background-repeat: no-repeat;
+  background-color: #f4f0e6;
+  background-image: radial-gradient(rgba(80, 70, 50, 0.045) 0.7px, transparent 0.7px);
+  background-size: 3px 3px;
   color: var(--color-text);
 }
 

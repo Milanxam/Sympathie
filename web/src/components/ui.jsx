@@ -47,6 +47,17 @@ export function Brand({ small }) {
 
 // ---- Buttons ---------------------------------------------------------------
 
+export function Spinner({ className = "h-4 w-4" }) {
+  return (
+    <motion.span
+      aria-hidden
+      className={`inline-block shrink-0 rounded-full border-2 border-current border-t-transparent ${className}`}
+      animate={{ rotate: 360 }}
+      transition={{ repeat: Infinity, duration: 0.8, ease: "linear" }}
+    />
+  );
+}
+
 export function Button({
   children,
   variant = "primary",

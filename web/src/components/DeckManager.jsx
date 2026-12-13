@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
   Camera,
@@ -16,6 +17,7 @@ import { useI18n } from "../i18n.js";
 import { uploadImage, resolveSrc, importSearchedImage, searchBoard } from "../net.js";
 import { useAuth } from "../auth.js";
 import AccountBox from "./AccountBox.jsx";
+import { Spinner } from "./ui.jsx";
 import EmojiTextDeck from "./EmojiTextDeck.jsx";
 import PinterestBoard from "./PinterestBoard.jsx";
 import PinterestPicker from "./PinterestPicker.jsx";
@@ -350,7 +352,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
               onClick={() => commit(decks, d.id)}
               className={`cursor-pointer rounded-xl p-3 ring-1 ${
                 active
-                  ? "bg-[color-mix(in_srgb,#f3d5c8_55%,#fffcf8)] ring-[#e4c4b6]"
+                  ? "bg-surface-muted ring-[var(--color-accent)]"
                   : "bg-surface ring-border"
               }`}
             >
@@ -473,11 +475,19 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
           />
         </AddPanel>
       </div>
-      {uploading && (
-        <div className="mt-3 rounded-xl bg-surface-muted px-4 py-3 text-center text-sm font-semibold text-primary ring-1 ring-border">
-          {t("deck.uploading", uploading)}
-        </div>
-      )}
+      <AnimatePresence>
+        {uploading && (
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-surface-muted px-4 py-3 text-sm font-semibold text-primary ring-1 ring-border"
+          >
+            <Spinner />
+            {t("deck.uploading", uploading)}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
     <div className="mt-3">
       <AccountBox />
@@ -589,9 +599,9 @@ function PhotoCreate({ disabled, onCreate, t }) {
 function StackedCardsIcon() {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden className="shrink-0">
-      <rect x="8" y="2.5" width="12" height="15" rx="2.2" fill="#E4EFE4" />
-      <rect x="5" y="5" width="12" height="15" rx="2.2" fill="#F3D5C8" />
-      <rect x="2" y="7.5" width="12" height="15" rx="2.2" fill="#F6E4E8" />
+      <rect x="8" y="2.5" width="12" height="15" rx="2.2" fill="#6E94AE" />
+      <rect x="5" y="5" width="12" height="15" rx="2.2" fill="#8FB4C8" />
+      <rect x="2" y="7.5" width="12" height="15" rx="2.2" fill="#D7E6F0" />
     </svg>
   );
 }
@@ -608,11 +618,24 @@ function AddPanel({ id, open, setOpen, icon, label, tone, children }) {
       >
         <span className="text-primary">{icon}</span>
         <span className="flex-1 text-center">{label}</span>
-        <ChevronDown
-          className={`h-4 w-4 shrink-0 text-primary transition ${expanded ? "rotate-180" : ""}`}
-        />
+        <motion.span animate={{ rotate: expanded ? 180 : 0 }} transition={{ duration: 0.2 }}>
+          <ChevronDown className="h-4 w-4 shrink-0 text-primary" />
+        </motion.span>
       </button>
-      {expanded && <div className="px-3 pb-3">{children}</div>}
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <motion.div
+            key="panel"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
+            className="overflow-hidden"
+          >
+            <div className="px-3 pb-3">{children}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

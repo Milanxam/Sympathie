@@ -63,9 +63,9 @@ export default function EmojiTextDeck({ onAddPreset, onCreate, disabled, usedNam
       <div>
         <p className="mb-2 text-center text-sm font-bold text-primary">{t("deck.scenarios")}</p>
         <div className="flex flex-wrap justify-center gap-2">
-          {scenarios.map((preset, index) => {
+          {scenarios.map((preset) => {
             const added = usedNames?.has(preset.name);
-            const tone = ["var(--tone-blush)", "var(--tone-sage)", "var(--tone-rose)"][index % 3];
+            const tone = "var(--color-accent-soft)";
             return (
               <button
                 key={preset.id}

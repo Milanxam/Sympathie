@@ -18,11 +18,11 @@
 
 // Change these five. The rest of the app follows them.
 export const themeColors = {
-  paper: "#FBF6EF",
-  ink: "#3A322A",
-  blush: "#F3D5C8",
-  sage: "#E4EFE4",
-  rose: "#F6E4E8",
+  paper: "#F4F0E6",
+  ink: "#2C3338",
+  blue: "#6E94AE",
+  mist: "#D7E6F0",
+  cream: "#FFFCF6",
 };
 
 export const presets = {
@@ -30,18 +30,18 @@ export const presets = {
   earthy: {
     mode: "light",
     bg: themeColors.paper,
-    surface: "#FFFCF8",
-    surfaceMuted: themeColors.paper,
-    border: "#E8DDD2",
+    surface: themeColors.cream,
+    surfaceMuted: themeColors.mist,
+    border: "#E2D9CC",
     text: themeColors.ink,
-    textSoft: "#5C5148",
-    textMuted: "#8A7D72",
-    textFaint: "#A8988C",
-    accent: themeColors.blush,
-    accentHover: themeColors.rose,
-    accentSoft: themeColors.sage,
-    accentText: themeColors.ink,
-    accentDark: themeColors.blush,
+    textSoft: "#4A545C",
+    textMuted: "#7A848C",
+    textFaint: "#9AA4AC",
+    accent: "#5C849C",
+    accentHover: "#4E7388",
+    accentSoft: themeColors.mist,
+    accentText: "#4E7088",
+    accentDark: themeColors.blue,
     olive: "#C9D9C4",
     success: "#7A9A78",
     successSoft: "#D5E4D2",
@@ -52,16 +52,16 @@ export const presets = {
     onAccent: themeColors.ink,
     onDark: themeColors.ink,
     overlay: "rgba(58, 50, 42, 0.55)",
-    chart: [themeColors.blush, themeColors.sage, themeColors.rose, themeColors.paper],
+    chart: [themeColors.blue, themeColors.mist, themeColors.paper, themeColors.cream],
     avatar: [
-      themeColors.blush,
-      themeColors.sage,
-      themeColors.rose,
-      themeColors.blush,
-      themeColors.sage,
-      themeColors.rose,
-      themeColors.paper,
-      themeColors.blush,
+      themeColors.blue,
+      themeColors.mist,
+      "#8FB4C8",
+      "#A9C6D6",
+      themeColors.blue,
+      themeColors.mist,
+      "#8FB4C8",
+      "#A9C6D6",
     ],
   },
 
@@ -151,14 +151,9 @@ export const presets = {
 export const activeTheme = "earthy";
 
 // Bright book colors. The same key always gets the same color.
-export const sectionTones = [
-  themeColors.blush,
-  themeColors.sage,
-  themeColors.rose,
-  `color-mix(in srgb, ${themeColors.blush} 48%, ${themeColors.sage})`,
-];
+export const sectionTones = [themeColors.cream, themeColors.cream, themeColors.cream, themeColors.mist];
 
-export const swatches = [themeColors.blush, themeColors.sage, themeColors.rose];
+export const swatches = [themeColors.blue, themeColors.mist, "#8FB4C8", "#A9C6D6"];
 
 export function swatchFor(key) {
   const text = String(key || "");
@@ -204,10 +199,10 @@ export function cssVariables(p = palette) {
     "--color-on-dark": p.onDark,
     "--color-overlay": p.overlay,
     "--color-shadow": p.shadow,
-    "--tone-blush": themeColors.blush,
-    "--tone-sage": themeColors.sage,
-    "--tone-rose": themeColors.rose,
-    "--tone-mix": `color-mix(in srgb, ${themeColors.blush} 48%, ${themeColors.sage})`,
+    "--tone-blush": themeColors.cream,
+    "--tone-sage": themeColors.cream,
+    "--tone-rose": themeColors.cream,
+    "--tone-mix": themeColors.mist,
   };
   (p.chart || []).forEach((color, i) => {
     vars[`--color-chart-${i}`] = color;
