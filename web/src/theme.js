@@ -16,23 +16,32 @@
 // Presets — copy a block, rename it, tweak hex values, set `activeTheme`.
 // ---------------------------------------------------------------------------
 
+// Change these five. The rest of the app follows them.
+export const themeColors = {
+  paper: "#FBF6EF",
+  ink: "#3A322A",
+  blush: "#F3D5C8",
+  sage: "#E4EFE4",
+  rose: "#F6E4E8",
+};
+
 export const presets = {
   /** Cream paper with a blush leaf and a hint of pale green. Text stays dark. */
   earthy: {
     mode: "light",
-    bg: "#FBF6EF",
+    bg: themeColors.paper,
     surface: "#FFFCF8",
-    surfaceMuted: "#F6EFE6",
+    surfaceMuted: themeColors.paper,
     border: "#E8DDD2",
-    text: "#3A322A",
+    text: themeColors.ink,
     textSoft: "#5C5148",
     textMuted: "#8A7D72",
     textFaint: "#A8988C",
-    accent: "#F3D5C8",
-    accentHover: "#EBC9BA",
-    accentSoft: "#F8E6DE",
-    accentText: "#3A322A",
-    accentDark: "#E4C4B6",
+    accent: themeColors.blush,
+    accentHover: themeColors.rose,
+    accentSoft: themeColors.sage,
+    accentText: themeColors.ink,
+    accentDark: themeColors.blush,
     olive: "#C9D9C4",
     success: "#7A9A78",
     successSoft: "#D5E4D2",
@@ -40,19 +49,19 @@ export const presets = {
     danger: "#C48B90",
     dangerHover: "#B0747A",
     shadow: "#3A322A",
-    onAccent: "#3A322A",
-    onDark: "#3A322A",
+    onAccent: themeColors.ink,
+    onDark: themeColors.ink,
     overlay: "rgba(58, 50, 42, 0.55)",
-    chart: ["#F3D5C8", "#F6E4E8", "#E7F0E4", "#F8EFE4", "#EBD4C8", "#E4EFE6"],
+    chart: [themeColors.blush, themeColors.sage, themeColors.rose, themeColors.paper],
     avatar: [
-      "#F3D5C8",
-      "#F6E4E8",
-      "#E7F0E4",
-      "#F8EFE4",
-      "#EBD4C8",
-      "#E4EFE6",
-      "#F4E0D4",
-      "#F7E8DC",
+      themeColors.blush,
+      themeColors.sage,
+      themeColors.rose,
+      themeColors.blush,
+      themeColors.sage,
+      themeColors.rose,
+      themeColors.paper,
+      themeColors.blush,
     ],
   },
 
@@ -142,16 +151,14 @@ export const presets = {
 export const activeTheme = "earthy";
 
 // Bright book colors. The same key always gets the same color.
-export const swatches = [
-  "#F3D5C8",
-  "#F6E4E8",
-  "#E7F0E4",
-  "#F8EFE4",
-  "#EBD4C8",
-  "#E4EFE6",
-  "#F4E0D4",
-  "#F7E8DC",
+export const sectionTones = [
+  themeColors.blush,
+  themeColors.sage,
+  themeColors.rose,
+  `color-mix(in srgb, ${themeColors.blush} 48%, ${themeColors.sage})`,
 ];
+
+export const swatches = [themeColors.blush, themeColors.sage, themeColors.rose];
 
 export function swatchFor(key) {
   const text = String(key || "");
@@ -197,6 +204,10 @@ export function cssVariables(p = palette) {
     "--color-on-dark": p.onDark,
     "--color-overlay": p.overlay,
     "--color-shadow": p.shadow,
+    "--tone-blush": themeColors.blush,
+    "--tone-sage": themeColors.sage,
+    "--tone-rose": themeColors.rose,
+    "--tone-mix": `color-mix(in srgb, ${themeColors.blush} 48%, ${themeColors.sage})`,
   };
   (p.chart || []).forEach((color, i) => {
     vars[`--color-chart-${i}`] = color;

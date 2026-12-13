@@ -41,6 +41,10 @@
   --color-avatar-5: #e4efe6;
   --color-avatar-6: #f4e0d4;
   --color-avatar-7: #f7e8dc;
+  --tone-blush: #f3d5c8;
+  --tone-sage: #e4efe4;
+  --tone-rose: #f6e4e8;
+  --tone-mix: color-mix(in srgb, #f3d5c8 48%, #e4efe4);
 }
 
 html {

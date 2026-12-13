@@ -418,6 +418,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
       <div className="mt-3 flex flex-col gap-2">
         <AddPanel
           id="photos"
+          tone="var(--tone-blush)"
           open={addOpen}
           setOpen={setAddOpen}
           icon={<Camera className="h-4 w-4" />}
@@ -431,6 +432,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
         </AddPanel>
         <AddPanel
           id="search"
+          tone="var(--tone-sage)"
           open={addOpen}
           setOpen={setAddOpen}
           icon={<Search className="h-4 w-4" />}
@@ -444,6 +446,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
         </AddPanel>
         <AddPanel
           id="board"
+          tone="var(--tone-rose)"
           open={addOpen}
           setOpen={setAddOpen}
           icon={<Link2 className="h-4 w-4" />}
@@ -453,6 +456,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
         </AddPanel>
         <AddPanel
           id="emoji"
+          tone="var(--tone-mix)"
           open={addOpen}
           setOpen={setAddOpen}
           icon={<Smile className="h-4 w-4" />}
@@ -585,17 +589,17 @@ function PhotoCreate({ disabled, onCreate, t }) {
 function StackedCardsIcon() {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden className="shrink-0">
-      <rect x="8" y="2.5" width="12" height="15" rx="2.2" fill="#1e4fa8" />
-      <rect x="5" y="5" width="12" height="15" rx="2.2" fill="#3b82f6" />
-      <rect x="2" y="7.5" width="12" height="15" rx="2.2" fill="#93c5fd" />
+      <rect x="8" y="2.5" width="12" height="15" rx="2.2" fill="#E4EFE4" />
+      <rect x="5" y="5" width="12" height="15" rx="2.2" fill="#F3D5C8" />
+      <rect x="2" y="7.5" width="12" height="15" rx="2.2" fill="#F6E4E8" />
     </svg>
   );
 }
 
-function AddPanel({ id, open, setOpen, icon, label, children }) {
+function AddPanel({ id, open, setOpen, icon, label, tone, children }) {
   const expanded = open === id;
   return (
-    <div className="rounded-xl bg-page text-primary">
+    <div className="rounded-xl text-primary" style={{ backgroundColor: tone || "var(--color-surface)" }}>
       <button
         type="button"
         aria-expanded={expanded}

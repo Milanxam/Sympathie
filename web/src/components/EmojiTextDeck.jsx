@@ -63,8 +63,9 @@ export default function EmojiTextDeck({ onAddPreset, onCreate, disabled, usedNam
       <div>
         <p className="mb-2 text-center text-sm font-bold text-primary">{t("deck.scenarios")}</p>
         <div className="flex flex-wrap justify-center gap-2">
-          {scenarios.map((preset) => {
+          {scenarios.map((preset, index) => {
             const added = usedNames?.has(preset.name);
+            const tone = ["var(--tone-blush)", "var(--tone-sage)", "var(--tone-rose)"][index % 3];
             return (
               <button
                 key={preset.id}
@@ -73,7 +74,8 @@ export default function EmojiTextDeck({ onAddPreset, onCreate, disabled, usedNam
                   if (!added) onAddPreset(preset);
                 }}
                 disabled={disabled}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-bold disabled:opacity-40 ${chipClass}`}
+                style={{ backgroundColor: tone }}
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-bold text-primary ring-1 ring-border disabled:opacity-40"
               >
                 {added && <Check className="h-3.5 w-3.5" />}
                 {preset.name}
