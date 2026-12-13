@@ -18,8 +18,8 @@
 
 // Change these five. The rest of the app follows them.
 export const themeColors = {
-  paper: "#e0e0e0",
-  ink: "#3A322A",
+  paper: "#F5F1E8",
+  ink: "#2B251F",
   gold: "#e0c060",
   pink: "#e0c0c0",
   sand: "#e0c0a0",
@@ -36,28 +36,28 @@ export const presets = {
   earthy: {
     mode: "light",
     bg: themeColors.paper,
-    surface: themeColors.peach,
-    surfaceMuted: themeColors.lime,
-    border: themeColors.sand,
+    surface: "#FFFCF5",
+    surfaceMuted: "#ECE6D6",
+    border: "#D3C9B0",
     text: themeColors.ink,
-    textSoft: "#5C5148",
-    textMuted: "#8A7D72",
-    textFaint: "#A8988C",
+    textSoft: "#4A4137",
+    textMuted: "#675C50",
+    textFaint: "#80756A",
     accent: themeColors.gold,
-    accentHover: themeColors.ochre,
+    accentHover: "#CFAE4A",
     accentSoft: themeColors.peach,
-    accentText: themeColors.ink,
+    accentText: "#6F5410",
     accentDark: themeColors.ochre,
-    olive: themeColors.green,
-    success: themeColors.green,
+    olive: "#5B7C42",
+    success: "#4F7038",
     successSoft: themeColors.lime,
-    warning: themeColors.ochre,
-    danger: "#B85C4A",
-    dangerHover: "#9A4A3B",
-    shadow: "#3A322A",
+    warning: "#8A6A1C",
+    danger: "#B0443A",
+    dangerHover: "#8F352C",
+    shadow: themeColors.ink,
     onAccent: themeColors.ink,
-    onDark: themeColors.ink,
-    overlay: "rgba(58, 50, 42, 0.55)",
+    onDark: "#FFFCF5",
+    overlay: "rgba(43, 37, 31, 0.6)",
     chart: [themeColors.gold, themeColors.aqua, themeColors.pink, themeColors.green, themeColors.lilac, themeColors.peach],
     avatar: [
       themeColors.gold,
@@ -180,8 +180,8 @@ export function swatchFor(key) {
   return swatches[Math.abs(hash) % swatches.length];
 }
 
-export function swatchInk(color) {
-  return String(color).toLowerCase() === themeColors.green ? "#F7F4EE" : themeColors.ink;
+export function swatchInk() {
+  return themeColors.ink;
 }
 
 export const palette = presets[activeTheme] ?? presets.earthy;

@@ -4,29 +4,29 @@
 
 /* Fallback palette before JS runs (must match theme.js `earthy`). */
 :root {
-  --color-bg: #e0e0e0;
-  --color-surface: #ffe0a0;
-  --color-surface-muted: #e0e0c0;
-  --color-border: #e0c0a0;
-  --color-text: #3a322a;
-  --color-text-soft: #5c5148;
-  --color-text-muted: #8a7d72;
-  --color-text-faint: #a8988c;
+  --color-bg: #f5f1e8;
+  --color-surface: #fffcf5;
+  --color-surface-muted: #ece6d6;
+  --color-border: #d3c9b0;
+  --color-text: #2b251f;
+  --color-text-soft: #4a4137;
+  --color-text-muted: #675c50;
+  --color-text-faint: #80756a;
   --color-accent: #e0c060;
-  --color-accent-hover: #c0a060;
-  --color-accent-text: #3a322a;
+  --color-accent-hover: #cfae4a;
+  --color-accent-text: #6f5410;
   --color-accent-soft: #ffe0a0;
   --color-accent-dark: #c0a060;
-  --color-olive: #80a060;
-  --color-success: #80a060;
+  --color-olive: #5b7c42;
+  --color-success: #4f7038;
   --color-success-soft: #e0e0c0;
-  --color-warning: #c0a060;
-  --color-danger: #b85c4a;
-  --color-danger-hover: #9a4a3b;
-  --color-on-accent: #3a322a;
-  --color-on-dark: #3a322a;
-  --color-overlay: rgba(58, 50, 42, 0.55);
-  --color-shadow: #3a322a;
+  --color-warning: #8a6a1c;
+  --color-danger: #b0443a;
+  --color-danger-hover: #8f352c;
+  --color-on-accent: #2b251f;
+  --color-on-dark: #fffcf5;
+  --color-overlay: rgba(43, 37, 31, 0.6);
+  --color-shadow: #2b251f;
   --color-chart-0: #e0c060;
   --color-chart-1: #c0e0e0;
   --color-chart-2: #e0c0c0;
@@ -49,9 +49,9 @@
 
 html {
   min-height: 100%;
-  background-color: #e0e0e0;
+  background-color: #f5f1e8;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='0.35'/%3E%3C/svg%3E"),
     radial-gradient(rgba(255, 255, 255, 0.35) 0.6px, transparent 0.6px);
   background-size: 240px 240px, 3px 3px;
   background-repeat: repeat;

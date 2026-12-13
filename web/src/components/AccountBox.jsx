@@ -68,8 +68,8 @@ export default function AccountBox({ quiet = false }) {
 
   if (quiet) {
     return (
-      <form onSubmit={sent ? login : send} className="text-center">
-        <p className="mb-1.5 text-sm font-semibold text-soft">{t("account.homeLabel")}</p>
+      <form onSubmit={sent ? login : send} className="text-left">
+        <p className="mb-2 text-base font-semibold text-primary">{t("account.homeLabel")}</p>
         {sent && !devCode && (
           <p className="mb-2 text-xs leading-relaxed text-muted">{t("account.sent")}</p>
         )}

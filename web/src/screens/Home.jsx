@@ -79,7 +79,7 @@ export default function Home({ onStart, initialCode = "" }) {
 
         <div className="mt-5 flex flex-col gap-3">
           <label className="block">
-            <span className="mb-1.5 block text-center text-sm font-semibold text-soft">
+            <span className="mb-2 block text-left text-base font-semibold text-primary">
               {t("home.name")}
             </span>
             <input
