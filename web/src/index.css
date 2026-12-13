@@ -4,55 +4,55 @@
 
 /* Fallback palette before JS runs (must match theme.js `earthy`). */
 :root {
-  --color-bg: #e7f3d4;
-  --color-surface: #f7fbf3;
-  --color-surface-muted: #e5f3dc;
-  --color-border: #d2e4c8;
-  --color-text: #2a3328;
-  --color-text-soft: #445246;
-  --color-text-muted: #6e7c70;
-  --color-text-faint: #93a095;
-  --color-accent: #f6e7a0;
-  --color-accent-hover: #f0dc86;
-  --color-accent-text: #2a3328;
-  --color-accent-soft: #f8f0c4;
-  --color-accent-dark: #e4d48a;
-  --color-olive: #7ec87a;
-  --color-success: #5ea86a;
-  --color-success-soft: #a8d48a;
-  --color-warning: #e0c56a;
-  --color-danger: #d4899a;
-  --color-danger-hover: #c47284;
-  --color-on-accent: #2a3328;
-  --color-on-dark: #2a3328;
-  --color-overlay: rgba(42, 51, 40, 0.62);
-  --color-shadow: #2a3328;
-  --color-chart-0: #a8d48a;
-  --color-chart-1: #f6e7a0;
-  --color-chart-2: #f3c6d4;
-  --color-chart-3: #c5d8e8;
-  --color-chart-4: #c5e6a8;
-  --color-chart-5: #f7d5e0;
-  --color-avatar-0: #a8d48a;
-  --color-avatar-1: #f6e7a0;
-  --color-avatar-2: #f3c6d4;
-  --color-avatar-3: #c5d8e8;
-  --color-avatar-4: #c5e6a8;
-  --color-avatar-5: #f7d5e0;
-  --color-avatar-6: #b7d0e4;
-  --color-avatar-7: #e8d56a;
+  --color-bg: #e8e0d4;
+  --color-surface: #f7f3ec;
+  --color-surface-muted: #efe6d8;
+  --color-border: #ddd2c2;
+  --color-text: #3a322a;
+  --color-text-soft: #5c5148;
+  --color-text-muted: #8a7d72;
+  --color-text-faint: #a8988c;
+  --color-accent: #e4d3b8;
+  --color-accent-hover: #d9c6a6;
+  --color-accent-text: #3a322a;
+  --color-accent-soft: #f3e6d0;
+  --color-accent-dark: #cdb89a;
+  --color-olive: #cdb89a;
+  --color-success: #7a8f6a;
+  --color-success-soft: #c5d4b4;
+  --color-warning: #c4a15a;
+  --color-danger: #b85c4a;
+  --color-danger-hover: #9a4a3b;
+  --color-on-accent: #3a322a;
+  --color-on-dark: #3a322a;
+  --color-overlay: rgba(58, 50, 42, 0.62);
+  --color-shadow: #3a322a;
+  --color-chart-0: #e4d3b8;
+  --color-chart-1: #f3e6d0;
+  --color-chart-2: #d7c4a8;
+  --color-chart-3: #efe4d4;
+  --color-chart-4: #cdb89a;
+  --color-chart-5: #f6efe4;
+  --color-avatar-0: #e4d3b8;
+  --color-avatar-1: #f3e6d0;
+  --color-avatar-2: #d7c4a8;
+  --color-avatar-3: #efe4d4;
+  --color-avatar-4: #cdb89a;
+  --color-avatar-5: #f6efe4;
+  --color-avatar-6: #e8d7c4;
+  --color-avatar-7: #dcc8ae;
 }
 
 html {
   min-height: 100%;
-  background-color: #e7f3d4;
+  background-color: #e8e0d4;
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E"),
     radial-gradient(ellipse 70% 46% at 6% 10%, rgba(255, 255, 255, 0.55), transparent 58%),
-    radial-gradient(ellipse 55% 40% at 94% 4%, rgba(246, 231, 160, 0.65), transparent 52%),
-    radial-gradient(ellipse 64% 42% at 82% 98%, rgba(246, 214, 226, 0.55), transparent 56%),
-    radial-gradient(ellipse 48% 36% at 2% 92%, rgba(168, 212, 138, 0.45), transparent 60%),
-    linear-gradient(165deg, #f8f0c4 0%, #e7f3d4 32%, #d4e6ee 62%, #f6d6e2 100%);
+    radial-gradient(ellipse 55% 40% at 94% 4%, rgba(228, 211, 184, 0.7), transparent 52%),
+    radial-gradient(ellipse 64% 42% at 82% 98%, rgba(215, 196, 168, 0.45), transparent 56%),
+    radial-gradient(ellipse 48% 36% at 2% 92%, rgba(243, 230, 208, 0.55), transparent 60%),
+    linear-gradient(165deg, #f4efe6 0%, #e8e0d4 46%, #efe6d6 100%);
   background-size: 240px 240px, auto, auto, auto, auto, auto;
   background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
   background-attachment: fixed;

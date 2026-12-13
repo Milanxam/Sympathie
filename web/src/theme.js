@@ -17,42 +17,42 @@
 // ---------------------------------------------------------------------------
 
 export const presets = {
-  /** Soft green, gold light, and pale pink, like a bright hillside. */
+  /** Warm suede and sand paper. Text stays dark. */
   earthy: {
     mode: "light",
-    bg: "#E7F3D4",
-    surface: "#F7FBF3",
-    surfaceMuted: "#E5F3DC",
-    border: "#D2E4C8",
-    text: "#2A3328",
-    textSoft: "#445246",
-    textMuted: "#6E7C70",
-    textFaint: "#93A095",
-    accent: "#F6E7A0",
-    accentHover: "#F0DC86",
-    accentSoft: "#F8F0C4",
-    accentText: "#2A3328",
-    accentDark: "#E4D48A",
-    olive: "#7EC87A",
-    success: "#5EA86A",
-    successSoft: "#A8D48A",
-    warning: "#E0C56A",
-    danger: "#D4899A",
-    dangerHover: "#C47284",
-    shadow: "#2A3328",
-    onAccent: "#2A3328",
-    onDark: "#2A3328",
-    overlay: "rgba(42, 51, 40, 0.62)",
-    chart: ["#A8D48A", "#F6E7A0", "#F3C6D4", "#C5D8E8", "#C5E6A8", "#F7D5E0"],
+    bg: "#E8E0D4",
+    surface: "#F7F3EC",
+    surfaceMuted: "#EFE6D8",
+    border: "#DDD2C2",
+    text: "#3A322A",
+    textSoft: "#5C5148",
+    textMuted: "#8A7D72",
+    textFaint: "#A8988C",
+    accent: "#E4D3B8",
+    accentHover: "#D9C6A6",
+    accentSoft: "#F3E6D0",
+    accentText: "#3A322A",
+    accentDark: "#CDB89A",
+    olive: "#CDB89A",
+    success: "#7A8F6A",
+    successSoft: "#C5D4B4",
+    warning: "#C4A15A",
+    danger: "#B85C4A",
+    dangerHover: "#9A4A3B",
+    shadow: "#3A322A",
+    onAccent: "#3A322A",
+    onDark: "#3A322A",
+    overlay: "rgba(58, 50, 42, 0.62)",
+    chart: ["#E4D3B8", "#F3E6D0", "#D7C4A8", "#EFE4D4", "#CDB89A", "#F6EFE4"],
     avatar: [
-      "#A8D48A",
-      "#F6E7A0",
-      "#F3C6D4",
-      "#C5D8E8",
-      "#C5E6A8",
-      "#F7D5E0",
-      "#B7D0E4",
-      "#E8D56A",
+      "#E4D3B8",
+      "#F3E6D0",
+      "#D7C4A8",
+      "#EFE4D4",
+      "#CDB89A",
+      "#F6EFE4",
+      "#E8D7C4",
+      "#DCC8AE",
     ],
   },
 
@@ -143,14 +143,14 @@ export const activeTheme = "earthy";
 
 // Bright book colors. The same key always gets the same color.
 export const swatches = [
-  "#A8D48A",
-  "#F6E7A0",
-  "#F3C6D4",
-  "#C5D8E8",
-  "#C5E6A8",
-  "#F7D5E0",
-  "#B7D0E4",
-  "#E8D56A",
+  "#E4D3B8",
+  "#F3E6D0",
+  "#D7C4A8",
+  "#EFE4D4",
+  "#CDB89A",
+  "#F6EFE4",
+  "#E8D7C4",
+  "#DCC8AE",
 ];
 
 export function swatchFor(key) {
@@ -163,7 +163,7 @@ export function swatchFor(key) {
 }
 
 export function swatchInk() {
-  return "#2A3328";
+  return "#3A322A";
 }
 
 export const palette = presets[activeTheme] ?? presets.earthy;
