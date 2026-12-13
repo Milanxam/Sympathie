@@ -68,7 +68,7 @@ export default function AccountBox({ quiet = false }) {
 
   if (quiet) {
     return (
-      <form onSubmit={sent ? login : send} className="text-left">
+      <form onSubmit={sent ? login : send} className="text-center">
         <p className="mb-1.5 text-sm font-semibold text-soft">{t("account.homeLabel")}</p>
         {sent && !devCode && (
           <p className="mb-2 text-xs leading-relaxed text-muted">{t("account.sent")}</p>
@@ -95,7 +95,7 @@ export default function AccountBox({ quiet = false }) {
               onChange={(e) => setAddress(e.target.value)}
               placeholder={t("account.email")}
               autoComplete="email"
-              className="min-w-0 flex-1 bg-transparent px-4 py-4 text-lg font-semibold text-primary outline-none placeholder:text-faint"
+              className="min-w-0 flex-1 bg-transparent px-4 py-4 text-center text-lg font-semibold text-primary outline-none placeholder:text-faint"
             />
           )}
           <button

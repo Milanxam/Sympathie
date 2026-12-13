@@ -52,7 +52,7 @@ export default function Home({ onStart, initialCode = "" }) {
                 onClick={() => setLang(code)}
                 className={`min-h-11 rounded-full px-4 py-2 text-sm font-bold ring-1 ${
                   active
-                    ? "bg-accent text-on-accent ring-[var(--color-accent)]"
+                    ? "bg-surface text-primary ring-[var(--color-accent-text)]"
                     : "bg-surface-muted text-soft ring-border"
                 }`}
               >
@@ -68,18 +68,18 @@ export default function Home({ onStart, initialCode = "" }) {
             alt=""
             className="mx-auto h-auto max-h-[30vh] w-full max-w-sm object-contain"
           />
-          <h1 className="text-4xl font-black tracking-tight text-accent">Sympathie</h1>
+          <h1 className="text-4xl font-black tracking-tight text-primary">Sympathie</h1>
           <p className="mx-auto mt-3 max-w-xs text-balance text-base leading-relaxed text-muted">
             {t("home.tagline")}
           </p>
-          <p className="mt-2 text-sm font-semibold text-accent">
+          <p className="mt-2 text-sm font-semibold text-soft">
             {t("home.taglineAccent")}
           </p>
         </div>
 
         <div className="mt-5 flex flex-col gap-3">
           <label className="block">
-            <span className="mb-1.5 block text-sm font-semibold text-soft">
+            <span className="mb-1.5 block text-center text-sm font-semibold text-soft">
               {t("home.name")}
             </span>
             <input
@@ -89,7 +89,7 @@ export default function Home({ onStart, initialCode = "" }) {
               placeholder={t("home.namePlaceholder")}
               autoComplete="nickname"
               enterKeyHint="go"
-              className={inputClass}
+              className={`${inputClass} text-center`}
             />
           </label>
 

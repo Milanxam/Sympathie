@@ -65,7 +65,7 @@ export default function EmojiTextDeck({ onAddPreset, onCreate, disabled, usedNam
         <div className="flex flex-wrap justify-center gap-2">
           {scenarios.map((preset) => {
             const added = usedNames?.has(preset.name);
-            const tone = "var(--color-accent-soft)";
+            const tone = "var(--color-surface)";
             return (
               <button
                 key={preset.id}
@@ -87,7 +87,7 @@ export default function EmojiTextDeck({ onAddPreset, onCreate, disabled, usedNam
 
       <form
         onSubmit={addCard}
-        className="flex flex-col gap-3 rounded-xl bg-surface-muted p-3 ring-1 ring-border"
+        className="flex flex-col gap-3 rounded-xl bg-surface p-3 ring-1 ring-border"
       >
         <p className="text-center text-sm font-bold text-primary">{t("deck.customHint")}</p>
         <label className="block">

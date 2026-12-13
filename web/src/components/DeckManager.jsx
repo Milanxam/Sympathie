@@ -458,7 +458,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
         </AddPanel>
         <AddPanel
           id="emoji"
-          tone="var(--tone-mix)"
+          tone="var(--color-surface)"
           open={addOpen}
           setOpen={setAddOpen}
           icon={<Smile className="h-4 w-4" />}
