@@ -4,6 +4,7 @@ import { ArrowRight, Check, Crown, Eye, Flag } from "lucide-react";
 import { Screen, Brand, Button, Avatar, CardFace, Lightbox } from "../components/ui.jsx";
 import { useI18n } from "../i18n.js";
 import { resolveSrc } from "../net.js";
+import { swatchFor } from "../theme.js";
 
 // Reveal shows the ranker's real order and how well each guesser matched it.
 // All values come from the server `result`; the client computes nothing except
@@ -70,7 +71,8 @@ export default function Reveal({
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.08 }}
-              className="rounded-xl bg-surface-translucent px-3 py-1.5"
+              className="rounded-xl bg-surface px-3 py-1.5 ring-1 ring-border"
+              style={{ boxShadow: `inset 5px 0 0 ${swatchFor(id)}` }}
             >
               <CardFace card={cardById[id]} rank={i + 1} compact onZoom={setEnlarged} />
             </motion.li>
@@ -104,8 +106,9 @@ export default function Reveal({
                     type="button"
                     onClick={() => setEnlarged(card)}
                     className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-lg ring-2 ${
-                      ok ? "ring-success" : "ring-border opacity-60"
+                      ok ? "ring-success" : "opacity-60"
                     }`}
+                    style={ok ? undefined : { boxShadow: `inset 0 0 0 3px ${swatchFor(id)}` }}
                   >
                     {card?.type === "image" ? (
                       <img src={resolveSrc(card.src)} alt="" className="h-full w-full object-cover" />
@@ -134,6 +137,7 @@ export default function Reveal({
               className={`flex items-center gap-3 rounded-2xl px-4 py-3 ring-1 ${
                 p.id === myId ? "bg-surface-muted ring-accent-strong" : "bg-surface ring-border"
               }`}
+              style={{ boxShadow: `inset 5px 0 0 ${swatchFor(p.id)}` }}
             >
               <span className="w-5 text-center text-sm font-black text-faint">{i + 1}</span>
               <Avatar name={p.name} id={p.id} size="sm" />
@@ -191,8 +195,9 @@ export default function Reveal({
                         type="button"
                         onClick={() => setEnlarged(card)}
                         className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-lg ring-2 ${
-                          ok ? "ring-success" : "ring-border opacity-60"
+                          ok ? "ring-success" : "opacity-60"
                         }`}
+                        style={ok ? undefined : { boxShadow: `inset 0 0 0 3px ${swatchFor(id)}` }}
                       >
                         {card?.type === "image" ? (
                           <img

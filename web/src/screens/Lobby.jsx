@@ -13,6 +13,7 @@ import JoinQR from "../components/JoinQR.jsx";
 import { loadDeckLibrary, saveDeckLibrary, withAnimalsOnly } from "../decks.js";
 import { useI18n } from "../i18n.js";
 import { joinUrl } from "../net.js";
+import { swatchFor } from "../theme.js";
 
 export default function Lobby({
   state,
@@ -152,6 +153,7 @@ export default function Lobby({
               className={`flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 ring-1 ring-border ${
                 p.connected === false ? "opacity-60" : ""
               }`}
+              style={{ boxShadow: `inset 5px 0 0 ${swatchFor(p.id)}` }}
             >
               <Avatar name={p.name} id={p.id} />
               <span className="flex-1 truncate font-semibold text-primary">

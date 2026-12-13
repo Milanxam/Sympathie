@@ -85,7 +85,7 @@ export default function EmojiTextDeck({ onAddPreset, onCreate, disabled, usedNam
 
       <form
         onSubmit={addCard}
-        className="flex flex-col gap-3 rounded-xl bg-[#faedcd] p-3 ring-1 ring-border"
+        className="flex flex-col gap-3 rounded-xl bg-surface-muted p-3 ring-1 ring-border"
       >
         <p className="text-center text-sm font-bold text-primary">{t("deck.customHint")}</p>
         <label className="block">

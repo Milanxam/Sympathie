@@ -4,6 +4,7 @@ import { Check, Eye, GripVertical, Lock } from "lucide-react";
 import { Screen, Brand, Button, Avatar, Lightbox } from "../components/ui.jsx";
 import { useI18n } from "../i18n.js";
 import { resolveSrc } from "../net.js";
+import { swatchFor, swatchInk } from "../theme.js";
 
 // One draggable row. Reordering is driven only by the grip handle, so tapping
 // the card media instead opens the lightbox.
@@ -11,34 +12,43 @@ function RankRow({ card, index, onZoom }) {
   const { t } = useI18n();
   const controls = useDragControls();
   if (!card) return null;
+  const color = swatchFor(card.id);
   return (
     <Reorder.Item
       value={card.id}
       dragListener={false}
       dragControls={controls}
-      className="select-none"
-      whileDrag={{ scale: 1.03 }}
+      className="flex min-h-0 flex-1 select-none"
+      whileDrag={{ scale: 1.02 }}
     >
-      <div className="flex items-center gap-3 rounded-2xl bg-surface-muted px-3 py-3 ring-1 ring-border">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-muted text-sm font-bold text-accent">
+      <div
+        className="flex h-full min-h-0 w-full items-center gap-2 rounded-2xl bg-surface px-2 py-1 ring-1 ring-border"
+        style={{ boxShadow: `inset 5px 0 0 ${color}` }}
+      >
+        <span
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold"
+          style={{ backgroundColor: color, color: swatchInk(color) }}
+        >
           {index + 1}
         </span>
         <button
           type="button"
           onClick={() => onZoom(card)}
-          className="shrink-0 cursor-zoom-in"
+          className="flex h-full max-h-full min-h-0 shrink-0 cursor-zoom-in items-center"
         >
           {card.type === "image" ? (
             <img
               src={resolveSrc(card.src)}
               alt={card.label || ""}
-              className="h-12 w-12 rounded-xl object-cover ring-1 ring-border"
+              className="aspect-square h-full max-h-full w-auto rounded-xl object-cover ring-1 ring-border"
             />
           ) : (
-            <span className="text-4xl">{card.emoji}</span>
+            <span className="flex aspect-square h-full max-h-full items-center justify-center text-4xl">
+              {card.emoji || card.label?.slice(0, 1)}
+            </span>
           )}
         </button>
-        <span className="min-w-0 flex-1 truncate text-base font-semibold text-primary">
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-primary">
           {card.label}
         </span>
         <button
@@ -170,13 +180,13 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
   }
 
   return (
-    <Screen>
+    <Screen fit>
       <Lightbox card={enlarged} onClose={() => setEnlarged(null)} />
-      <div className="mb-3">
+      <div className="mb-2 shrink-0">
         <Brand small />
       </div>
       <div
-        className={`mb-4 rounded-2xl p-4 ring-1 ${
+        className={`mb-2 shrink-0 rounded-2xl p-3 ring-1 ${
           isRanker
             ? "bg-accent-muted ring-accent-muted"
             : "bg-surface ring-border"
@@ -191,7 +201,7 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
             <>{t("rank.round", { round: state.round })}</>
           )}
         </p>
-        <p className="mt-1 text-lg font-bold leading-snug text-primary">{state.prompt}</p>
+        <p className="mt-1 line-clamp-2 text-base font-bold leading-snug text-primary">{state.prompt}</p>
         <p className="mt-1 text-sm text-muted">
           {isRanker
             ? t("rank.youHint")
@@ -199,7 +209,7 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
         </p>
       </div>
 
-      <p className="mb-2 text-sm text-muted">
+      <p className="mb-1 shrink-0 text-xs text-muted">
         {t("rank.dragHint")}
       </p>
 
@@ -207,7 +217,7 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
         axis="y"
         values={order}
         onReorder={setOrder}
-        className="flex flex-1 flex-col gap-2"
+        className="flex min-h-0 flex-1 flex-col gap-1.5"
       >
         {order.map((id, index) => (
           <RankRow
@@ -219,7 +229,7 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
         ))}
       </Reorder.Group>
 
-      <div className="mt-5">
+      <div className="mt-2 shrink-0 pb-3">
         <Button onClick={() => lockIn(order)}>
           <Lock className="h-5 w-5" />{" "}
           {isRanker ? t("rank.lock") : t("rank.guess")}

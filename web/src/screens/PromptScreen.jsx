@@ -3,6 +3,7 @@ import { Eye, Play, Shuffle } from "lucide-react";
 import { Screen, Brand, Button, CardFace, Lightbox, inputClass } from "../components/ui.jsx";
 import { builtinLibrary, drawCards, promptForDeck, promptSuggestions } from "../decks.js";
 import { useI18n } from "../i18n.js";
+import { swatchFor } from "../theme.js";
 
 // PromptScreen is the ranker's round setup. The deck library comes from the
 // server (built by the host in the lobby); the ranker picks the active deck by
@@ -133,7 +134,11 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
         </div>
         <ul className="flex flex-col gap-2">
           {cards.map((card) => (
-            <li key={card.id} className="rounded-xl bg-surface-muted px-3 py-2">
+            <li
+              key={card.id}
+              className="rounded-xl bg-surface px-3 py-2 ring-1 ring-border"
+              style={{ boxShadow: `inset 5px 0 0 ${swatchFor(card.id)}` }}
+            >
               <CardFace card={card} compact onZoom={setEnlarged} />
             </li>
           ))}

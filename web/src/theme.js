@@ -17,42 +17,42 @@
 // ---------------------------------------------------------------------------
 
 export const presets = {
-  /** Current earthy palette (cream / sage / caramel) */
+  /** Paper and pastel green, with the bright book-spine colors. */
   earthy: {
     mode: "light",
-    bg: "#FEF9E1",
-    surface: "#FAEDCD",
-    surfaceMuted: "#E9EDCA",
-    border: "#CDD5AE",
-    text: "#43382C",
-    textSoft: "#5E5040",
-    textMuted: "#8A7C68",
-    textFaint: "#9C8D77",
-    accent: "#D3A373",
-    accentHover: "#A9764A",
-    accentSoft: "#CDAB84",
-    accentText: "#A9764A",
-    accentDark: "#8A6F47",
-    olive: "#7F8A4F",
-    success: "#6F8F4F",
-    successSoft: "#7F9A52",
-    warning: "#C08A3C",
-    danger: "#C0613F",
-    dangerHover: "#B15334",
-    shadow: "#3A2F24",
-    onAccent: "#43382C", // text on caramel buttons
-    onDark: "#FEF9E1", // text on dark overlays (QR modal)
-    overlay: "rgba(67, 56, 44, 0.88)", // lightbox / QR backdrop
-    chart: ["#D3A373", "#7F8A4F", "#A9764A", "#6F8F4F", "#C0613F", "#8A6F47"],
+    bg: "#F3F6EA",
+    surface: "#FFFDF8",
+    surfaceMuted: "#E3F0D4",
+    border: "#C5D6B4",
+    text: "#243028",
+    textSoft: "#3C4A40",
+    textMuted: "#6A7A68",
+    textFaint: "#8A9A86",
+    accent: "#E15B4A",
+    accentHover: "#C94436",
+    accentSoft: "#F3B2A8",
+    accentText: "#C94436",
+    accentDark: "#9E3428",
+    olive: "#3E8F6A",
+    success: "#3E8F6A",
+    successSoft: "#6BB58A",
+    warning: "#E2B431",
+    danger: "#C4372F",
+    dangerHover: "#A32E28",
+    shadow: "#2A382C",
+    onAccent: "#FFFDF8",
+    onDark: "#FFFDF8",
+    overlay: "rgba(36, 48, 40, 0.88)",
+    chart: ["#3E8F6A", "#3C7EDB", "#E15B4A", "#E2B431", "#F08A3C", "#7A62C4"],
     avatar: [
-      "#A9764A",
-      "#7F8A4F",
-      "#8A6F47",
-      "#C0613F",
-      "#6F8F4F",
-      "#9C7B4A",
-      "#5E7A53",
-      "#B5803F",
+      "#3E8F6A",
+      "#3C7EDB",
+      "#E15B4A",
+      "#D4A017",
+      "#F08A3C",
+      "#D45B8A",
+      "#3AA0B8",
+      "#7A62C4",
     ],
   },
 
@@ -140,6 +140,31 @@ export const presets = {
 // ---------------------------------------------------------------------------
 
 export const activeTheme = "earthy";
+
+// Bright book colors. The same key always gets the same color.
+export const swatches = [
+  "#3E8F6A",
+  "#3C7EDB",
+  "#E15B4A",
+  "#D4A017",
+  "#F08A3C",
+  "#D45B8A",
+  "#3AA0B8",
+  "#7A62C4",
+];
+
+export function swatchFor(key) {
+  const text = String(key || "");
+  let hash = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    hash = (hash * 31 + text.charCodeAt(i)) | 0;
+  }
+  return swatches[Math.abs(hash) % swatches.length];
+}
+
+export function swatchInk(color) {
+  return color === "#D4A017" ? "#243028" : "#FFFDF8";
+}
 
 export const palette = presets[activeTheme] ?? presets.earthy;
 

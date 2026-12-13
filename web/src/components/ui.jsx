@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { resolveSrc } from "../net.js";
 import { useI18n } from "../i18n.js";
+import { swatchFor, swatchInk } from "../theme.js";
 
 // Shared input styling — always uses CSS theme variables.
 export const inputClass =
@@ -10,10 +11,10 @@ export const inputClass =
 
 // ---- Screen scaffold -------------------------------------------------------
 
-/** Full-height screen. Pass `footer` for a sticky bottom bar (mobile CTAs). */
-export function Screen({ children, footer }) {
+/** Full-height screen. `fit` keeps the page inside the viewport. */
+export function Screen({ children, footer, fit = false }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-page text-primary">
+    <div className={`flex flex-col bg-page text-primary ${fit ? "h-dvh overflow-hidden" : "min-h-dvh"}`}>
       <div className="safe-top mx-auto flex w-full max-w-md flex-1 flex-col px-4 min-h-0">
         {children}
       </div>
@@ -72,18 +73,13 @@ export function Button({
 
 // ---- Player avatar ---------------------------------------------------------
 
-const AVATAR_COUNT = 8;
-
-function hashString(s) {
-  let h = 0;
-  for (let i = 0; i < s.length; i += 1) {
-    h = (h * 31 + s.charCodeAt(i)) | 0;
-  }
-  return Math.abs(h);
+export function playerColor(id, name) {
+  return swatchFor(id || name || "?");
 }
 
 export function Avatar({ name, id, size = "md" }) {
-  const color = `var(--color-avatar-${hashString(id || name || "?") % AVATAR_COUNT})`;
+  const color = playerColor(id, name);
+  const ink = swatchInk(color);
   const sizes = {
     sm: "h-9 w-9 text-xs",
     md: "h-10 w-10 text-sm",
@@ -97,8 +93,8 @@ export function Avatar({ name, id, size = "md" }) {
     .join("");
   return (
     <div
-      style={{ backgroundColor: color }}
-      className={`flex shrink-0 items-center justify-center rounded-full font-bold text-on-dark ${sizes[size]}`}
+      style={{ backgroundColor: color, color: ink }}
+      className={`flex shrink-0 items-center justify-center rounded-full font-bold ${sizes[size]}`}
     >
       {initials || "?"}
     </div>
