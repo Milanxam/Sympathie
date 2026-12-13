@@ -4,51 +4,51 @@
 
 /* Fallback palette before JS runs (must match theme.js `earthy`). */
 :root {
-  --color-bg: #e4e2f2;
-  --color-surface: #f8f6f4;
-  --color-surface-muted: #eef1f8;
-  --color-border: #d5d8e4;
-  --color-text: #2a2e3a;
-  --color-text-soft: #454b5c;
-  --color-text-muted: #6e7486;
-  --color-text-faint: #9197a8;
-  --color-accent: #f6e2c0;
-  --color-accent-hover: #f3d2b0;
-  --color-accent-text: #2a2e3a;
-  --color-accent-soft: #f8ede0;
-  --color-accent-dark: #e8c4a4;
-  --color-olive: #6b8f71;
-  --color-success: #3e7a56;
-  --color-success-soft: #8aaa8e;
-  --color-warning: #a7843a;
-  --color-danger: #b85c4a;
-  --color-danger-hover: #9a4a3b;
-  --color-on-accent: #2a2e3a;
-  --color-on-dark: #2a2e3a;
-  --color-overlay: rgba(42, 46, 58, 0.72);
-  --color-shadow: #2a2e3a;
-  --color-chart-0: #f3d2b0;
-  --color-chart-1: #f6e2c0;
-  --color-chart-2: #e7eef8;
-  --color-chart-3: #c9d4f2;
-  --color-chart-4: #d9ccef;
-  --color-chart-5: #f4e7d4;
-  --color-avatar-0: #f3d2b0;
-  --color-avatar-1: #f6e2c0;
-  --color-avatar-2: #e7eef8;
-  --color-avatar-3: #c9d4f2;
-  --color-avatar-4: #d9ccef;
-  --color-avatar-5: #f4e7d4;
-  --color-avatar-6: #d7e4f6;
-  --color-avatar-7: #eadcc8;
+  --color-bg: #e7f3d4;
+  --color-surface: #f7fbf3;
+  --color-surface-muted: #e5f3dc;
+  --color-border: #d2e4c8;
+  --color-text: #2a3328;
+  --color-text-soft: #445246;
+  --color-text-muted: #6e7c70;
+  --color-text-faint: #93a095;
+  --color-accent: #f6e7a0;
+  --color-accent-hover: #f0dc86;
+  --color-accent-text: #2a3328;
+  --color-accent-soft: #f8f0c4;
+  --color-accent-dark: #e4d48a;
+  --color-olive: #7ec87a;
+  --color-success: #5ea86a;
+  --color-success-soft: #a8d48a;
+  --color-warning: #e0c56a;
+  --color-danger: #d4899a;
+  --color-danger-hover: #c47284;
+  --color-on-accent: #2a3328;
+  --color-on-dark: #2a3328;
+  --color-overlay: rgba(42, 51, 40, 0.62);
+  --color-shadow: #2a3328;
+  --color-chart-0: #a8d48a;
+  --color-chart-1: #f6e7a0;
+  --color-chart-2: #f3c6d4;
+  --color-chart-3: #c5d8e8;
+  --color-chart-4: #c5e6a8;
+  --color-chart-5: #f7d5e0;
+  --color-avatar-0: #a8d48a;
+  --color-avatar-1: #f6e7a0;
+  --color-avatar-2: #f3c6d4;
+  --color-avatar-3: #c5d8e8;
+  --color-avatar-4: #c5e6a8;
+  --color-avatar-5: #f7d5e0;
+  --color-avatar-6: #b7d0e4;
+  --color-avatar-7: #e8d56a;
 }
 
 html {
   min-height: 100%;
-  background-color: #f7f3ea;
+  background-color: #e7f3d4;
   background-image:
-    linear-gradient(180deg, #f8e6d2 0%, #f7f3ea 42%, #f4f7fb 78%, #e7eef8 100%),
-    radial-gradient(rgba(255, 255, 255, 0.45) 0.6px, transparent 0.6px);
+    linear-gradient(165deg, #f8f0c4 0%, #e7f3d4 32%, #d4e6ee 62%, #f6d6e2 100%),
+    radial-gradient(rgba(255, 255, 255, 0.4) 0.6px, transparent 0.6px);
   background-attachment: fixed;
   background-repeat: no-repeat;
   color: var(--color-text);
