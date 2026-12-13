@@ -4,43 +4,43 @@
 
 /* Fallback palette before JS runs (must match theme.js `earthy`). */
 :root {
-  --color-bg: #f3f6ea;
-  --color-surface: #fffdf8;
-  --color-surface-muted: #e3f0d4;
-  --color-border: #c5d6b4;
-  --color-text: #243028;
-  --color-text-soft: #3c4a40;
-  --color-text-muted: #6a7a68;
-  --color-text-faint: #8a9a86;
-  --color-accent: #e15b4a;
-  --color-accent-hover: #c94436;
-  --color-accent-text: #c94436;
-  --color-accent-soft: #f3b2a8;
-  --color-accent-dark: #9e3428;
-  --color-olive: #3e8f6a;
-  --color-success: #3e8f6a;
-  --color-success-soft: #6bb58a;
-  --color-warning: #e2b431;
-  --color-danger: #c4372f;
-  --color-danger-hover: #a32e28;
-  --color-on-accent: #fffdf8;
-  --color-on-dark: #fffdf8;
-  --color-overlay: rgba(36, 48, 40, 0.88);
-  --color-shadow: #2a382c;
-  --color-chart-0: #3e8f6a;
-  --color-chart-1: #3c7edb;
-  --color-chart-2: #e15b4a;
-  --color-chart-3: #e2b431;
-  --color-chart-4: #f08a3c;
-  --color-chart-5: #7a62c4;
-  --color-avatar-0: #3e8f6a;
-  --color-avatar-1: #3c7edb;
-  --color-avatar-2: #e15b4a;
-  --color-avatar-3: #d4a017;
-  --color-avatar-4: #f08a3c;
-  --color-avatar-5: #d45b8a;
-  --color-avatar-6: #3aa0b8;
-  --color-avatar-7: #7a62c4;
+  --color-bg: #f4efe4;
+  --color-surface: #fbf6ee;
+  --color-surface-muted: #eadfcf;
+  --color-border: #d4c6b4;
+  --color-text: #3a322a;
+  --color-text-soft: #5c5148;
+  --color-text-muted: #8a7d72;
+  --color-text-faint: #a8988c;
+  --color-accent: #3a322a;
+  --color-accent-hover: #2a241e;
+  --color-accent-text: #3a322a;
+  --color-accent-soft: #e7d9c8;
+  --color-accent-dark: #2a241e;
+  --color-olive: #6b8f71;
+  --color-success: #6b8f71;
+  --color-success-soft: #8aaa8e;
+  --color-warning: #c4a15a;
+  --color-danger: #b85c4a;
+  --color-danger-hover: #9a4a3b;
+  --color-on-accent: #fbf6ee;
+  --color-on-dark: #fbf6ee;
+  --color-overlay: rgba(58, 50, 42, 0.88);
+  --color-shadow: #3a322a;
+  --color-chart-0: #e07a5f;
+  --color-chart-1: #2f7a4a;
+  --color-chart-2: #4e86c7;
+  --color-chart-3: #e3c15a;
+  --color-chart-4: #e7a8bc;
+  --color-chart-5: #7ec4be;
+  --color-avatar-0: #e07a5f;
+  --color-avatar-1: #2f7a4a;
+  --color-avatar-2: #4e86c7;
+  --color-avatar-3: #e7a8bc;
+  --color-avatar-4: #e3c15a;
+  --color-avatar-5: #9aad62;
+  --color-avatar-6: #7ec4be;
+  --color-avatar-7: #8e9eaa;
 }
 
 html,
@@ -55,7 +55,7 @@ body,
 body {
   margin: 0;
   background-image:
-    radial-gradient(rgba(60, 80, 50, 0.045) 0.7px, transparent 0.7px);
+    radial-gradient(rgba(90, 70, 40, 0.05) 0.7px, transparent 0.7px);
   background-size: 3px 3px;
   -webkit-tap-highlight-color: transparent;
   overflow-x: hidden;

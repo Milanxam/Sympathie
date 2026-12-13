@@ -17,42 +17,42 @@
 // ---------------------------------------------------------------------------
 
 export const presets = {
-  /** Paper and pastel green, with the bright book-spine colors. */
+  /** Beige paper. Bright color is reserved for cards and players. */
   earthy: {
     mode: "light",
-    bg: "#F3F6EA",
-    surface: "#FFFDF8",
-    surfaceMuted: "#E3F0D4",
-    border: "#C5D6B4",
-    text: "#243028",
-    textSoft: "#3C4A40",
-    textMuted: "#6A7A68",
-    textFaint: "#8A9A86",
-    accent: "#E15B4A",
-    accentHover: "#C94436",
-    accentSoft: "#F3B2A8",
-    accentText: "#C94436",
-    accentDark: "#9E3428",
-    olive: "#3E8F6A",
-    success: "#3E8F6A",
-    successSoft: "#6BB58A",
-    warning: "#E2B431",
-    danger: "#C4372F",
-    dangerHover: "#A32E28",
-    shadow: "#2A382C",
-    onAccent: "#FFFDF8",
-    onDark: "#FFFDF8",
-    overlay: "rgba(36, 48, 40, 0.88)",
-    chart: ["#3E8F6A", "#3C7EDB", "#E15B4A", "#E2B431", "#F08A3C", "#7A62C4"],
+    bg: "#F4EFE4",
+    surface: "#FBF6EE",
+    surfaceMuted: "#EADFCF",
+    border: "#D4C6B4",
+    text: "#3A322A",
+    textSoft: "#5C5148",
+    textMuted: "#8A7D72",
+    textFaint: "#A8988C",
+    accent: "#3A322A",
+    accentHover: "#2A241E",
+    accentSoft: "#E7D9C8",
+    accentText: "#3A322A",
+    accentDark: "#2A241E",
+    olive: "#6B8F71",
+    success: "#6B8F71",
+    successSoft: "#8AAA8E",
+    warning: "#C4A15A",
+    danger: "#B85C4A",
+    dangerHover: "#9A4A3B",
+    shadow: "#3A322A",
+    onAccent: "#FBF6EE",
+    onDark: "#FBF6EE",
+    overlay: "rgba(58, 50, 42, 0.88)",
+    chart: ["#E07A5F", "#2F7A4A", "#4E86C7", "#E3C15A", "#E7A8BC", "#7EC4BE"],
     avatar: [
-      "#3E8F6A",
-      "#3C7EDB",
-      "#E15B4A",
-      "#D4A017",
-      "#F08A3C",
-      "#D45B8A",
-      "#3AA0B8",
-      "#7A62C4",
+      "#E07A5F",
+      "#2F7A4A",
+      "#4E86C7",
+      "#E7A8BC",
+      "#E3C15A",
+      "#9AAD62",
+      "#7EC4BE",
+      "#8E9EAA",
     ],
   },
 
@@ -143,14 +143,14 @@ export const activeTheme = "earthy";
 
 // Bright book colors. The same key always gets the same color.
 export const swatches = [
-  "#3E8F6A",
-  "#3C7EDB",
-  "#E15B4A",
-  "#D4A017",
-  "#F08A3C",
-  "#D45B8A",
-  "#3AA0B8",
-  "#7A62C4",
+  "#E07A5F",
+  "#2F7A4A",
+  "#4E86C7",
+  "#E7A8BC",
+  "#E3C15A",
+  "#9AAD62",
+  "#7EC4BE",
+  "#8E9EAA",
 ];
 
 export function swatchFor(key) {
@@ -162,8 +162,10 @@ export function swatchFor(key) {
   return swatches[Math.abs(hash) % swatches.length];
 }
 
+const darkInk = new Set(["#E7A8BC", "#E3C15A", "#9AAD62", "#7EC4BE"]);
+
 export function swatchInk(color) {
-  return color === "#D4A017" ? "#243028" : "#FFFDF8";
+  return darkInk.has(color) ? "#3A322A" : "#FBF6EE";
 }
 
 export const palette = presets[activeTheme] ?? presets.earthy;
