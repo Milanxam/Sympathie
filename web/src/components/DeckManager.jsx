@@ -350,7 +350,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
               onClick={() => commit(decks, d.id)}
               className={`cursor-pointer rounded-xl p-3 ring-1 ${
                 active
-                  ? "bg-[color-mix(in_srgb,var(--color-olive)_42%,#f7fbf3)] ring-[var(--color-olive)]"
+                  ? "bg-[color-mix(in_srgb,var(--color-olive)_24%,#f7fbf3)] ring-[var(--color-olive)]"
                   : "bg-surface ring-border"
               }`}
             >
