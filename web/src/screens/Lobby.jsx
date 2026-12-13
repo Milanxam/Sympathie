@@ -7,6 +7,7 @@ import {
   Avatar,
   Pill,
   Lightbox,
+  usePlayerTones,
 } from "../components/ui.jsx";
 import DeckManager from "../components/DeckManager.jsx";
 import JoinQR from "../components/JoinQR.jsx";
@@ -27,6 +28,7 @@ export default function Lobby({
   const [copied, setCopied] = useState(false);
   const [enlarged, setEnlarged] = useState(null);
   const players = state.players || [];
+  const tones = usePlayerTones();
 
   const [decks, setLocalDecks] = useState(null);
   const [activeDeckId, setActiveDeckId] = useState("");
@@ -100,7 +102,7 @@ export default function Lobby({
   );
 
   return (
-    <Screen footer={footer}>
+    <Screen footer={footer} wide>
       <Lightbox card={enlarged} onClose={() => setEnlarged(null)} />
 
       <div className="mb-4 flex shrink-0 items-center justify-between">
@@ -113,7 +115,9 @@ export default function Lobby({
         </button>
       </div>
 
-      <div className="mb-4 shrink-0 rounded-2xl bg-surface p-4 text-center ring-1 ring-border">
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+      <div className="min-w-0">
+      <div className="paper mb-4 shrink-0 rounded-2xl p-4 text-center">
         <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted">
           {t("lobby.code")}
         </p>
@@ -137,7 +141,7 @@ export default function Lobby({
         <JoinQR url={joinUrl(code)} code={code} />
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto pb-2">
+      <div className="pb-2">
         <div className="mb-3 flex items-center gap-2 text-soft">
           <Users className="h-5 w-5" />
           <h2 className="text-base font-bold">
@@ -149,7 +153,8 @@ export default function Lobby({
           {players.map((p) => (
             <li
               key={p.id}
-              className={`flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 ring-1 ring-border ${
+              style={{ "--paper": tones[p.id] }}
+              className={`paper flex items-center gap-3 rounded-2xl px-4 py-3 ${
                 p.connected === false ? "opacity-60" : ""
               }`}
             >
@@ -157,7 +162,7 @@ export default function Lobby({
               <span className="flex-1 truncate font-semibold text-primary">
                 {p.name}
                 {p.id === myId && (
-                  <span className="text-faint"> {t("lobby.you")}</span>
+                  <span className="text-soft"> {t("lobby.you")}</span>
                 )}
               </span>
               {p.connected === false && <Pill>{t("lobby.away")}</Pill>}
@@ -175,6 +180,9 @@ export default function Lobby({
           )}
         </ul>
 
+      </div>
+      </div>
+      <div className="min-w-0 pb-2">
         {isHost && decks && (
           <DeckManager
             decks={decks}
@@ -183,6 +191,7 @@ export default function Lobby({
             onZoom={setEnlarged}
           />
         )}
+      </div>
       </div>
     </Screen>
   );

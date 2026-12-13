@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { Eye, Play, Shuffle } from "lucide-react";
-import { Screen, Brand, Button, CardFace, Lightbox, inputClass } from "../components/ui.jsx";
-import { builtinLibrary, drawCards, promptForDeck, promptSuggestions } from "../decks.js";
+import { Dices, Eye, Play, Shuffle } from "lucide-react";
+import { Screen, Brand, Button, CardFace, Lightbox, inputClass, useCardTones } from "../components/ui.jsx";
+import { builtinLibrary, drawCards, promptForDeck, randomPrompt } from "../decks.js";
 import { useI18n } from "../i18n.js";
 
 // PromptScreen is the ranker's round setup. The deck library comes from the
@@ -11,8 +11,6 @@ import { useI18n } from "../i18n.js";
 export default function PromptScreen({ state, isRanker, rankerId, startRound }) {
   const { t, lang } = useI18n();
   const [enlarged, setEnlarged] = useState(null);
-  const suggestions = promptSuggestions(lang);
-
   const available = useMemo(() => {
     const lib = state.decks && state.decks.length ? state.decks : builtinLibrary(lang);
     return lib.filter((d) => (d.cards?.length || 0) >= 5);
@@ -28,6 +26,8 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
 
   const [cards, setCards] = useState(() => drawCards(selectedDeck, 5));
   const [prompt, setPrompt] = useState(() => promptForDeck(selectedDeck, lang));
+
+  const tones = useCardTones(cards);
 
   const rankerName =
     (state.players || []).find((p) => p.id === rankerId)?.name || t("prompt.someone");
@@ -89,18 +89,14 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
           placeholder={t("prompt.placeholder")}
           className={`${inputClass} resize-none`}
         />
-        <div className="mt-2 flex flex-wrap gap-2">
-          {suggestions.map((s) => (
-            <button
-              key={s}
-              onClick={() => setPrompt(s)}
-              className="rounded-full bg-surface-muted px-3 py-1 text-xs font-medium text-muted ring-1 ring-border"
-            >
-              {s}
-            </button>
-          ))}
-        </div>
       </label>
+      <button
+        type="button"
+        onClick={() => setPrompt((current) => randomPrompt(lang, current))}
+        className="-mt-2 mb-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-surface-muted px-4 py-2.5 text-sm font-bold text-primary ring-1 ring-border transition active:scale-95"
+      >
+        <Dices className="h-5 w-5" /> {t("prompt.random")}
+      </button>
 
       <div className="mb-3">
         <p className="mb-2 text-sm font-semibold text-soft">{t("prompt.deck")}</p>
@@ -121,7 +117,7 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto rounded-2xl bg-surface p-3 ring-1 ring-border">
+      <div className="paper rounded-2xl p-3">
         <div className="mb-2 flex items-center justify-between">
           <span className="text-sm font-semibold text-muted">{t("prompt.cards")}</span>
           <button
@@ -135,7 +131,8 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
           {cards.map((card) => (
             <li
               key={card.id}
-              className="rounded-xl bg-surface px-3 py-2 ring-1 ring-border"
+              className="paper rounded-xl px-3 py-2"
+              style={{ "--paper": tones[card.id] }}
             >
               <CardFace card={card} compact onZoom={setEnlarged} />
             </li>

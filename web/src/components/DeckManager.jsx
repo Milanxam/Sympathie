@@ -8,11 +8,11 @@ import {
   Link2,
   Pencil,
   Search,
-  Smile,
   Trash2,
   X,
 } from "lucide-react";
 import { newCardId, newId } from "../decks.js";
+import { assignTones } from "../theme.js";
 import { useI18n } from "../i18n.js";
 import { uploadImage, resolveSrc, importSearchedImage, searchBoard } from "../net.js";
 import { useAuth } from "../auth.js";
@@ -305,8 +305,12 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
               >
                 {c.type === "image" ? (
                   <img src={resolveSrc(c.src)} alt="" className="h-full w-full object-cover" />
-                ) : (
+                ) : c.emoji ? (
                   <span className="text-3xl">{c.emoji}</span>
+                ) : (
+                  <span className="line-clamp-3 px-1.5 text-center text-xs font-semibold leading-tight text-primary">
+                    {c.label}
+                  </span>
                 )}
               </button>
               <button
@@ -334,9 +338,10 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
   }
 
   const usedPresetIds = new Set(decks.map((d) => d.name));
+  const deckTones = assignTones(decks.map((d) => d.id));
   return (
     <>
-    <div className="rounded-2xl bg-surface p-4">
+    <div className="paper rounded-2xl p-4">
       <div className="mb-1 flex items-center justify-center gap-2 text-primary">
         <StackedCardsIcon />
         <h2 className="text-base font-bold">{t("deck.mineTitle")}</h2>
@@ -350,10 +355,9 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
             <li
               key={d.id}
               onClick={() => commit(decks, d.id)}
-              className={`cursor-pointer rounded-xl p-3 ring-1 ${
-                active
-                  ? "bg-[color-mix(in_srgb,#c0a060_35%,#ffe0a0)] ring-[#c0a060]"
-                  : "bg-surface ring-border"
+              style={{ "--paper": deckTones[d.id] }}
+              className={`paper cursor-pointer rounded-xl p-3 ${
+                active ? "ring-2 ring-[var(--color-accent-text)]" : ""
               }`}
             >
               <div className="flex items-center gap-2">
@@ -461,7 +465,6 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
           tone="var(--tone-mix)"
           open={addOpen}
           setOpen={setAddOpen}
-          icon={<Smile className="h-4 w-4" />}
           label={t("deck.addEmoji")}
         >
           <EmojiTextDeck
@@ -609,14 +612,14 @@ function StackedCardsIcon() {
 function AddPanel({ id, open, setOpen, icon, label, tone, children }) {
   const expanded = open === id;
   return (
-    <div className="rounded-xl text-primary" style={{ backgroundColor: tone || "var(--color-surface)" }}>
+    <div className="paper rounded-xl text-primary" style={{ "--paper": tone || "var(--color-surface)" }}>
       <button
         type="button"
         aria-expanded={expanded}
         onClick={() => setOpen(expanded ? null : id)}
         className="flex min-h-12 w-full items-center gap-2 px-3 py-3 text-left text-sm font-bold text-primary"
       >
-        <span className="text-primary">{icon}</span>
+        <span className="flex w-4 justify-center text-primary">{icon}</span>
         <span className="flex-1 text-center">{label}</span>
         <motion.span animate={{ rotate: expanded ? 180 : 0 }} transition={{ duration: 0.2 }}>
           <ChevronDown className="h-4 w-4 shrink-0 text-primary" />

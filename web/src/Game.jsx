@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useGame } from "./useGame.js";
 import { useI18n } from "./i18n.js";
-import { Screen, Brand, ConnectionBadge, Spinner } from "./components/ui.jsx";
+import { Screen, Brand, ConnectionBadge, Spinner, TonesProvider } from "./components/ui.jsx";
 import Lobby from "./screens/Lobby.jsx";
 import PromptScreen from "./screens/PromptScreen.jsx";
 import Ranking from "./screens/Ranking.jsx";
@@ -61,7 +61,7 @@ export default function Game({ code, name, playerId, onLeave }) {
   }
 
   return (
-    <>
+    <TonesProvider players={state.players}>
       <ConnectionBadge status={status} />
       <AnimatePresence mode="wait">
         <motion.div
@@ -74,6 +74,6 @@ export default function Game({ code, name, playerId, onLeave }) {
           {screen}
         </motion.div>
       </AnimatePresence>
-    </>
+    </TonesProvider>
   );
 }

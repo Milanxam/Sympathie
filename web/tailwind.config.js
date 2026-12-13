@@ -7,6 +7,13 @@ export default {
     extend: {
       // All colors come from src/theme.js — edit that file to retheme the app.
       colors: toTailwindColors(),
+      screens: {
+        // Short viewports (small phones, landscape): compact layouts.
+        short: { raw: "(max-height: 700px)" },
+        tiny: { raw: "(max-height: 560px)" },
+        // Landscape phones / low-height windows: switch to side-by-side.
+        land: { raw: "(orientation: landscape) and (max-height: 600px)" },
+      },
     },
   },
   plugins: [],

@@ -319,13 +319,48 @@ export function builtinLibrary(lang) {
   }));
 }
 
+// [English, German]. They read well for animals, situations and photos alike.
+const PROMPTS = [
+  ["Rank from best to worst", "Sortiere von am besten bis am schlechtesten"],
+  ["Rank from most overrated to least", "Sortiere von am meisten bis am wenigsten überbewertet"],
+  ["Rank by how much the group likes them", "Sortiere danach, wie sehr die Gruppe sie mag"],
+  ["Rank from essential to pointless", "Sortiere von unverzichtbar bis überflüssig"],
+  ["Rank from cozy to stressful", "Sortiere von gemütlich bis stressig"],
+  ["Rank from what you would pick first to last", "Sortiere danach, was du zuerst wählen würdest, bis zuletzt"],
+  ["Rank from most fun to most boring", "Sortiere von am lustigsten bis am langweiligsten"],
+  ["Rank from most to least embarrassing", "Sortiere von am peinlichsten bis am wenigsten peinlich"],
+  ["Rank by what you would want on a perfect Sunday", "Sortiere danach, was du dir für einen perfekten Sonntag wünschst"],
+  ["Rank from most to least likely to happen to you this year", "Sortiere von am wahrscheinlichsten bis am unwahrscheinlichsten, dass es dir dieses Jahr passiert"],
+  ["Rank by how well it describes your week", "Sortiere danach, wie gut es deine Woche beschreibt"],
+  ["Rank from the one you would keep to the one you would skip", "Sortiere von dem, was du behalten würdest, bis zu dem, was du weglässt"],
+  ["Rank by how calm you would stay", "Sortiere danach, wie ruhig du bleiben würdest"],
+  ["Rank by what you would take to a desert island", "Sortiere danach, was du auf eine einsame Insel mitnehmen würdest"],
+  ["Rank from most to least like you", "Sortiere von am meisten bis am wenigsten wie du"],
+  ["Rank by who in the group would love it most", "Sortiere danach, wem in der Gruppe es am meisten gefallen würde"],
+  ["Rank from most to least scary", "Sortiere von am gruseligsten bis am harmlosesten"],
+  ["Rank by how much you would tell your friends about it", "Sortiere danach, wie sehr du deinen Freunden davon erzählen würdest"],
+  ["Rank from your favorite to your least favorite", "Sortiere von deinem Liebling bis zu deinem Unliebling"],
+  ["Rank from easiest to hardest to live with", "Sortiere von am einfachsten bis am schwierigsten zum Zusammenleben"],
+  ["Rank by how much you would want it in your life", "Sortiere danach, wie sehr du es in deinem Leben haben möchtest"],
+  ["Rank from most to least relaxing", "Sortiere von am entspannendsten bis am anstrengendsten"],
+];
+
 export function promptSuggestions(lang) {
-  return [1, 2, 3, 4, 5].map((n) => translate(lang, `prompt.s${n}`));
+  const index = lang === "de" ? 1 : 0;
+  return PROMPTS.map((entry) => entry[index]);
+}
+
+/** A random prompt that differs from `current` (when there is another one). */
+export function randomPrompt(lang, current = "") {
+  const all = promptSuggestions(lang);
+  const options = all.filter((p) => p !== current);
+  const pool = options.length ? options : all;
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 
 export function promptForDeck(deck, lang) {
   if (deck?.prompt) return deck.prompt;
-  return promptSuggestions(lang)[0];
+  return randomPrompt(lang);
 }
 
 const DECK_LIBRARY_KEY = "sympathie.decks";

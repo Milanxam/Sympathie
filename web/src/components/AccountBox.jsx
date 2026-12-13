@@ -69,7 +69,7 @@ export default function AccountBox({ quiet = false }) {
   if (quiet) {
     return (
       <form onSubmit={sent ? login : send} className="text-left">
-        <p className="mb-2 text-base font-semibold text-primary">{t("account.homeLabel")}</p>
+        <p className="mb-1.5 text-base font-semibold text-primary short:mb-1">{t("account.homeLabel")}</p>
         {sent && !devCode && (
           <p className="mb-2 text-xs leading-relaxed text-muted">{t("account.sent")}</p>
         )}
@@ -78,7 +78,7 @@ export default function AccountBox({ quiet = false }) {
             {t("account.devCode", { code: devCode })}
           </p>
         )}
-        <div className="flex items-center overflow-hidden rounded-2xl bg-surface-muted">
+        <div className="flex items-center overflow-hidden rounded-2xl bg-surface-muted ring-1 ring-border">
           {sent ? (
             <input
               inputMode="numeric"

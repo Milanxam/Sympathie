@@ -184,6 +184,28 @@ export function swatchInk() {
   return themeColors.ink;
 }
 
+// Order chosen so neighbours are clearly different hues (cards and players).
+export const toneOrder = [
+  themeColors.aqua,
+  themeColors.pink,
+  themeColors.gold,
+  themeColors.lilac,
+  themeColors.green,
+  themeColors.peach,
+  themeColors.sand,
+  themeColors.lime,
+  themeColors.ochre,
+];
+
+/** Gives every key its own color (up to 9 before any repeat). Order of `keys` decides. */
+export function assignTones(keys) {
+  const map = {};
+  [...new Set(keys)].forEach((key, i) => {
+    map[key] = toneOrder[i % toneOrder.length];
+  });
+  return map;
+}
+
 export const palette = presets[activeTheme] ?? presets.earthy;
 
 // ---------------------------------------------------------------------------

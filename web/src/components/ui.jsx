@@ -1,9 +1,9 @@
-import { useRef, useState } from "react";
+import { createContext, useContext, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { resolveSrc } from "../net.js";
 import { useI18n } from "../i18n.js";
-import { swatchFor, swatchInk } from "../theme.js";
+import { assignTones, swatchFor, swatchInk } from "../theme.js";
 
 // Shared input styling — always uses CSS theme variables.
 export const inputClass =
@@ -12,19 +12,41 @@ export const inputClass =
 // ---- Screen scaffold -------------------------------------------------------
 
 /** Full-height screen. `fit` keeps the page inside the viewport. */
-export function Screen({ children, footer, fit = false }) {
+export function Screen({ children, footer, fit = false, wide = false }) {
+  const width = wide
+    ? "max-w-md sm:max-w-2xl lg:max-w-5xl"
+    : "max-w-md sm:max-w-xl lg:max-w-2xl";
   return (
     <div className={`flex flex-col bg-transparent text-primary ${fit ? "h-dvh overflow-hidden" : "min-h-dvh"}`}>
-      <div className="safe-top mx-auto flex w-full max-w-md flex-1 flex-col px-4 min-h-0">
+      <div className={`safe-top mx-auto flex w-full ${width} min-h-0 flex-1 flex-col px-4 sm:px-6`}>
         {children}
       </div>
       {footer && (
-        <div className="safe-bottom sticky bottom-0 z-10 border-t border-theme bg-page px-4 py-3 shadow-theme">
-          <div className="mx-auto w-full max-w-md">{footer}</div>
+        <div className="safe-bottom sticky bottom-0 z-10 border-t border-theme bg-page px-4 py-3 shadow-theme sm:px-6">
+          <div className={`mx-auto w-full ${width}`}>{footer}</div>
         </div>
       )}
     </div>
   );
+}
+
+// Every player gets their own color; every screen reads it from here.
+const TonesContext = createContext({});
+
+export function TonesProvider({ players, children }) {
+  const key = (players || []).map((p) => p.id).sort().join("|");
+  const tones = useMemo(() => assignTones(key ? key.split("|") : []), [key]);
+  return <TonesContext.Provider value={tones}>{children}</TonesContext.Provider>;
+}
+
+export function usePlayerTones() {
+  return useContext(TonesContext);
+}
+
+/** One distinct color per card, stable for the whole round. */
+export function useCardTones(cards) {
+  const key = (cards || []).map((c) => c.id).join("|");
+  return useMemo(() => assignTones(key ? key.split("|") : []), [key]);
 }
 
 export function Brand({ small }) {
@@ -36,7 +58,7 @@ export function Brand({ small }) {
       <h1
         className={
           (small ? "text-2xl" : "text-4xl") +
-          " font-black tracking-tight text-accent"
+          " font-black tracking-tight text-primary"
         }
       >
         Sympathie
@@ -89,7 +111,8 @@ export function playerColor(id, name) {
 }
 
 export function Avatar({ name, id, size = "md" }) {
-  const color = playerColor(id, name);
+  const tones = useContext(TonesContext);
+  const color = tones[id] || playerColor(id, name);
   const ink = swatchInk(color);
   const sizes = {
     sm: "h-9 w-9 text-xs",
@@ -114,7 +137,7 @@ export function Avatar({ name, id, size = "md" }) {
 
 // ---- Card faces ------------------------------------------------------------
 
-export function CardFace({ card, rank, compact, onZoom }) {
+export function CardFace({ card, rank, compact, onZoom, tone }) {
   if (!card) {
     return (
       <div className="flex items-center justify-center rounded-xl bg-surface-muted p-3 text-faint">
@@ -134,39 +157,38 @@ export function CardFace({ card, rank, compact, onZoom }) {
       />
     ) : card.emoji ? (
       <span className={compact ? "text-3xl" : "text-4xl"}>{card.emoji}</span>
-    ) : (
-      <span
-        className={
-          (compact ? "h-10 w-10 text-xs" : "h-14 w-14 text-sm") +
-          " flex shrink-0 items-center justify-center rounded-xl bg-surface-muted px-1 text-center font-bold leading-tight text-primary ring-1 ring-border"
-        }
-      >
-        {(card.label || "?").slice(0, 8)}
-      </span>
-    );
+    ) : null;
   return (
     <div className="flex items-center gap-3">
       {rank != null && (
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-accent">
+        <span
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-accent"
+          style={tone ? { backgroundColor: tone, backgroundImage: "none" } : undefined}
+        >
           {rank}
         </span>
       )}
-      {onZoom ? (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onZoom(card);
-          }}
-          className="shrink-0 cursor-zoom-in"
-        >
-          {media}
-        </button>
-      ) : (
-        media
-      )}
+      {media &&
+        (onZoom ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onZoom(card);
+            }}
+            className="shrink-0 cursor-zoom-in"
+          >
+            {media}
+          </button>
+        ) : (
+          media
+        ))}
       {card.label && (
-        <span className="truncate text-base font-semibold text-primary">
+        <span
+          className={`min-w-0 flex-1 truncate font-semibold text-primary ${
+            media ? "text-base" : "py-1 text-lg"
+          }`}
+        >
           {card.label}
         </span>
       )}
@@ -290,9 +312,9 @@ export function Lightbox({ card, onClose }) {
               <ZoomableImage src={resolveSrc(card.src)} alt={card.label || ""} />
             ) : (
               <div className="flex aspect-square w-full flex-col items-center justify-center gap-4 bg-surface-muted">
-                <span className="text-8xl">{card.emoji}</span>
+                {card.emoji && <span className="text-8xl">{card.emoji}</span>}
                 {card.label && (
-                  <span className="text-2xl font-bold text-primary">
+                  <span className="px-4 text-center text-3xl font-bold text-primary">
                     {card.label}
                   </span>
                 )}
@@ -317,12 +339,11 @@ export function Lightbox({ card, onClose }) {
 
 export function Pill({ children, tone = "slate" }) {
   const tones = {
-    slate: "bg-surface-muted text-soft ring-border",
+    slate: "bg-surface text-soft ring-border",
     green: "bg-[color-mix(in_srgb,var(--color-success)_15%,transparent)] text-success ring-[color-mix(in_srgb,var(--color-success)_30%,transparent)]",
     violet:
       "bg-[color-mix(in_srgb,var(--color-accent)_15%,transparent)] text-accent ring-[color-mix(in_srgb,var(--color-accent)_30%,transparent)]",
-    amber:
-      "bg-[color-mix(in_srgb,var(--color-warning)_15%,transparent)] text-[var(--color-warning)] ring-[color-mix(in_srgb,var(--color-warning)_30%,transparent)]",
+    amber: "bg-surface text-primary ring-border",
   };
   return (
     <span

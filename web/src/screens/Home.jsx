@@ -1,8 +1,15 @@
 import { useState } from "react";
-import { ArrowRight, Plus, LogIn } from "lucide-react";
-import { Screen, Button, inputClass } from "../components/ui.jsx";
+import { ArrowLeft, ArrowRight, Plus, LogIn } from "lucide-react";
+import { Screen, Button } from "../components/ui.jsx";
 import AccountBox from "../components/AccountBox.jsx";
 import { useI18n } from "../i18n.js";
+
+const fieldClass =
+  "w-full rounded-2xl bg-surface-muted px-4 py-3 text-left text-base font-medium text-primary outline-none ring-1 ring-border placeholder:text-left placeholder:font-normal placeholder:text-faint focus:ring-2 focus:ring-[var(--color-accent)] short:py-2.5";
+
+const labelClass = "mb-1.5 block text-left text-base font-semibold text-primary short:mb-1";
+
+const compactButton = "short:min-h-12 short:py-2.5";
 
 function randomCode() {
   let out = "";
@@ -12,6 +19,8 @@ function randomCode() {
   return out;
 }
 
+// The whole screen is one viewport tall: the illustration takes whatever space
+// is left, the form keeps its size, and landscape phones get two columns.
 export default function Home({ onStart, initialCode = "" }) {
   const { t, lang, setLang } = useI18n();
   const [mode, setMode] = useState(initialCode ? "join" : null);
@@ -32,56 +41,59 @@ export default function Home({ onStart, initialCode = "" }) {
   }
 
   return (
-    <Screen>
-      <div className="flex flex-1 flex-col py-4">
-        <div
-          className="mb-3 flex justify-center gap-2"
-          role="group"
-          aria-label={t("home.langLabel")}
-        >
-          {[
-            ["de", "Deutsch"],
-            ["en", "English"],
-          ].map(([code, label]) => {
-            const active = lang === code;
-            return (
-              <button
-                key={code}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setLang(code)}
-                className={`min-h-11 rounded-full px-4 py-2 text-sm font-bold ring-1 ${
-                  active
-                    ? "bg-surface text-primary ring-[var(--color-accent-text)]"
-                    : "bg-surface-muted text-soft ring-border"
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
+    <Screen fit wide>
+      <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col gap-2 pb-3 land:max-w-none land:flex-row land:items-stretch land:gap-8 land:pb-2">
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col items-center text-center">
+          <div
+            className="mb-2 flex shrink-0 justify-center gap-2"
+            role="group"
+            aria-label={t("home.langLabel")}
+          >
+            {[
+              ["de", "Deutsch"],
+              ["en", "English"],
+            ].map(([key, label]) => {
+              const active = lang === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setLang(key)}
+                  className={`min-h-10 rounded-full px-4 py-1.5 text-sm font-bold ring-1 ${
+                    active
+                      ? "bg-surface text-primary ring-[var(--color-accent-text)]"
+                      : "bg-surface-muted text-soft ring-border"
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
 
-        <div className="text-center">
-          <img
-            src="/home-mark.png"
-            alt=""
-            className="mx-auto h-auto max-h-[30vh] w-full max-w-sm object-contain"
-          />
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-primary">Sympathie</h1>
-          <p className="mx-auto mt-3 max-w-xs text-balance text-base font-normal leading-relaxed text-muted">
+          <div className="relative min-h-0 w-full flex-1">
+            <img
+              src="/home-mark.png"
+              alt=""
+              className="absolute inset-0 mx-auto h-full w-full max-w-sm object-contain land:max-w-none"
+            />
+          </div>
+
+          <h1 className="mt-1 shrink-0 text-3xl font-bold tracking-tight text-primary short:text-2xl">
+            Sympathie
+          </h1>
+          <p className="mx-auto mt-2 max-w-xs shrink-0 text-balance text-base leading-relaxed text-muted short:hidden">
             {t("home.tagline")}
           </p>
-          <p className="mt-2 text-sm font-semibold text-soft">
+          <p className="mt-1.5 shrink-0 text-sm font-semibold text-soft tiny:hidden">
             {t("home.taglineAccent")}
           </p>
-        </div>
+        </section>
 
-        <div className="mt-5 flex flex-col gap-3">
+        <section className="flex w-full shrink-0 flex-col gap-3 short:gap-2 land:w-auto land:min-w-0 land:flex-1 land:shrink land:justify-center">
           <label className="block">
-            <span className="mb-2 block text-left text-base font-semibold text-primary">
-              {t("home.name")}
-            </span>
+            <span className={labelClass}>{t("home.name")}</span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -89,53 +101,55 @@ export default function Home({ onStart, initialCode = "" }) {
               placeholder={t("home.namePlaceholder")}
               autoComplete="nickname"
               enterKeyHint="go"
-              className="w-full rounded-2xl bg-surface-muted px-4 py-3 text-left text-base font-medium text-primary outline-none ring-1 ring-border placeholder:text-left placeholder:font-normal placeholder:text-faint focus:ring-2 focus:ring-[var(--color-accent)]"
+              className={fieldClass}
             />
           </label>
-
-          {mode !== "join" && (
-            <Button onClick={handleHost} disabled={!trimmedName}>
-              <Plus className="h-5 w-5" /> {t("home.host")}
-            </Button>
-          )}
 
           {mode === "join" ? (
             <>
               <label className="block">
-                <span className="mb-1.5 block text-sm font-semibold text-soft">
-                  {t("home.code")}
-                </span>
+                <span className={labelClass}>{t("home.code")}</span>
                 <input
                   value={code}
-                  onChange={(e) =>
-                    setCode(e.target.value.replace(/\D/g, "").slice(0, 4))
-                  }
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 4))}
                   placeholder="0000"
                   inputMode="numeric"
                   pattern="[0-9]*"
                   autoComplete="one-time-code"
                   enterKeyHint="go"
-                  className={`${inputClass} text-center text-4xl font-black tracking-[0.35em]`}
+                  className={`${fieldClass} text-center text-2xl font-black tracking-[0.35em] placeholder:text-center`}
                 />
               </label>
-              <Button
-                onClick={handleJoin}
-                disabled={!trimmedName || code.trim().length !== 4}
-              >
-                {t("home.joinSubmit")} <ArrowRight className="h-5 w-5" />
-              </Button>
-              <Button variant="ghost" onClick={() => setMode(null)}>
-                {t("home.back")}
-              </Button>
+              <div className="flex gap-2">
+                <Button
+                  variant="secondary"
+                  onClick={() => setMode(null)}
+                  aria-label={t("home.back")}
+                  className={`!w-auto shrink-0 !px-5 ${compactButton}`}
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
+                <Button
+                  onClick={handleJoin}
+                  disabled={!trimmedName || code.trim().length !== 4}
+                  className={compactButton}
+                >
+                  {t("home.joinSubmit")} <ArrowRight className="h-5 w-5" />
+                </Button>
+              </div>
             </>
           ) : (
-            <Button variant="secondary" onClick={() => setMode("join")}>
-              <LogIn className="h-5 w-5" /> {t("home.join")}
-            </Button>
+            <>
+              <Button onClick={handleHost} disabled={!trimmedName} className={compactButton}>
+                <Plus className="h-5 w-5" /> {t("home.host")}
+              </Button>
+              <Button variant="secondary" onClick={() => setMode("join")} className={compactButton}>
+                <LogIn className="h-5 w-5" /> {t("home.join")}
+              </Button>
+              <AccountBox quiet />
+            </>
           )}
-
-          <AccountBox quiet />
-        </div>
+        </section>
       </div>
     </Screen>
   );

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Check, PenLine } from "lucide-react";
 import { scenarioDeckPresets, newId } from "../decks.js";
 import { swatches } from "../theme.js";
 import { useI18n } from "../i18n.js";
@@ -76,9 +75,11 @@ export default function EmojiTextDeck({ onAddPreset, onCreate, disabled, usedNam
                 }}
                 disabled={disabled}
                 style={{ backgroundColor: tone }}
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-bold text-primary ring-1 ring-border disabled:opacity-40"
+                aria-pressed={added}
+                className={`inline-flex items-center rounded-full px-3 py-2 text-sm font-bold text-primary ring-1 ring-border disabled:opacity-40 ${
+                  added ? "opacity-55" : ""
+                }`}
               >
-                {added && <Check className="h-3.5 w-3.5" />}
                 {preset.name}
               </button>
             );
@@ -146,10 +147,9 @@ export default function EmojiTextDeck({ onAddPreset, onCreate, disabled, usedNam
                   <button
                     type="button"
                     onClick={() => startEdit(card)}
-                    aria-label={t("deck.edit")}
-                    className="rounded-lg p-1.5 text-primary"
+                    className="rounded-lg px-2 py-1 text-sm font-bold text-soft"
                   >
-                    <PenLine className="h-4 w-4" strokeWidth={1.75} />
+                    {t("deck.edit")}
                   </button>
                   <button
                     type="button"

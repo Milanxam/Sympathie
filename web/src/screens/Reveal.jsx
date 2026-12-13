@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, Check, Crown, Eye, Flag } from "lucide-react";
-import { Screen, Brand, Button, Avatar, CardFace, Lightbox } from "../components/ui.jsx";
+import { Screen, Brand, Button, Avatar, CardFace, Lightbox, useCardTones, usePlayerTones } from "../components/ui.jsx";
 import { useI18n } from "../i18n.js";
 import { resolveSrc } from "../net.js";
 
@@ -27,6 +27,8 @@ export default function Reveal({
     return m;
   }, [state.cards]);
 
+  const tones = useCardTones(state.cards);
+  const playerTones = usePlayerTones();
   const answer = result.answer || [];
   const lockedIn = state.lockedIn || {};
   const rankerName =
@@ -58,7 +60,7 @@ export default function Reveal({
         </p>
       </div>
 
-      <div className="mb-4 rounded-2xl bg-surface p-3 ring-1 ring-border">
+      <div className="paper mb-4 rounded-2xl p-3">
         <p className="mb-1 flex items-center gap-1.5 text-sm font-bold text-accent">
           <Eye className="h-4 w-4" /> {t("reveal.answer", { name: rankerName })}
         </p>
@@ -70,9 +72,10 @@ export default function Reveal({
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.08 }}
-              className="rounded-xl bg-surface px-3 py-1.5 ring-1 ring-border"
+              className="paper rounded-xl px-3 py-1.5"
+              style={{ "--paper": tones[id] }}
             >
-              <CardFace card={cardById[id]} rank={i + 1} compact onZoom={setEnlarged} />
+              <CardFace card={cardById[id]} rank={i + 1} compact onZoom={setEnlarged} tone="var(--color-surface)" />
             </motion.li>
           ))}
         </ul>
@@ -103,14 +106,19 @@ export default function Reveal({
                     key={`me-${i}-${id}`}
                     type="button"
                     onClick={() => setEnlarged(card)}
+                    style={{ backgroundColor: tones[id] }}
                     className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-lg ring-2 ${
                       ok ? "ring-success" : "ring-border opacity-70"
                     }`}
                   >
                     {card?.type === "image" ? (
                       <img src={resolveSrc(card.src)} alt="" className="h-full w-full object-cover" />
+                    ) : card?.emoji ? (
+                      <span className="text-2xl">{card.emoji}</span>
                     ) : (
-                      <span className="text-2xl">{card?.emoji}</span>
+                      <span className="line-clamp-3 px-1 text-center text-[11px] font-semibold leading-tight text-primary">
+                        {card?.label}
+                      </span>
                     )}
                     {ok && (
                       <span className="absolute bottom-0 right-0 rounded-tl bg-success p-0.5">
@@ -131,15 +139,16 @@ export default function Reveal({
           {leaderboard.map((p, i) => (
             <li
               key={p.id}
-              className={`flex items-center gap-3 rounded-2xl px-4 py-3 ring-1 ${
-                p.id === myId ? "bg-surface-muted ring-accent-strong" : "bg-surface ring-border"
+              style={{ "--paper": playerTones[p.id] }}
+              className={`paper flex items-center gap-3 rounded-2xl px-4 py-3 ${
+                p.id === myId ? "ring-2 ring-[var(--color-accent-text)]" : ""
               }`}
             >
-              <span className="w-5 text-center text-sm font-black text-faint">{i + 1}</span>
+              <span className="w-5 text-center text-sm font-black text-soft">{i + 1}</span>
               <Avatar name={p.name} id={p.id} size="sm" />
               <span className="flex-1 truncate font-semibold text-primary">
                 {p.name}
-                {p.id === myId && <span className="text-faint"> {t("reveal.you")}</span>}
+                {p.id === myId && <span className="text-soft"> {t("reveal.you")}</span>}
                 {p.id === rankerId && (
                   <span className="ml-1 inline-flex items-center gap-0.5 text-xs text-accent">
                     <Crown className="h-3 w-3" /> {t("reveal.ranked")}
@@ -190,6 +199,7 @@ export default function Reveal({
                         key={`${p.id}-${i}-${id}`}
                         type="button"
                         onClick={() => setEnlarged(card)}
+                        style={{ backgroundColor: tones[id] }}
                         className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-lg ring-2 ${
                           ok ? "ring-success" : "ring-border opacity-70"
                         }`}
@@ -200,8 +210,12 @@ export default function Reveal({
                             alt=""
                             className="h-full w-full object-cover"
                           />
+                        ) : card?.emoji ? (
+                          <span className="text-2xl">{card.emoji}</span>
                         ) : (
-                          <span className="text-2xl">{card?.emoji}</span>
+                          <span className="line-clamp-3 px-1 text-center text-[11px] font-semibold leading-tight text-primary">
+                            {card?.label}
+                          </span>
                         )}
                         {ok && (
                           <span className="absolute bottom-0 right-0 rounded-tl bg-success p-0.5">

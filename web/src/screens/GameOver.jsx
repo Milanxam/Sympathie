@@ -9,7 +9,7 @@ import {
 } from "recharts";
 import { motion } from "framer-motion";
 import { Crown, LogOut, RotateCcw } from "lucide-react";
-import { Screen, Brand, Button, Avatar } from "../components/ui.jsx";
+import { Screen, Brand, Button, Avatar, usePlayerTones } from "../components/ui.jsx";
 import { useI18n } from "../i18n.js";
 
 const CHART_COLORS = 6;
@@ -19,6 +19,7 @@ const CHART_COLORS = 6;
 // same room; running totals carry over) and anyone can leave.
 export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
   const { t } = useI18n();
+  const playerTones = usePlayerTones();
   const ranked = useMemo(
     () =>
       [...(state.players || [])].sort(
@@ -30,7 +31,7 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
   const me = ranked.find((p) => p.id === myId);
   const winner = ranked[0];
   const topScore = winner?.score ?? 0;
-  const chartData = ranked.map((p) => ({ name: p.name, score: p.score }));
+  const chartData = ranked.map((p) => ({ id: p.id, name: p.name, score: p.score }));
 
   return (
     <Screen>
@@ -109,8 +110,8 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
               >
                 {chartData.map((entry, i) => (
                   <Cell
-                    key={entry.name}
-                    fill={`var(--color-chart-${i % CHART_COLORS})`}
+                    key={entry.id}
+                    fill={playerTones[entry.id] || `var(--color-chart-${i % CHART_COLORS})`}
                   />
                 ))}
               </Bar>
@@ -126,19 +127,18 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
             return (
               <li
                 key={p.id}
-                className={`flex items-center gap-3 rounded-2xl px-4 py-3 ring-1 ${
-                  isWinner
-                    ? "bg-warning-muted ring-warning-muted"
-                    : "bg-surface ring-border"
+                style={{ "--paper": playerTones[p.id] }}
+                className={`paper flex items-center gap-3 rounded-2xl px-4 py-3 ${
+                  isWinner ? "ring-2 ring-[var(--color-accent-text)]" : ""
                 }`}
               >
-                <span className="w-5 text-center text-sm font-black text-faint">
+                <span className="w-5 text-center text-sm font-black text-soft">
                   {i + 1}
                 </span>
                 <Avatar name={p.name} id={p.id} size="sm" />
                 <span className="flex-1 truncate font-semibold text-primary">
                   {p.name}
-                  {p.id === myId && <span className="text-faint"> {t("over.you")}</span>}
+                  {p.id === myId && <span className="text-soft"> {t("over.you")}</span>}
                 </span>
                 <span className="text-lg font-black text-accent">
                   {p.score}

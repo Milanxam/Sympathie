@@ -47,19 +47,27 @@
   --tone-mix: #e0e0c0;
 }
 
+/* Paper textures. Every layer is a tiny generated SVG with transparency, so it
+   works on top of any theme color. */
+:root {
+  --tex-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.32 0 0 0 0 0.24 0 0 0 0 0.14 1 0 0 0 -0.47'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --tex-fiber-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.45' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.4 0 0 0 0 0.3 0 0 0 0 0.18 1.6 0 0 0 -1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  --tex-fiber-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cfilter id='l' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.45' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 0.97 -1.6 0 0 0 0.7'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23l)'/%3E%3C/svg%3E");
+  --tex-cloud: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520'%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.38 0 0 0 0 0.2 0.55 0 0 0 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E");
+  --tex-grain-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='s' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.32 0 0 0 0 0.24 0 0 0 0 0.14 0.62 0 0 0 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
+  --tex-surface: var(--tex-grain-soft);
+  --tex-surface-size: 220px 220px;
+}
+
 html {
   min-height: 100%;
   background-color: #f5f1e8;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='0.35'/%3E%3C/svg%3E"),
-    radial-gradient(rgba(255, 255, 255, 0.35) 0.6px, transparent 0.6px);
-  background-size: 240px 240px, 3px 3px;
+  background-image: var(--tex-fiber-light), var(--tex-fiber-dark), var(--tex-grain), var(--tex-cloud);
+  background-size: 360px 360px, 320px 320px, 220px 220px, 520px 520px;
   background-repeat: repeat;
   background-attachment: fixed;
-  background-blend-mode: soft-light, normal;
   color: var(--color-text);
 }
-
 body,
 #root {
   min-height: 100%;
@@ -102,15 +110,46 @@ textarea {
 @layer utilities {
   .bg-page {
     background-color: var(--color-bg);
+    background-image: var(--tex-surface);
+    background-size: var(--tex-surface-size);
   }
   .bg-surface {
     background-color: var(--color-surface);
+    background-image: var(--tex-surface);
+    background-size: var(--tex-surface-size);
   }
   .bg-surface-muted {
     background-color: var(--color-surface-muted);
+    background-image: var(--tex-surface);
+    background-size: var(--tex-surface-size);
   }
   .bg-accent {
     background-color: var(--color-accent);
+    background-image: var(--tex-surface);
+    background-size: var(--tex-surface-size);
+  }
+
+  /* A sheet of paper: deckled edge, grain, soft shadow. Set the sheet color with
+     style={{ "--paper": color }} or keep the default surface color. */
+  .paper {
+    position: relative;
+    isolation: isolate;
+    background: transparent;
+  }
+  .paper::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: var(--paper, var(--color-surface));
+    background-image: var(--tex-surface);
+    background-size: var(--tex-surface-size);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-border) 70%, transparent),
+      0 3px 8px -4px color-mix(in srgb, var(--color-shadow) 45%, transparent);
+    filter: url(#paper-rough);
+    pointer-events: none;
   }
   .bg-overlay {
     background-color: var(--color-overlay);
