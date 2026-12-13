@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowRight, Plus, LogIn } from "lucide-react";
-import { Screen, Brand, Button, inputClass } from "../components/ui.jsx";
+import { Screen, Button, inputClass } from "../components/ui.jsx";
 import AccountBox from "../components/AccountBox.jsx";
 import { useI18n } from "../i18n.js";
 
@@ -33,9 +33,9 @@ export default function Home({ onStart, initialCode = "" }) {
 
   return (
     <Screen>
-      <div className="flex flex-1 flex-col py-6">
+      <div className="flex flex-1 flex-col py-4">
         <div
-          className="mb-8 flex justify-center gap-2"
+          className="mb-3 flex justify-center gap-2"
           role="group"
           aria-label={t("home.langLabel")}
         >
@@ -63,8 +63,13 @@ export default function Home({ onStart, initialCode = "" }) {
         </div>
 
         <div className="text-center">
-          <Brand />
-          <p className="mx-auto mt-4 max-w-xs text-balance text-base leading-relaxed text-muted">
+          <img
+            src="/home-mark.png"
+            alt=""
+            className="mx-auto h-auto max-h-[30vh] w-full max-w-sm object-contain"
+          />
+          <h1 className="text-4xl font-black tracking-tight text-accent">Sympathie</h1>
+          <p className="mx-auto mt-3 max-w-xs text-balance text-base leading-relaxed text-muted">
             {t("home.tagline")}
           </p>
           <p className="mt-2 text-sm font-semibold text-accent">
@@ -72,7 +77,7 @@ export default function Home({ onStart, initialCode = "" }) {
           </p>
         </div>
 
-        <div className="mt-8 flex flex-col gap-3">
+        <div className="mt-5 flex flex-col gap-3">
           <label className="block">
             <span className="mb-1.5 block text-sm font-semibold text-soft">
               {t("home.name")}
