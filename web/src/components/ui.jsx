@@ -57,7 +57,7 @@ export function Button({
     "inline-flex w-full min-h-14 items-center justify-center gap-2 rounded-2xl px-5 py-4 text-base font-bold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40";
   const variants = {
     primary:
-      "bg-accent text-on-accent shadow-md hover:bg-[var(--color-accent-hover)]",
+      "bg-accent text-on-accent shadow-sm ring-1 ring-border hover:bg-[var(--color-accent-hover)]",
     secondary:
       "bg-surface-muted text-primary ring-1 ring-border hover:bg-[var(--color-border)]",
     ghost: "bg-transparent text-soft hover:bg-surface-muted",
