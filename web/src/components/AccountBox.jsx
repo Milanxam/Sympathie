@@ -86,7 +86,7 @@ export default function AccountBox({ quiet = false }) {
               onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
               placeholder={t("account.code")}
               autoComplete="one-time-code"
-              className="min-w-0 flex-1 bg-transparent px-4 py-4 text-center text-lg font-semibold tracking-[0.25em] text-primary outline-none placeholder:text-faint"
+              className="min-w-0 flex-1 bg-transparent px-4 py-3 text-left text-base font-medium tracking-[0.2em] text-primary outline-none placeholder:text-left placeholder:font-normal placeholder:tracking-normal placeholder:text-faint"
             />
           ) : (
             <input
@@ -95,7 +95,7 @@ export default function AccountBox({ quiet = false }) {
               onChange={(e) => setAddress(e.target.value)}
               placeholder={t("account.email")}
               autoComplete="email"
-              className="min-w-0 flex-1 bg-transparent px-4 py-4 text-center text-lg font-semibold text-primary outline-none placeholder:text-faint"
+              className="min-w-0 flex-1 bg-transparent px-4 py-3 text-left text-base font-medium text-primary outline-none placeholder:text-left placeholder:font-normal placeholder:text-faint"
             />
           )}
           <button

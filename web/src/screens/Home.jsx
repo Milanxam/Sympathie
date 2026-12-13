@@ -68,8 +68,8 @@ export default function Home({ onStart, initialCode = "" }) {
             alt=""
             className="mx-auto h-auto max-h-[30vh] w-full max-w-sm object-contain"
           />
-          <h1 className="text-4xl font-black tracking-tight text-primary">Sympathie</h1>
-          <p className="mx-auto mt-3 max-w-xs text-balance text-base leading-relaxed text-muted">
+          <h1 className="mt-1 text-3xl font-bold tracking-tight text-primary">Sympathie</h1>
+          <p className="mx-auto mt-3 max-w-xs text-balance text-base font-normal leading-relaxed text-muted">
             {t("home.tagline")}
           </p>
           <p className="mt-2 text-sm font-semibold text-soft">
@@ -89,7 +89,7 @@ export default function Home({ onStart, initialCode = "" }) {
               placeholder={t("home.namePlaceholder")}
               autoComplete="nickname"
               enterKeyHint="go"
-              className={`${inputClass} text-center`}
+              className="w-full rounded-2xl bg-surface-muted px-4 py-3 text-left text-base font-medium text-primary outline-none ring-1 ring-border placeholder:text-left placeholder:font-normal placeholder:text-faint focus:ring-2 focus:ring-[var(--color-accent)]"
             />
           </label>
 
