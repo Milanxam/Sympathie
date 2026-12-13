@@ -22,8 +22,8 @@ function RankRow({ card, index, onZoom }) {
       whileDrag={{ scale: 1.02 }}
     >
       <div
-        className="flex h-full min-h-0 w-full items-center gap-2 rounded-2xl bg-surface px-2 py-1 ring-1 ring-border"
-        style={{ boxShadow: `inset 5px 0 0 ${color}` }}
+        className="flex h-full min-h-0 w-full items-center gap-2 rounded-2xl px-2 py-1 ring-1 ring-border"
+        style={{ backgroundColor: `color-mix(in srgb, ${color} 72%, white)` }}
       >
         <span
           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold"

@@ -11,7 +11,6 @@ import { motion } from "framer-motion";
 import { Crown, LogOut, RotateCcw } from "lucide-react";
 import { Screen, Brand, Button, Avatar } from "../components/ui.jsx";
 import { useI18n } from "../i18n.js";
-import { swatchFor } from "../theme.js";
 
 const CHART_COLORS = 6;
 
@@ -132,7 +131,6 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
                     ? "bg-warning-muted ring-warning-muted"
                     : "bg-surface ring-border"
                 }`}
-                style={{ boxShadow: `inset 5px 0 0 ${swatchFor(p.id)}` }}
               >
                 <span className="w-5 text-center text-sm font-black text-faint">
                   {i + 1}

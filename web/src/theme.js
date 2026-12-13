@@ -17,42 +17,42 @@
 // ---------------------------------------------------------------------------
 
 export const presets = {
-  /** Beige paper. Bright color is reserved for cards and players. */
+  /** Frosted peach-to-blue paper. Panels stay light so the text stays dark. */
   earthy: {
     mode: "light",
-    bg: "#F4EFE4",
-    surface: "#FBF6EE",
-    surfaceMuted: "#EADFCF",
-    border: "#D4C6B4",
-    text: "#3A322A",
-    textSoft: "#5C5148",
-    textMuted: "#8A7D72",
-    textFaint: "#A8988C",
-    accent: "#3A322A",
-    accentHover: "#2A241E",
-    accentSoft: "#E7D9C8",
-    accentText: "#3A322A",
-    accentDark: "#2A241E",
+    bg: "#E4E2F2",
+    surface: "#F8F6F4",
+    surfaceMuted: "#EEF1F8",
+    border: "#D5D8E4",
+    text: "#2A2E3A",
+    textSoft: "#454B5C",
+    textMuted: "#6E7486",
+    textFaint: "#9197A8",
+    accent: "#4A5C96",
+    accentHover: "#3C4C7C",
+    accentSoft: "#D5DCF0",
+    accentText: "#3C4C7C",
+    accentDark: "#2E3C64",
     olive: "#6B8F71",
-    success: "#6B8F71",
+    success: "#3E7A56",
     successSoft: "#8AAA8E",
-    warning: "#C4A15A",
+    warning: "#A7843A",
     danger: "#B85C4A",
     dangerHover: "#9A4A3B",
-    shadow: "#3A322A",
-    onAccent: "#FBF6EE",
-    onDark: "#FBF6EE",
-    overlay: "rgba(58, 50, 42, 0.88)",
-    chart: ["#E07A5F", "#2F7A4A", "#4E86C7", "#E3C15A", "#E7A8BC", "#7EC4BE"],
+    shadow: "#2A2E3A",
+    onAccent: "#F8F6F4",
+    onDark: "#2A2E3A",
+    overlay: "rgba(42, 46, 58, 0.72)",
+    chart: ["#F3D2B0", "#F6E2C0", "#E7EEF8", "#C9D4F2", "#D9CCEF", "#F4E7D4"],
     avatar: [
-      "#E07A5F",
-      "#2F7A4A",
-      "#4E86C7",
-      "#E7A8BC",
-      "#E3C15A",
-      "#9AAD62",
-      "#7EC4BE",
-      "#8E9EAA",
+      "#F3D2B0",
+      "#F6E2C0",
+      "#E7EEF8",
+      "#C9D4F2",
+      "#D9CCEF",
+      "#F4E7D4",
+      "#D7E4F6",
+      "#EADCC8",
     ],
   },
 
@@ -143,14 +143,14 @@ export const activeTheme = "earthy";
 
 // Bright book colors. The same key always gets the same color.
 export const swatches = [
-  "#E07A5F",
-  "#2F7A4A",
-  "#4E86C7",
-  "#E7A8BC",
-  "#E3C15A",
-  "#9AAD62",
-  "#7EC4BE",
-  "#8E9EAA",
+  "#F3D2B0",
+  "#F6E2C0",
+  "#E7EEF8",
+  "#C9D4F2",
+  "#D9CCEF",
+  "#F4E7D4",
+  "#D7E4F6",
+  "#EADCC8",
 ];
 
 export function swatchFor(key) {
@@ -162,10 +162,8 @@ export function swatchFor(key) {
   return swatches[Math.abs(hash) % swatches.length];
 }
 
-const darkInk = new Set(["#E7A8BC", "#E3C15A", "#9AAD62", "#7EC4BE"]);
-
-export function swatchInk(color) {
-  return darkInk.has(color) ? "#3A322A" : "#FBF6EE";
+export function swatchInk() {
+  return "#2A2E3A";
 }
 
 export const palette = presets[activeTheme] ?? presets.earthy;

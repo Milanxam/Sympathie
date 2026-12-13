@@ -14,7 +14,7 @@ export const inputClass =
 /** Full-height screen. `fit` keeps the page inside the viewport. */
 export function Screen({ children, footer, fit = false }) {
   return (
-    <div className={`flex flex-col bg-page text-primary ${fit ? "h-dvh overflow-hidden" : "min-h-dvh"}`}>
+    <div className={`flex flex-col bg-transparent text-primary ${fit ? "h-dvh overflow-hidden" : "min-h-dvh"}`}>
       <div className="safe-top mx-auto flex w-full max-w-md flex-1 flex-col px-4 min-h-0">
         {children}
       </div>
