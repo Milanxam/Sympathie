@@ -8,9 +8,10 @@ server/kindred
 *.exe~
 *~
 
-# Runtime uploads (user-generated images)
+# Runtime uploads and the account database
 server/uploads/
 uploads/
+server/data/
 
 # Editor / OS
 .DS_Store

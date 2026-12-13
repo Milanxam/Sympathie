@@ -11,6 +11,10 @@ export default defineConfig({
     proxy: {
       "/upload": "http://localhost:8080",
       "/uploads": "http://localhost:8080",
+      "/pinterest": "http://localhost:8080",
+      "/images": "http://localhost:8080",
+      "/auth": "http://localhost:8080",
+      "/library": "http://localhost:8080",
     },
   },
 });

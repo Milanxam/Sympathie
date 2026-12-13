@@ -1,13 +1,19 @@
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
+import { AuthProvider } from "./auth.js";
+import { I18nProvider } from "./i18n.js";
 import { applyTheme } from "./theme.js";
 import "./index.css";
 
 applyTheme();
 
-// NOTE: We intentionally do NOT wrap in <React.StrictMode>. In dev, StrictMode
-// double-invokes effects (mount → unmount → mount), which opens a throwaway
-// WebSocket that briefly registers as host before being torn down — corrupting
-// the room's hostId and duplicating players. The server also self-heals the
-// host (see room.go), but skipping the dev double-connect keeps things clean.
-ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+// StrictMode is left off: it double-mounts effects in dev and would open a
+// throwaway socket. Reconnects reuse the same player id, but the extra socket
+// is still noise.
+ReactDOM.createRoot(document.getElementById("root")).render(
+  <I18nProvider>
+    <AuthProvider>
+      <App />
+    </AuthProvider>
+  </I18nProvider>
+);

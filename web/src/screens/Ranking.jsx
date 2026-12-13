@@ -2,12 +2,15 @@ import { useEffect, useMemo, useState } from "react";
 import { Reorder, useDragControls } from "framer-motion";
 import { Check, Eye, GripVertical, Lock } from "lucide-react";
 import { Screen, Brand, Button, Avatar, Lightbox } from "../components/ui.jsx";
+import { useI18n } from "../i18n.js";
 import { resolveSrc } from "../net.js";
 
 // One draggable row. Reordering is driven only by the grip handle, so tapping
 // the card media instead opens the lightbox.
 function RankRow({ card, index, onZoom }) {
+  const { t } = useI18n();
   const controls = useDragControls();
+  if (!card) return null;
   return (
     <Reorder.Item
       value={card.id}
@@ -41,7 +44,7 @@ function RankRow({ card, index, onZoom }) {
         <button
           onPointerDown={(e) => controls.start(e)}
           className="cursor-grab touch-none rounded-lg p-2 text-faint active:cursor-grabbing"
-          aria-label="Drag to reorder"
+          aria-label={t("rank.drag")}
         >
           <GripVertical className="h-5 w-5" />
         </button>
@@ -54,6 +57,7 @@ function RankRow({ card, index, onZoom }) {
 // sets the secret "answer"; everyone else is guessing the ranker's order. It
 // never shows other players' orders (those arrive at reveal).
 export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
+  const { t } = useI18n();
   const [enlarged, setEnlarged] = useState(null);
 
   const cardById = useMemo(() => {
@@ -73,7 +77,7 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
   }, [signature]);
 
   const rankerName =
-    (state.players || []).find((p) => p.id === rankerId)?.name || "the ranker";
+    (state.players || []).find((p) => p.id === rankerId)?.name || t("prompt.someone");
 
   const lockedIds = state.lockedIn || {};
   const hasLocked = Object.prototype.hasOwnProperty.call(lockedIds, myId);
@@ -93,17 +97,17 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
           <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-success-strong text-success">
             <Check className="h-8 w-8" />
           </div>
-          <h2 className="text-2xl font-bold text-primary">Festgelegt!</h2>
+          <h2 className="text-2xl font-bold text-primary">{t("rank.locked")}</h2>
           <p className="mt-1 text-muted">
-            Warte auf andere — {lockedCount}/{total} bereit
+            {t("rank.waiting", { done: lockedCount, total })}
           </p>
         </div>
 
         <div className="mt-5">
           <p className="mb-2 text-sm font-semibold text-muted">
             {isRanker
-              ? "Deine geheime Reihenfolge"
-              : `Dein Tipp für ${rankerName}s Reihenfolge`}
+              ? t("rank.yourOrder")
+              : t("rank.yourGuess", { name: rankerName })}
           </p>
           <ul className="flex flex-col gap-2 opacity-80">
             {myOrder.map((id, i) => (
@@ -152,7 +156,10 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
                 }`}
               >
                 <Avatar name={p.name} id={p.id} size="sm" />
-                <span className="text-sm font-semibold text-primary">{p.name}</span>
+                <span className="text-sm font-semibold text-primary">
+                  {p.name}
+                  {p.connected === false ? ` · ${t("lobby.away")}` : ""}
+                </span>
                 {done && <Check className="h-4 w-4 text-success" />}
               </div>
             );
@@ -178,22 +185,22 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
         <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-accent">
           {isRanker ? (
             <>
-              <Eye className="h-3.5 w-3.5" /> Du ordnest · Runde {state.round}
+              <Eye className="h-3.5 w-3.5" /> {t("rank.youRank", { round: state.round })}
             </>
           ) : (
-            <>Runde {state.round}</>
+            <>{t("rank.round", { round: state.round })}</>
           )}
         </p>
         <p className="mt-1 text-lg font-bold leading-snug text-primary">{state.prompt}</p>
         <p className="mt-1 text-sm text-muted">
           {isRanker
-            ? "Lege deine echte Reihenfolge fest – die anderen raten sie."
-            : `Errate, wie ${rankerName} sortiert hat.`}
+            ? t("rank.youHint")
+            : t("rank.guessHint", { name: rankerName })}
         </p>
       </div>
 
       <p className="mb-2 text-sm text-muted">
-        Ziehen zum Sortieren — oben ist #1. Karte antippen zum Vergrößern.
+        {t("rank.dragHint")}
       </p>
 
       <Reorder.Group
@@ -215,10 +222,10 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
       <div className="mt-5">
         <Button onClick={() => lockIn(order)}>
           <Lock className="h-5 w-5" />{" "}
-          {isRanker ? "Reihenfolge festlegen" : "Tipp abgeben"}
+          {isRanker ? t("rank.lock") : t("rank.guess")}
         </Button>
         <p className="mt-2 text-center text-xs text-faint">
-          {lockedCount}/{total} Spieler bereit
+          {t("rank.ready", { done: lockedCount, total })}
         </p>
       </div>
     </Screen>

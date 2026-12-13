@@ -1,24 +1,22 @@
 import { useMemo, useState } from "react";
 import { Eye, Play, Shuffle } from "lucide-react";
 import { Screen, Brand, Button, CardFace, Lightbox, inputClass } from "../components/ui.jsx";
-import {
-  PROMPT_SUGGESTIONS,
-  builtinLibrary,
-  drawCards,
-  promptForDeck,
-} from "../decks.js";
+import { builtinLibrary, drawCards, promptForDeck, promptSuggestions } from "../decks.js";
+import { useI18n } from "../i18n.js";
 
 // PromptScreen is the ranker's round setup. The deck library comes from the
 // server (built by the host in the lobby); the ranker picks the active deck by
 // default but can change the deck, reshuffle the 5 drawn cards, and edit the
 // prompt for their turn. Non-rankers see a waiting state.
 export default function PromptScreen({ state, isRanker, rankerId, startRound }) {
+  const { t, lang } = useI18n();
   const [enlarged, setEnlarged] = useState(null);
+  const suggestions = promptSuggestions(lang);
 
   const available = useMemo(() => {
-    const lib = state.decks && state.decks.length ? state.decks : builtinLibrary();
+    const lib = state.decks && state.decks.length ? state.decks : builtinLibrary(lang);
     return lib.filter((d) => (d.cards?.length || 0) >= 5);
-  }, [state.decks]);
+  }, [state.decks, lang]);
 
   const [deckId, setDeckId] = useState(() => {
     const a = state.activeDeckId;
@@ -29,10 +27,10 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
   const selectedDeck = available.find((d) => d.id === deckId) || available[0];
 
   const [cards, setCards] = useState(() => drawCards(selectedDeck, 5));
-  const [prompt, setPrompt] = useState(() => promptForDeck(selectedDeck?.id));
+  const [prompt, setPrompt] = useState(() => promptForDeck(selectedDeck, lang));
 
   const rankerName =
-    (state.players || []).find((p) => p.id === rankerId)?.name || "Someone";
+    (state.players || []).find((p) => p.id === rankerId)?.name || t("prompt.someone");
 
   if (!isRanker) {
     return (
@@ -42,11 +40,9 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
         </div>
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
           <div className="text-6xl">🃏</div>
-          <h2 className="text-2xl font-bold text-primary">Mach dich bereit…</h2>
+          <h2 className="text-2xl font-bold text-primary">{t("prompt.waitTitle")}</h2>
           <p className="max-w-xs text-muted">
-            <span className="font-semibold text-accent">{rankerName}</span>{" "}
-            ordnet diese Runde und wählt Frage und Karten. Du errätst die
-            Reihenfolge. Runde {state.round}.
+            {t("prompt.waitBody", { name: rankerName, round: state.round })}
           </p>
         </div>
       </Screen>
@@ -58,7 +54,7 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
     if (!deck) return;
     setDeckId(id);
     setCards(drawCards(deck, 5));
-    if (!prompt.trim()) setPrompt(promptForDeck(id));
+    if (!prompt.trim()) setPrompt(promptForDeck(deck, lang));
   }
 
   function reshuffle() {
@@ -79,25 +75,22 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
       <div className="mb-4">
         <Brand small />
         <p className="mt-2 flex items-center justify-center gap-1.5 text-sm font-semibold uppercase tracking-widest text-accent">
-          <Eye className="h-4 w-4" /> Runde {state.round} · Du ordnest
+          <Eye className="h-4 w-4" /> {t("prompt.youRank", { round: state.round })}
         </p>
-        <p className="mt-1 text-center text-xs text-faint">
-          Wähle eine Frage und ein Deck – die anderen erraten deine geheime
-          Reihenfolge.
-        </p>
+        <p className="mt-1 text-center text-xs text-faint">{t("prompt.youHint")}</p>
       </div>
 
       <label className="mb-4 block">
-        <span className="mb-1 block text-sm font-semibold text-soft">Frage</span>
+        <span className="mb-1 block text-sm font-semibold text-soft">{t("prompt.label")}</span>
         <textarea
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           rows={2}
-          placeholder="Sortiere diese von am besten bis am schlechtesten…"
+          placeholder={t("prompt.placeholder")}
           className={`${inputClass} resize-none`}
         />
         <div className="mt-2 flex flex-wrap gap-2">
-          {PROMPT_SUGGESTIONS.map((s) => (
+          {suggestions.map((s) => (
             <button
               key={s}
               onClick={() => setPrompt(s)}
@@ -110,7 +103,7 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
       </label>
 
       <div className="mb-3">
-        <p className="mb-2 text-sm font-semibold text-soft">Deck</p>
+        <p className="mb-2 text-sm font-semibold text-soft">{t("prompt.deck")}</p>
         <div className="flex flex-wrap gap-2">
           {available.map((d) => (
             <button
@@ -130,14 +123,12 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
 
       <div className="flex-1 overflow-y-auto rounded-2xl bg-surface p-3 ring-1 ring-border">
         <div className="mb-2 flex items-center justify-between">
-          <span className="text-sm font-semibold text-muted">
-            Karten dieser Runde
-          </span>
+          <span className="text-sm font-semibold text-muted">{t("prompt.cards")}</span>
           <button
             onClick={reshuffle}
             className="flex items-center gap-1 rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-soft ring-1 ring-border"
           >
-            <Shuffle className="h-3.5 w-3.5" /> Neu mischen
+            <Shuffle className="h-3.5 w-3.5" /> {t("prompt.shuffle")}
           </button>
         </div>
         <ul className="flex flex-col gap-2">
@@ -151,12 +142,10 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
 
       <div className="mt-4">
         <Button onClick={start} disabled={!ready}>
-          <Play className="h-5 w-5" /> Runde starten
+          <Play className="h-5 w-5" /> {t("prompt.start")}
         </Button>
         {!ready && (
-          <p className="mt-2 text-center text-xs text-faint">
-            Schreibe eine Frage, um zu starten.
-          </p>
+          <p className="mt-2 text-center text-xs text-faint">{t("prompt.needPrompt")}</p>
         )}
       </div>
     </Screen>

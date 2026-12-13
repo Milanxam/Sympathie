@@ -1,4 +1,5 @@
 import { useGame } from "./useGame.js";
+import { useI18n } from "./i18n.js";
 import { Screen, Brand, ConnectionBadge } from "./components/ui.jsx";
 import Lobby from "./screens/Lobby.jsx";
 import PromptScreen from "./screens/PromptScreen.jsx";
@@ -8,9 +9,15 @@ import GameOver from "./screens/GameOver.jsx";
 
 // Game owns the websocket session and renders the screen for the current phase.
 // Every screen is a pure function of `state` + `myId`.
-export default function Game({ code, name, onLeave }) {
-  const game = useGame(code, name);
+export default function Game({ code, name, playerId, onLeave }) {
+  const { t } = useI18n();
+  const game = useGame(code, name, playerId);
   const { state, status } = game;
+
+  function handleLeave() {
+    game.leave();
+    onLeave();
+  }
 
   if (!state) {
     return (
@@ -19,14 +26,14 @@ export default function Game({ code, name, onLeave }) {
         <Screen>
           <div className="flex flex-1 flex-col items-center justify-center gap-4">
             <Brand />
-            <p className="animate-pulse text-muted">Trete Raum {code} bei…</p>
+            <p className="animate-pulse text-muted">{t("game.joining", { code })}</p>
           </div>
         </Screen>
       </>
     );
   }
 
-  const shared = { ...game, code, onLeave };
+  const shared = { ...game, code, onLeave: handleLeave };
 
   let screen;
   switch (state.phase) {

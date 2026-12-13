@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"sync"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -15,15 +16,24 @@ const (
 )
 
 type Client struct {
-	id   string
-	name string
-	room *Room
-	conn *websocket.Conn
-	send chan []byte
+	id        string
+	name      string
+	room      *Room
+	conn      *websocket.Conn
+	send      chan []byte
+	replaced  bool // a newer socket for the same player took over
+	closeOnce sync.Once
+}
+
+func (c *Client) closeSend() {
+	c.closeOnce.Do(func() { close(c.send) })
 }
 
 func (c *Client) sendJSON(v any) {
-	data, _ := json.Marshal(v)
+	data, err := json.Marshal(v)
+	if err != nil {
+		return
+	}
 	select {
 	case c.send <- data:
 	default:

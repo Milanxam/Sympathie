@@ -1,0 +1,57 @@
+import { useState } from "react";
+import { Link2 } from "lucide-react";
+import { useI18n } from "../i18n.js";
+
+const ERRORS = {
+  bad_board: "pin.boardBad",
+  board_empty: "pin.boardEmpty",
+  pinterest_failed: "pin.failed",
+  rate_limited: "pin.limited",
+};
+
+// Separate from keyword search: paste a public board link and make a deck
+// from that board's pictures.
+export default function PinterestBoard({ onCreate, disabled, embedded }) {
+  const { t } = useI18n();
+  const [link, setLink] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event) {
+    event?.preventDefault();
+    const url = link.trim();
+    if (!url || busy || disabled) return;
+    setBusy(true);
+    setError("");
+    try {
+      await onCreate(url);
+      setLink("");
+    } catch (err) {
+      setError(t(ERRORS[err.code] || "pin.boardEmpty"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className={embedded ? "" : "rounded-xl bg-surface-muted p-3 ring-1 ring-border"}>
+      {!embedded && <p className="mb-2 text-sm font-bold text-primary">{t("pin.boardTitle")}</p>}
+      <p className="mb-2 text-xs leading-relaxed text-muted">{t("pin.boardHint")}</p>
+      <input
+        value={link}
+        onChange={(e) => setLink(e.target.value)}
+        placeholder={t("pin.boardPlaceholder")}
+        className="mb-2 w-full rounded-xl bg-page px-3 py-2 text-sm font-semibold text-primary outline-none ring-1 ring-border focus:ring-2 focus:ring-[var(--color-accent)]"
+      />
+      <button
+        type="submit"
+        disabled={disabled || busy || !link.trim()}
+        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-surface py-2.5 text-sm font-bold text-primary ring-1 ring-border disabled:opacity-50"
+      >
+        <Link2 className="h-4 w-4" />
+        {busy ? t("pin.boardWorking") : t("pin.boardAdd")}
+      </button>
+      {error && <p className="mt-2 text-sm text-[var(--color-danger)]">{error}</p>}
+    </form>
+  );
+}

@@ -11,7 +11,7 @@
 
 const WS_BASE = import.meta.env.VITE_WS_BASE;
 
-export function wsUrl(code, name) {
+export function wsUrl(code, name, playerId) {
   let base = WS_BASE;
   if (!base) {
     if (import.meta.env.DEV) {
@@ -22,7 +22,12 @@ export function wsUrl(code, name) {
     }
   }
   const params = new URLSearchParams({ code, name });
+  if (playerId) params.set("pid", playerId);
   return `${base}/ws?${params.toString()}`;
+}
+
+function httpBase() {
+  return import.meta.env.VITE_HTTP_BASE || "";
 }
 
 // downscaleImage shrinks a (possibly huge) phone photo to at most `max` px on
@@ -68,8 +73,7 @@ export async function uploadImage(file) {
   const optimized = await downscaleImage(file);
   const form = new FormData();
   form.append("file", optimized);
-  const base = import.meta.env.VITE_HTTP_BASE || "";
-  const res = await fetch(`${base}/upload`, { method: "POST", body: form });
+  const res = await fetch(`${httpBase()}/upload`, { method: "POST", body: form });
   if (!res.ok) {
     throw new Error(`upload failed: ${res.status}`);
   }
@@ -89,6 +93,42 @@ export function joinUrl(code) {
 export function resolveSrc(src) {
   if (!src) return src;
   if (/^https?:\/\//.test(src)) return src;
-  const base = import.meta.env.VITE_HTTP_BASE || "";
-  return `${base}${src}`;
+  return `${httpBase()}${src}`;
+}
+
+async function readJSON(res) {
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || "search_failed");
+    err.code = data.error || "search_failed";
+    throw err;
+  }
+  return data;
+}
+
+export async function searchImages(query) {
+  const q = encodeURIComponent(query);
+  return readJSON(await fetch(`${httpBase()}/images/search?q=${q}`));
+}
+
+export async function searchBoard(link) {
+  const url = encodeURIComponent(link);
+  return readJSON(await fetch(`${httpBase()}/images/board?url=${url}`));
+}
+
+export function pinterestPreview(imageUrl) {
+  return `${httpBase()}/pinterest/img?url=${encodeURIComponent(imageUrl)}`;
+}
+
+export async function importSearchedImage(item) {
+  const res = await fetch(`${httpBase()}/images/import`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url: item.image }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.url) {
+    throw new Error(data.error || "import failed");
+  }
+  return data.url;
 }

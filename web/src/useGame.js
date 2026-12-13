@@ -6,9 +6,11 @@ import { wsUrl } from "./net.js";
 // and `myId`; this hook never computes scores or consensus.
 //
 // Connection states: "connecting" | "open" | "reconnecting" | "closed".
-export function useGame(code, name) {
+// The player id is stable across reconnects so a dropped socket (locked phone,
+// switched app) does not look like a brand-new person.
+export function useGame(code, name, playerId) {
   const [state, setState] = useState(null);
-  const [myId, setMyId] = useState(null);
+  const [myId, setMyId] = useState(playerId || null);
   const [hostId, setHostId] = useState(null);
   const [status, setStatus] = useState("connecting");
 
@@ -16,21 +18,33 @@ export function useGame(code, name) {
   const attemptRef = useRef(0);
   const closedRef = useRef(false);
   const reconnectTimer = useRef(null);
+  const genRef = useRef(0);
 
   const connect = useCallback(() => {
-    if (!code || !name) return;
+    if (!code || !name || !playerId) return;
+    if (reconnectTimer.current) {
+      clearTimeout(reconnectTimer.current);
+      reconnectTimer.current = null;
+    }
+    const current = wsRef.current;
+    if (current && (current.readyState === WebSocket.OPEN || current.readyState === WebSocket.CONNECTING)) {
+      return;
+    }
     closedRef.current = false;
+    const gen = ++genRef.current;
 
-    const ws = new WebSocket(wsUrl(code, name));
+    const ws = new WebSocket(wsUrl(code, name, playerId));
     wsRef.current = ws;
 
     ws.onopen = () => {
+      if (gen !== genRef.current) return;
       attemptRef.current = 0;
       setStatus("open");
       ws.send(JSON.stringify({ type: "join", name }));
     };
 
     ws.onmessage = (e) => {
+      if (gen !== genRef.current) return;
       let msg;
       try {
         msg = JSON.parse(e.data);
@@ -46,8 +60,7 @@ export function useGame(code, name) {
     };
 
     ws.onclose = () => {
-      if (closedRef.current) return;
-      // Exponential backoff capped at 5s, with a little jitter.
+      if (closedRef.current || gen !== genRef.current) return;
       const attempt = attemptRef.current++;
       const delay = Math.min(5000, 500 * 2 ** attempt) + Math.random() * 250;
       setStatus("reconnecting");
@@ -55,23 +68,39 @@ export function useGame(code, name) {
     };
 
     ws.onerror = () => {
-      // onclose handles the retry; just make sure the socket is torn down.
       try {
         ws.close();
       } catch {
         /* noop */
       }
     };
-  }, [code, name]);
+  }, [code, name, playerId]);
 
   useEffect(() => {
     connect();
+    function wake() {
+      if (closedRef.current || document.visibilityState === "hidden") return;
+      const ws = wsRef.current;
+      if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+        return;
+      }
+      connect();
+    }
+    function onVisible() {
+      if (document.visibilityState === "visible") wake();
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pageshow", wake);
     return () => {
       closedRef.current = true;
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pageshow", wake);
       if (reconnectTimer.current) clearTimeout(reconnectTimer.current);
-      if (wsRef.current) {
+      const ws = wsRef.current;
+      wsRef.current = null;
+      if (ws) {
         try {
-          wsRef.current.close();
+          ws.close();
         } catch {
           /* noop */
         }
@@ -83,6 +112,28 @@ export function useGame(code, name) {
     const ws = wsRef.current;
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify(obj));
+    }
+  }, []);
+
+  const leave = useCallback(() => {
+    closedRef.current = true;
+    genRef.current += 1;
+    if (reconnectTimer.current) {
+      clearTimeout(reconnectTimer.current);
+      reconnectTimer.current = null;
+    }
+    const ws = wsRef.current;
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      try {
+        ws.send(JSON.stringify({ type: "leave" }));
+      } catch {
+        /* noop */
+      }
+    }
+    try {
+      ws?.close();
+    } catch {
+      /* noop */
     }
   }, []);
 
@@ -98,12 +149,9 @@ export function useGame(code, name) {
     [send]
   );
 
-  // state.hostId is authoritative once we have a snapshot; fall back to the
-  // hostId from the initial hello until then.
   const effectiveHostId = state?.hostId ?? hostId;
   const isHost = myId != null && effectiveHostId != null && myId === effectiveHostId;
 
-  // The ranker is whose secret order everyone else guesses this round.
   const rankerId = state?.rankerId ?? null;
   const isRanker = myId != null && rankerId != null && myId === rankerId;
 
@@ -120,5 +168,6 @@ export function useGame(code, name) {
     nextRound,
     endGame,
     setDecks,
+    leave,
   };
 }

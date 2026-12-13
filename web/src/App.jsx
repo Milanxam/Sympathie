@@ -3,61 +3,142 @@ import Home from "./screens/Home.jsx";
 import Game from "./Game.jsx";
 
 const STORAGE_KEY = "sympathie.session";
+const PENDING_JOIN = "sympathie.pendingJoin";
 
-function loadSession() {
+function createPlayerId() {
+  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+  const bytes = new Uint8Array(16);
+  if (window.crypto?.getRandomValues) {
+    window.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  let out = "";
+  for (const b of bytes) out += chars[b % chars.length];
+  return out;
+}
+
+function readStoredSession() {
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
+    const raw = localStorage.getItem(STORAGE_KEY) || sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !/^[0-9]{4}$/.test(parsed.code || "")) return null;
+    const name = String(parsed.name || "").trim().slice(0, 16);
+    if (!name) return null;
+    const playerId = /^[a-z0-9]{8,32}$/.test(parsed.playerId || "")
+      ? parsed.playerId
+      : createPlayerId();
+    const session = { code: parsed.code, name, playerId };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+    sessionStorage.removeItem(STORAGE_KEY);
+    return session;
   } catch {
     return null;
   }
 }
 
-// Read a ?join=CODE deep link (from a scanned QR). Returns a normalized 4-digit
-// code or "". The param is stripped from the URL so a refresh stays clean.
-function readJoinParam() {
+function peekJoinCode() {
   try {
-    const params = new URLSearchParams(window.location.search);
-    const raw = (params.get("join") || "").replace(/\D/g, "").slice(0, 4);
-    if (raw) {
-      params.delete("join");
-      const qs = params.toString();
-      window.history.replaceState(
-        {},
-        "",
-        window.location.pathname + (qs ? `?${qs}` : "")
-      );
-    }
-    return raw;
+    return (new URLSearchParams(window.location.search).get("join") || "")
+      .replace(/\D/g, "")
+      .slice(0, 4);
   } catch {
     return "";
   }
 }
 
-// App holds the {code, name} session. Until one exists we show Home; after that
-// we mount Game, which owns the websocket and renders by phase.
-export default function App() {
-  const [session, setSession] = useState(loadSession);
-  const [initialCode] = useState(readJoinParam);
+function stripJoinParam() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has("join")) return;
+    params.delete("join");
+    const qs = params.toString();
+    const next = window.location.pathname + (qs ? `?${qs}` : "") + window.location.hash;
+    window.history.replaceState({}, "", next);
+  } catch {
+    /* ignore */
+  }
+}
 
-  function start(s) {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(s));
-    setSession(s);
+// A stored session lets the same phone rejoin after the app was backgrounded.
+// A ?join= code for a different room wins, and is remembered if the page reloads
+// before the player actually enters.
+function bootstrap() {
+  let join = peekJoinCode();
+  if (join.length === 4) {
+    try {
+      sessionStorage.setItem(PENDING_JOIN, join);
+    } catch {
+      /* ignore */
+    }
+    stripJoinParam();
+  } else {
+    try {
+      join = sessionStorage.getItem(PENDING_JOIN) || "";
+    } catch {
+      join = "";
+    }
+    if (!/^[0-9]{4}$/.test(join)) join = "";
+  }
+  const stored = readStoredSession();
+  if (join && (!stored || stored.code !== join)) {
+    return { session: null, initialCode: join, playerId: stored?.playerId || "" };
+  }
+  if (join && stored && stored.code === join) {
+    try {
+      sessionStorage.removeItem(PENDING_JOIN);
+    } catch {
+      /* ignore */
+    }
+  }
+  return { session: stored, initialCode: "", playerId: stored?.playerId || "" };
+}
+
+export default function App() {
+  const [boot] = useState(bootstrap);
+  const [session, setSession] = useState(boot.session);
+  const [initialCode, setInitialCode] = useState(boot.initialCode);
+  const [playerId, setPlayerId] = useState(boot.playerId);
+
+  function start(next) {
+    const id = /^[a-z0-9]{8,32}$/.test(playerId) ? playerId : createPlayerId();
+    const saved = {
+      code: next.code,
+      name: next.name.trim().slice(0, 16),
+      playerId: id,
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    try {
+      sessionStorage.removeItem(PENDING_JOIN);
+    } catch {
+      /* ignore */
+    }
+    setPlayerId(id);
+    setSession(saved);
   }
 
   function leave() {
+    localStorage.removeItem(STORAGE_KEY);
     sessionStorage.removeItem(STORAGE_KEY);
+    try {
+      sessionStorage.removeItem(PENDING_JOIN);
+    } catch {
+      /* ignore */
+    }
+    setInitialCode("");
     setSession(null);
   }
 
   if (!session) {
-    return <Home onStart={start} initialCode={initialCode} />;
+    return <Home key={initialCode || "home"} onStart={start} initialCode={initialCode} />;
   }
   return (
     <Game
-      key={session.code + session.name}
+      key={session.code + session.playerId}
       code={session.code}
       name={session.name}
+      playerId={session.playerId}
       onLeave={leave}
     />
   );

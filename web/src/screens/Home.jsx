@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { ArrowRight, Plus, LogIn } from "lucide-react";
 import { Screen, Brand, Button, inputClass } from "../components/ui.jsx";
+import AccountBox from "../components/AccountBox.jsx";
+import { useI18n } from "../i18n.js";
 
 function randomCode() {
   let out = "";
@@ -11,6 +13,7 @@ function randomCode() {
 }
 
 export default function Home({ onStart, initialCode = "" }) {
+  const { t, lang, setLang } = useI18n();
   const [mode, setMode] = useState(initialCode ? "join" : null);
   const [name, setName] = useState("");
   const [code, setCode] = useState(initialCode);
@@ -28,77 +31,106 @@ export default function Home({ onStart, initialCode = "" }) {
     onStart({ code: c, name: trimmedName });
   }
 
-  const footer = (
-    <div className="flex flex-col gap-3">
-      <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold text-soft">
-          Dein Name
-        </span>
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={16}
-          placeholder="Max"
-          autoComplete="nickname"
-          enterKeyHint="go"
-          className={inputClass}
-        />
-      </label>
+  return (
+    <Screen>
+      <div className="flex flex-1 flex-col py-6">
+        <div
+          className="mb-8 flex justify-center gap-2"
+          role="group"
+          aria-label={t("home.langLabel")}
+        >
+          {[
+            ["de", "Deutsch"],
+            ["en", "English"],
+          ].map(([code, label]) => {
+            const active = lang === code;
+            return (
+              <button
+                key={code}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setLang(code)}
+                className={`min-h-11 rounded-full px-4 py-2 text-sm font-bold ring-1 ${
+                  active
+                    ? "bg-accent text-on-accent ring-[var(--color-accent)]"
+                    : "bg-surface-muted text-soft ring-border"
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
 
-      {mode !== "join" && (
-        <Button onClick={handleHost} disabled={!trimmedName}>
-          <Plus className="h-5 w-5" /> Spiel hosten
-        </Button>
-      )}
+        <div className="text-center">
+          <Brand />
+          <p className="mx-auto mt-4 max-w-xs text-balance text-base leading-relaxed text-muted">
+            {t("home.tagline")}
+          </p>
+          <p className="mt-2 text-sm font-semibold text-accent">
+            {t("home.taglineAccent")}
+          </p>
+        </div>
 
-      {mode === "join" ? (
-        <>
+        <div className="mt-8 flex flex-col gap-3">
           <label className="block">
             <span className="mb-1.5 block text-sm font-semibold text-soft">
-              Raum-Code
+              {t("home.name")}
             </span>
             <input
-              value={code}
-              onChange={(e) =>
-                setCode(e.target.value.replace(/\D/g, "").slice(0, 4))
-              }
-              placeholder="0000"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              autoComplete="one-time-code"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={16}
+              placeholder={t("home.namePlaceholder")}
+              autoComplete="nickname"
               enterKeyHint="go"
-              className={`${inputClass} text-center text-4xl font-black tracking-[0.35em]`}
+              className={inputClass}
             />
           </label>
-          <Button
-            onClick={handleJoin}
-            disabled={!trimmedName || code.trim().length !== 4}
-          >
-            Beitreten <ArrowRight className="h-5 w-5" />
-          </Button>
-          <Button variant="ghost" onClick={() => setMode(null)}>
-            Zurück
-          </Button>
-        </>
-      ) : (
-        <Button variant="secondary" onClick={() => setMode("join")}>
-          <LogIn className="h-5 w-5" /> Spiel beitreten
-        </Button>
-      )}
-    </div>
-  );
 
-  return (
-    <Screen footer={footer}>
-      <div className="flex flex-1 flex-col justify-center py-6 text-center">
-        <Brand />
-        <p className="mx-auto mt-4 max-w-xs text-balance text-base leading-relaxed text-muted">
-          Das Partyspiel darüber, wie gut ihr euch kennt. Eine Person ordnet
-          heimlich – die anderen erraten ihre Reihenfolge.
-        </p>
-        <p className="mt-2 text-sm font-semibold text-accent">
-          Sei sympathisch.
-        </p>
+          {mode !== "join" && (
+            <Button onClick={handleHost} disabled={!trimmedName}>
+              <Plus className="h-5 w-5" /> {t("home.host")}
+            </Button>
+          )}
+
+          {mode === "join" ? (
+            <>
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-semibold text-soft">
+                  {t("home.code")}
+                </span>
+                <input
+                  value={code}
+                  onChange={(e) =>
+                    setCode(e.target.value.replace(/\D/g, "").slice(0, 4))
+                  }
+                  placeholder="0000"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  autoComplete="one-time-code"
+                  enterKeyHint="go"
+                  className={`${inputClass} text-center text-4xl font-black tracking-[0.35em]`}
+                />
+              </label>
+              <Button
+                onClick={handleJoin}
+                disabled={!trimmedName || code.trim().length !== 4}
+              >
+                {t("home.joinSubmit")} <ArrowRight className="h-5 w-5" />
+              </Button>
+              <Button variant="ghost" onClick={() => setMode(null)}>
+                {t("home.back")}
+              </Button>
+            </>
+          ) : (
+            <Button variant="secondary" onClick={() => setMode("join")}>
+              <LogIn className="h-5 w-5" /> {t("home.join")}
+            </Button>
+          )}
+
+          <AccountBox quiet />
+        </div>
       </div>
     </Screen>
   );

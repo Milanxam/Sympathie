@@ -1,6 +1,16 @@
-# Render Blueprint — Sympathie Go backend (WebSocket + uploads).
-# Deploy: Render Dashboard → New → Blueprint → connect this repo.
-# Pair with the Vercel frontend using VITE_WS_BASE / VITE_HTTP_BASE.
+# Render runs the game server. Vercel runs the website.
+# After the first connect, a push to GitHub updates both if auto-deploy is on.
+#
+# Render dashboard values (Environment):
+#   ALLOWED_ORIGINS=https://your-app.vercel.app
+#   RESEND_API_KEY=...          login emails
+#   RESEND_FROM=Sympathie <login@yourdomain.com>
+#   PINTEREST_ACCESS_TOKEN=...  optional
+#   DATA_DIR=/var/data          only after a disk is mounted at /var/data
+#
+# Vercel (Root Directory = web), set before building:
+#   VITE_WS_BASE=wss://sympathie-api.onrender.com
+#   VITE_HTTP_BASE=https://sympathie-api.onrender.com
 
 services:
   - type: web
@@ -12,8 +22,13 @@ services:
     healthCheckPath: /healthz
     plan: free
     envVars:
-      # Comma-separated frontend origins (your Vercel production URL).
-      # Example: https://sympathie.vercel.app
-      # Use * to allow any origin (not recommended for production).
       - key: ALLOWED_ORIGINS
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM
+        sync: false
+      - key: PINTEREST_ACCESS_TOKEN
+        sync: false
+      - key: DATA_DIR
         sync: false

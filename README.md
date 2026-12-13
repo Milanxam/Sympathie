@@ -41,6 +41,12 @@ phases:  lobby → prompt → ranking → reveal → (prompt | gameOver)
 > short-session game. Scaling horizontally would require sticky routing on the
 > join code (so a room's connections all land on one instance) or moving room
 > state into Redis with Pub/Sub — not built here.
+>
+> A dropped socket (locked phone, switched app) does **not** remove the player
+> or move the host. The seat stays for 3 minutes, and the phone reconnects with
+> the same player id. **Leave** removes them immediately. Uploaded photos stay
+> in `uploads/`; the host's deck list is also remembered in that phone's
+> `localStorage`.
 
 ```
 .
@@ -68,6 +74,14 @@ This serves `/ws`, `POST /upload`, `/uploads/*`, and `GET /healthz` on
 `http://localhost:8080`. (It also serves a built frontend from `./static` if one
 is present, but in dev you use Vite instead.)
 
+The server reads a gitignored `.env` in the repo root (or `server/.env`) on
+startup. Put the Pinterest token there — never in source:
+
+```bash
+# .env  (see .env.example)
+PINTEREST_ACCESS_TOKEN=your-token
+```
+
 Sanity-check the room loop without the React app by opening `test-client.html`
 in a browser, or:
 
@@ -85,9 +99,9 @@ npm run dev
 ```
 
 In dev the frontend connects the websocket directly to
-`ws://localhost:8080/ws` and proxies `/upload` + `/uploads` to the Go server
-(see `web/vite.config.js`). Open `http://localhost:5173` in a couple of browser
-tabs (or phones on the same network) to play.
+`ws://localhost:8080/ws` and proxies `/upload`, `/uploads`, and `/pinterest` to
+the Go server (see `web/vite.config.js`). Open `http://localhost:5173` in a
+couple of browser tabs (or phones on the same network) to play.
 
 To point the frontend at a different backend, set env vars before building/
 running:
@@ -125,33 +139,27 @@ upgrades transparently:
 Visit `https://kindred.example.com` and the frontend will automatically use
 `wss://kindred.example.com/ws`.
 
-### Split deploy: frontend on Vercel + backend elsewhere
+### Vercel + Render
 
-> **Important:** Vercel can host the **frontend only**. The Go server keeps all
-> game state in memory and relies on long-lived WebSocket connections, which
-> Vercel's stateless, short-lived serverless functions cannot run. Host the Go
-> backend on a platform that supports persistent processes + WebSockets — e.g.
-> **Fly.io, Railway, Render, or a VPS with Caddy** (use the `Dockerfile`).
+Vercel serves the website. Render runs the Go server: live games, accounts,
+login email, and uploaded pictures. A later change is a push to GitHub; with
+auto-deploy on, both services rebuild from that push. `VITE_WS_BASE` and
+`VITE_HTTP_BASE` are read at build time, so change them in Vercel and redeploy
+the site when the Render address changes.
 
-1. **Deploy the backend** somewhere with WebSocket support and get its public
-   HTTPS URL, e.g. `https://kindred-api.fly.dev`. (The included `Dockerfile`
-   builds a single static binary; most of these platforms deploy it directly.)
-2. **Deploy the frontend to Vercel:**
-   - Import this GitHub repo into Vercel.
-   - Set **Root Directory** to `web` (Project → Settings → General).
-   - Vercel auto-detects Vite (see `web/vercel.json`).
-   - Add **Environment Variables** (Project → Settings → Environment Variables),
-     pointing at your backend (see `web/.env.example`):
-     - `VITE_WS_BASE = wss://kindred-api.fly.dev`
-     - `VITE_HTTP_BASE = https://kindred-api.fly.dev`
-   - Deploy. The Vercel URL serves the app; the websocket + uploads go to the
-     backend.
-3. The lobby shows a **QR code** that encodes `https://<your-vercel-app>/?join=<code>`.
-   Scanning it opens the app with the code pre-filled so guests can join in one
-   tap.
-
-> Make sure the backend's `CheckOrigin` (in `main.go`) allows your Vercel
-> origin before going public.
+1. **Render.** Use the blueprint in `render.yaml`, or open the existing service
+   and deploy this repo with root directory `server`. In Environment, set:
+   - `ALLOWED_ORIGINS` = `https://<your-app>.vercel.app` (no `*`)
+   - `RESEND_API_KEY` and `RESEND_FROM` so login codes are emailed
+   - `PINTEREST_ACCESS_TOKEN` if keyword search should use that token
+   The free instance sleeps when idle and its disk is replaced on a new
+   deploy, which clears accounts and pictures. To keep them, add a Render disk
+   mounted at `/var/data` and set `DATA_DIR=/var/data`.
+2. **Vercel.** Root directory `web`. Set `VITE_WS_BASE` and `VITE_HTTP_BASE`
+   to the Render URL (`wss://` and `https://`, no trailing slash), then
+   redeploy. See `web/.env.example`.
+3. Open the Vercel URL. Host, join, saving a deck, and the login email all go
+   to Render. The lobby QR code uses the Vercel address.
 
 ## WebSocket protocol
 
@@ -171,7 +179,7 @@ Visit `https://kindred.example.com` and the frontend will automatically use
   "rankerId": "string", // whose secret order everyone guesses this round
   "round": 0,
   "prompt": "string",
-  "players": [{ "id", "name", "score", "host" }],
+  "players": [{ "id", "name", "score", "host", "connected" }],
   "cards": [{ "id", "type", "emoji", "label", "src" }],
   "lockedIn": { "<playerId>": ["cardId", ...] },
   "result": { "answer": ["cardId", ...], "roundScore": { "<playerId>": 0 } }
@@ -186,6 +194,7 @@ players' actual orders until `phase === "reveal"`.
 
 ```jsonc
 { "type": "join", "name": "Sam" }
+{ "type": "leave" }                                           // explicit exit; removes the seat now
 { "type": "startRound", "prompt": "...", "cards": [ ... ] }  // ranker only
 { "type": "lockIn", "order": ["cardId", ...] }
 { "type": "nextRound" }                                       // host only

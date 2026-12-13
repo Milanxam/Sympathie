@@ -1,0 +1,68 @@
+package main
+
+import (
+	"path/filepath"
+	"testing"
+)
+
+func TestSaveAndListDeck(t *testing.T) {
+	dir := t.TempDir()
+	st, err := OpenStore(filepath.Join(dir, "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+
+	user, err := st.ensureUser("host@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	guest, err := st.ensureUser("guest@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cards := []Card{
+		{ID: "card0001", Type: "emoji", Emoji: "🍕", Label: "Pizza"},
+		{ID: "card0002", Type: "emoji", Emoji: "🌮", Label: "Taco"},
+		{ID: "card0003", Type: "emoji", Emoji: "🍣", Label: "Sushi"},
+		{ID: "card0004", Type: "emoji", Emoji: "🥗", Label: "Salad"},
+		{ID: "card0005", Type: "emoji", Emoji: "🍜", Label: "Ramen"},
+	}
+	saved, err := st.saveDeck(user, "food-client", "Food", "", cards)
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := st.saveDeck(user, "food-client", "Food again", "", cards)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.ID != saved.ID {
+		t.Fatalf("resave created %s, want %s", again.ID, saved.ID)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.shareDeck(user, saved.ID, guest.Email); err != nil {
+		t.Fatal(err)
+	}
+
+	mine, err := st.listDecks(user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(mine) != 1 || mine[0].Name != "Food again" || !mine[0].Mine {
+		t.Fatalf("owner list: %+v", mine)
+	}
+	if len(mine[0].SharedWith) != 1 || mine[0].SharedWith[0] != guest.Email {
+		t.Fatalf("shares: %+v", mine[0].SharedWith)
+	}
+
+	shared, err := st.listDecks(guest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(shared) != 1 || shared[0].Mine || shared[0].ID != saved.ID {
+		t.Fatalf("guest list: %+v", shared)
+	}
+}

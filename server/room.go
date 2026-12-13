@@ -3,6 +3,8 @@ package main
 import (
 	"encoding/json"
 	"sort"
+	"strings"
+	"sync"
 	"time"
 )
 
@@ -13,6 +15,10 @@ import (
 // state to every client. Clients are dumb renderers and never compute scores
 // or consensus themselves.
 // ---------------------------------------------------------------------------
+
+// A dropped socket (phone locked, app switched, brief network loss) does not
+// remove the player. They keep their seat, score, and host role until they tap
+// Leave. Reconnecting with the same player id takes the same seat.
 
 // ---- wire types ----
 
@@ -27,18 +33,20 @@ type Card struct {
 }
 
 type Player struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Score int    `json:"score"`
-	Host  bool   `json:"host"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Score     int    `json:"score"`
+	Host      bool   `json:"host"`
+	Connected bool   `json:"connected"`
 }
 
 // Deck is a named pool of cards the host builds in the lobby. Each round draws
 // 5 cards from the chosen deck. Shared via game state so any ranker can use it.
 type Deck struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Cards []Card `json:"cards"`
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Prompt string `json:"prompt,omitempty"`
+	Cards  []Card `json:"cards"`
 }
 
 type Result struct {
@@ -78,10 +86,18 @@ type envelope struct {
 	msg    Incoming
 }
 
+type dropNotice struct {
+	id  string
+	gen int
+}
+
 type Room struct {
 	code         string
 	clients      map[*Client]bool
+	conns        map[string]*Client // player id → active socket
 	players      map[string]*Player // keyed by client id
+	graceGen     map[string]int     // bumped to cancel a pending removal
+	turnOrder    []string           // join order; the chooser walks this list
 	hostID       string
 	rankerID     string // the player whose order everyone else guesses this round
 	round        int
@@ -92,10 +108,14 @@ type Room struct {
 	lockedIn     map[string][]string
 	result       *Result
 	phase        string
+	closing      bool
+	closed       chan struct{}
+	shutOnce     sync.Once
 
 	register   chan *Client
 	unregister chan *Client
 	inbound    chan envelope
+	drop       chan dropNotice
 	onEmpty    func()
 }
 
@@ -103,13 +123,37 @@ func NewRoom(code string, onEmpty func()) *Room {
 	return &Room{
 		code:       code,
 		clients:    make(map[*Client]bool),
+		conns:      make(map[string]*Client),
 		players:    make(map[string]*Player),
+		graceGen:   make(map[string]int),
 		lockedIn:   make(map[string][]string),
 		phase:      "lobby",
 		register:   make(chan *Client),
 		unregister: make(chan *Client),
 		inbound:    make(chan envelope, 64),
+		drop:       make(chan dropNotice, 32),
+		closed:     make(chan struct{}),
 		onEmpty:    onEmpty,
+	}
+}
+
+func (r *Room) markClosed() {
+	r.shutOnce.Do(func() { close(r.closed) })
+}
+
+func (r *Room) isClosed() bool {
+	select {
+	case <-r.closed:
+		return true
+	default:
+		return false
+	}
+}
+
+func (r *Room) shutdown() {
+	r.markClosed()
+	if r.onEmpty != nil {
+		r.onEmpty()
 	}
 }
 
@@ -132,56 +176,90 @@ func (r *Room) Run() {
 		resetIdle()
 		select {
 		case c := <-r.register:
-			r.clients[c] = true
-			// First connection becomes host; if the current host is gone
-			// (e.g. a dropped connection), this client inherits the role.
-			r.ensureHost(c)
-			c.sendJSON(map[string]any{"type": "hello", "you": c.id, "hostId": r.hostID})
-			r.broadcast()
+			r.attach(c)
 
 		case c := <-r.unregister:
-			if r.clients[c] {
-				delete(r.clients, c)
-				delete(r.players, c.id)
-				delete(r.lockedIn, c.id)
-				close(c.send)
-			}
-			if len(r.clients) == 0 {
-				r.onEmpty()
+			if r.detach(c) {
+				r.shutdown()
 				return
 			}
-			// If the host just left, hand the role to a remaining client.
-			r.ensureHost(nil)
-			r.maybeFinalize()
-			r.broadcast()
 
 		case e := <-r.inbound:
 			r.handle(e)
+			if r.closing {
+				r.shutdown()
+				return
+			}
+
+		case d := <-r.drop:
+			if r.graceGen[d.id] != d.gen || r.conns[d.id] != nil {
+				continue
+			}
+			if _, ok := r.players[d.id]; !ok {
+				continue
+			}
+			r.forgetPlayer(d.id)
+			if len(r.clients) == 0 && len(r.players) == 0 {
+				r.shutdown()
+				return
+			}
+			r.broadcast()
 
 		case <-idle.C:
 			// Safety net: if a room somehow lingers, close it out.
-			r.onEmpty()
+			r.shutdown()
 			return
 		}
 	}
 }
 
-// clientByID returns the connected client with the given id, or nil.
-func (r *Room) clientByID(id string) *Client {
-	for c := range r.clients {
-		if c.id == id {
-			return c
-		}
+// attach binds a socket to its player id. A reconnect with the same id replaces
+// the old socket and cancels the pending removal, so the host and seat stay put.
+func (r *Room) attach(c *Client) {
+	if prev := r.conns[c.id]; prev != nil && prev != c {
+		prev.replaced = true
+		delete(r.clients, prev)
+		prev.closeSend()
 	}
-	return nil
+	r.clients[c] = true
+	r.conns[c.id] = c
+	r.graceGen[c.id]++ // invalidate a grace timer from the previous socket
+	r.ensureHost(c)
+	c.sendJSON(map[string]any{"type": "hello", "you": c.id, "hostId": r.hostID})
+	r.broadcast()
 }
 
-// ensureHost guarantees hostID points at a currently-connected client. If the
-// existing host is still connected it is left untouched; otherwise `prefer`
-// (when connected) or any remaining client becomes the new host.
+// detach drops a socket. The player keeps their seat, score, and host role.
+// Returns true when the room itself should close.
+func (r *Room) detach(c *Client) bool {
+	delete(r.clients, c)
+	c.closeSend()
+	if c.replaced || r.conns[c.id] != c {
+		return len(r.clients) == 0 && len(r.players) == 0
+	}
+	delete(r.conns, c.id)
+	if _, ok := r.players[c.id]; !ok && r.hostID == c.id {
+		r.hostID = ""
+		r.ensureHost(nil)
+	}
+	if len(r.clients) == 0 && len(r.players) == 0 {
+		return true
+	}
+	r.broadcast()
+	return false
+}
+
+// ensureHost keeps the current host while that player still exists, including
+// while their socket is down. A connected-but-not-yet-joined socket also holds
+// the role so a second phone can't steal it before "join" lands.
 func (r *Room) ensureHost(prefer *Client) {
-	if r.hostID != "" && r.clientByID(r.hostID) != nil {
-		return
+	if r.hostID != "" {
+		if _, ok := r.players[r.hostID]; ok {
+			return
+		}
+		if r.conns[r.hostID] != nil {
+			return
+		}
 	}
 	if prefer != nil {
 		r.hostID = prefer.id
@@ -189,6 +267,10 @@ func (r *Room) ensureHost(prefer *Client) {
 	}
 	for c := range r.clients {
 		r.hostID = c.id
+		return
+	}
+	for id := range r.players {
+		r.hostID = id
 		return
 	}
 	r.hostID = ""
@@ -199,29 +281,68 @@ func (r *Room) handle(e envelope) {
 	switch e.msg.Type {
 
 	case "join":
-		r.players[e.client.id] = &Player{
-			ID: e.client.id, Name: e.msg.Name, Host: e.client.id == r.hostID,
+		name := sanitizeName(e.msg.Name)
+		if p, ok := r.players[e.client.id]; ok {
+			if name != "" {
+				p.Name = name
+			}
+		} else {
+			if name == "" {
+				name = "Player"
+			}
+			r.players[e.client.id] = &Player{ID: e.client.id, Name: name}
+		}
+		r.rememberTurn(e.client.id)
+
+	case "leave":
+		id := e.client.id
+		if r.conns[id] == e.client {
+			delete(r.conns, id)
+		}
+		delete(r.clients, e.client)
+		e.client.replaced = true
+		e.client.closeSend()
+		r.forgetPlayer(id)
+		if len(r.clients) == 0 && len(r.players) == 0 {
+			r.closing = true
+			return
 		}
 
 	case "setDecks": // host only — update the shared deck library
-		if !isHost {
+		if !isHost || len(e.msg.Decks) > 40 {
 			return
 		}
-		r.decks = e.msg.Decks
+		decks := make([]Deck, 0, len(e.msg.Decks))
+		for _, d := range e.msg.Decks {
+			if len(d.Cards) > 120 {
+				d.Cards = d.Cards[:120]
+			}
+			d.Name = clipRunes(strings.TrimSpace(d.Name), 40)
+			d.Prompt = clipRunes(strings.TrimSpace(d.Prompt), 160)
+			decks = append(decks, d)
+		}
+		r.decks = decks
 		r.activeDeckID = e.msg.DeckID
 
-	case "startRound": // ranker only — they pick the prompt + deck for their round
-		if e.client.id != r.rankerID {
+	case "startRound": // ranker only, and only while they are choosing a deck
+		if r.phase != "prompt" || e.client.id != r.rankerID {
 			return
 		}
-		r.prompt = e.msg.Prompt
+		prompt := strings.TrimSpace(e.msg.Prompt)
+		if prompt == "" || len(e.msg.Cards) != 5 {
+			return
+		}
+		r.prompt = clipRunes(prompt, 200)
 		r.cards = e.msg.Cards
 		r.lockedIn = make(map[string][]string)
 		r.result = nil
 		r.phase = "ranking"
 
 	case "lockIn":
-		if _, ok := r.players[e.client.id]; !ok {
+		if _, ok := r.players[e.client.id]; !ok || r.phase != "ranking" {
+			return
+		}
+		if !sameCardOrder(e.msg.Order, r.cards) {
 			return
 		}
 		r.lockedIn[e.client.id] = e.msg.Order
@@ -231,10 +352,13 @@ func (r *Room) handle(e envelope) {
 		if !isHost {
 			return
 		}
+		if r.phase != "lobby" && r.phase != "reveal" && r.phase != "gameOver" {
+			return
+		}
 		r.advanceRound()
 
 	case "endGame":
-		if !isHost {
+		if !isHost || r.phase == "lobby" {
 			return
 		}
 		r.phase = "gameOver"
@@ -242,26 +366,127 @@ func (r *Room) handle(e envelope) {
 	r.broadcast()
 }
 
-// sortedPlayerIDs returns player ids in a stable order (matching broadcast) so
-// the ranker rotation is deterministic.
-func (r *Room) sortedPlayerIDs() []string {
-	ids := make([]string, 0, len(r.players))
-	for id := range r.players {
-		ids = append(ids, id)
+// forgetPlayer removes a seat for good (explicit leave, or grace expired).
+// The caller must already have cleared conns for this id when the socket is gone.
+func (r *Room) forgetPlayer(id string) {
+	r.graceGen[id]++
+	wasRanker := id == r.rankerID && r.phase == "ranking"
+	answer := append([]string(nil), r.lockedIn[id]...)
+	delete(r.players, id)
+	if wasRanker && len(answer) > 0 {
+		// Keep the secret order so the round can still be scored.
+		r.lockedIn[id] = answer
+	} else {
+		delete(r.lockedIn, id)
 	}
-	sort.Strings(ids)
-	return ids
+	r.ensureHost(nil)
+	r.maybeFinalize()
 }
 
-// advanceRound moves into the next round's prompt phase and rotates the ranker
-// round-robin through the players.
+func sanitizeName(name string) string {
+	name = strings.TrimSpace(name)
+	name = strings.Map(func(r rune) rune {
+		if r < 32 || r == 127 {
+			return -1
+		}
+		return r
+	}, name)
+	return clipRunes(name, 16)
+}
+
+func clipRunes(s string, n int) string {
+	r := []rune(s)
+	if len(r) > n {
+		return string(r[:n])
+	}
+	return s
+}
+
+func sameCardOrder(order []string, cards []Card) bool {
+	if len(order) != len(cards) || len(order) == 0 {
+		return false
+	}
+	seen := make(map[string]bool, len(order))
+	for _, id := range order {
+		if id == "" || seen[id] {
+			return false
+		}
+		seen[id] = true
+	}
+	for _, c := range cards {
+		if !seen[c.ID] {
+			return false
+		}
+	}
+	return true
+}
+
+// rememberTurn appends a player to the chooser cycle the first time they join.
+func (r *Room) rememberTurn(id string) {
+	if id == "" {
+		return
+	}
+	for _, existing := range r.turnOrder {
+		if existing == id {
+			return
+		}
+	}
+	r.turnOrder = append(r.turnOrder, id)
+}
+
+// nextRanker walks the join order and returns the next seated player after the
+// current chooser. A player who is away is skipped. With two or more people
+// still seated, the same person is not chosen twice in a row.
+func (r *Room) nextRanker() string {
+	for id := range r.players {
+		r.rememberTurn(id)
+	}
+	present := make([]string, 0, len(r.players))
+	for _, id := range r.turnOrder {
+		if _, ok := r.players[id]; ok {
+			present = append(present, id)
+		}
+	}
+	if len(present) == 0 {
+		return ""
+	}
+	if r.rankerID == "" {
+		return present[0]
+	}
+	start := -1
+	for i, id := range r.turnOrder {
+		if id == r.rankerID {
+			start = i
+			break
+		}
+	}
+	if start >= 0 {
+		for step := 1; step <= len(r.turnOrder); step++ {
+			cand := r.turnOrder[(start+step)%len(r.turnOrder)]
+			if _, ok := r.players[cand]; ok {
+				if cand != r.rankerID || len(present) == 1 {
+					return cand
+				}
+			}
+		}
+	}
+	for _, id := range present {
+		if id != r.rankerID {
+			return id
+		}
+	}
+	return present[0]
+}
+
+// advanceRound moves into the next round's prompt phase and gives the chooser
+// role to the next person in the join order.
 func (r *Room) advanceRound() {
-	ids := r.sortedPlayerIDs()
-	if len(ids) == 0 {
+	next := r.nextRanker()
+	if next == "" {
 		return
 	}
 	r.round++
-	r.rankerID = ids[(r.round-1)%len(ids)]
+	r.rankerID = next
 	r.prompt = ""
 	r.cards = nil
 	r.lockedIn = make(map[string][]string)
@@ -277,11 +502,19 @@ func (r *Room) maybeFinalize() {
 	if r.phase != "ranking" || len(r.players) == 0 {
 		return
 	}
-	if len(r.lockedIn) < len(r.players) {
+	for pid := range r.players {
+		if _, ok := r.lockedIn[pid]; ok {
+			continue
+		}
+		// Someone who lost their connection does not block the round, and they
+		// keep the points they already earned. The chooser still has to lock in.
+		if r.conns[pid] == nil && pid != r.rankerID {
+			continue
+		}
 		return
 	}
 
-	answer := r.lockedIn[r.rankerID] // may be empty if the ranker dropped
+	answer := r.lockedIn[r.rankerID] // may be empty if the ranker left without locking
 	n := len(answer)
 
 	roundScore := map[string]int{}
@@ -309,9 +542,10 @@ func (r *Room) maybeFinalize() {
 func (r *Room) broadcast() {
 	players := make([]Player, 0, len(r.players))
 	for _, p := range r.players {
-		// Keep the host flag in sync with the (possibly reassigned) hostID.
-		p.Host = p.ID == r.hostID
-		players = append(players, *p)
+		cp := *p
+		cp.Host = cp.ID == r.hostID
+		cp.Connected = r.conns[cp.ID] != nil
+		players = append(players, cp)
 	}
 	// stable order so the UI doesn't jump around
 	sort.Slice(players, func(i, j int) bool { return players[i].ID < players[j].ID })
@@ -322,15 +556,19 @@ func (r *Room) broadcast() {
 		Decks: r.decks, ActiveDeckID: r.activeDeckID,
 		LockedIn: r.lockedIn, Result: r.result,
 	}
-	data, _ := json.Marshal(map[string]any{"type": "state", "state": state})
+	data, err := json.Marshal(map[string]any{"type": "state", "state": state})
+	if err != nil {
+		return
+	}
 
 	for c := range r.clients {
 		select {
 		case c.send <- data:
-		default: // client too slow; drop it
+		default:
+			// Slow socket: drop the connection, keep the seat. readPump will
+			// unregister and start the normal disconnect grace.
 			delete(r.clients, c)
-			delete(r.players, c.id)
-			close(c.send)
+			c.closeSend()
 		}
 	}
 }

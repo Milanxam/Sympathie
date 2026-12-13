@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { resolveSrc } from "../net.js";
+import { useI18n } from "../i18n.js";
 
 // Shared input styling — always uses CSS theme variables.
 export const inputClass =
@@ -124,8 +125,17 @@ export function CardFace({ card, rank, compact, onZoom }) {
           " shrink-0 rounded-xl object-cover ring-1 ring-border"
         }
       />
-    ) : (
+    ) : card.emoji ? (
       <span className={compact ? "text-3xl" : "text-4xl"}>{card.emoji}</span>
+    ) : (
+      <span
+        className={
+          (compact ? "h-10 w-10 text-xs" : "h-14 w-14 text-sm") +
+          " flex shrink-0 items-center justify-center rounded-xl bg-surface-muted px-1 text-center font-bold leading-tight text-primary ring-1 ring-border"
+        }
+      >
+        {(card.label || "?").slice(0, 8)}
+      </span>
     );
   return (
     <div className="flex items-center gap-3">
@@ -245,6 +255,7 @@ function ZoomableImage({ src, alt }) {
 }
 
 export function Lightbox({ card, onClose }) {
+  const { t } = useI18n();
   return (
     <AnimatePresence>
       {card && (
@@ -259,7 +270,7 @@ export function Lightbox({ card, onClose }) {
             onClick={onClose}
             className="absolute right-4 top-4 flex min-h-11 items-center gap-1 rounded-full bg-page px-4 py-2 text-sm font-bold text-primary"
           >
-            <X className="h-5 w-5" /> Schließen
+            <X className="h-5 w-5" /> {t("light.close")}
           </button>
           <motion.div
             initial={{ scale: 0.85 }}
@@ -287,9 +298,7 @@ export function Lightbox({ card, onClose }) {
             </p>
           )}
           <p className="mt-2 text-sm text-on-dark opacity-80">
-            {card.type === "image"
-              ? "Zum Zoomen ziehen · Doppeltippen zum Zurücksetzen · außen tippen zum Schließen"
-              : "Irgendwo tippen zum Schließen"}
+            {card.type === "image" ? t("light.zoomHint") : t("light.tapClose")}
           </p>
         </motion.div>
       )}
@@ -318,11 +327,12 @@ export function Pill({ children, tone = "slate" }) {
 }
 
 export function ConnectionBadge({ status }) {
+  const { t } = useI18n();
   if (status === "open") return null;
   const labels = {
-    connecting: "Verbinde…",
-    reconnecting: "Verbinde neu…",
-    closed: "Getrennt",
+    connecting: t("net.connecting"),
+    reconnecting: t("net.reconnecting"),
+    closed: t("net.closed"),
   };
   return (
     <div className="fixed inset-x-0 top-0 z-50 bg-accent py-1.5 text-center text-xs font-bold text-on-accent">

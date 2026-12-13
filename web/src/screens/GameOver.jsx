@@ -10,6 +10,7 @@ import {
 import { motion } from "framer-motion";
 import { Crown, LogOut, RotateCcw } from "lucide-react";
 import { Screen, Brand, Button, Avatar } from "../components/ui.jsx";
+import { useI18n } from "../i18n.js";
 
 const CHART_COLORS = 6;
 
@@ -17,6 +18,7 @@ const CHART_COLORS = 6;
 // of everyone's totals. The host can play again (starts another round in the
 // same room; running totals carry over) and anyone can leave.
 export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
+  const { t } = useI18n();
   const ranked = useMemo(
     () =>
       [...(state.players || [])].sort(
@@ -25,6 +27,7 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
     [state.players]
   );
 
+  const me = ranked.find((p) => p.id === myId);
   const winner = ranked[0];
   const topScore = winner?.score ?? 0;
   const chartData = ranked.map((p) => ({ name: p.name, score: p.score }));
@@ -34,9 +37,29 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
       <div className="mb-4 text-center">
         <Brand small />
         <p className="mt-2 text-sm font-semibold uppercase tracking-widest text-faint">
-          Endergebnis · {state.round} Runden
+          {t("over.subtitle", { rounds: state.round })}
         </p>
       </div>
+
+      {me && (
+        <div className="mb-5 rounded-3xl bg-surface-muted p-6 text-center ring-1 ring-accent-strong">
+          <p className="text-sm font-semibold uppercase tracking-widest text-accent">
+            {t("over.yours")}
+          </p>
+          <div className="mt-2 flex items-center justify-center gap-3">
+            <Avatar name={me.name} id={me.id} size="lg" />
+            <div className="text-left">
+              <p className="text-2xl font-black text-primary">
+                {me.name}
+                <span className="text-base font-semibold text-faint"> {t("over.you")}</span>
+              </p>
+              <p className="text-sm text-warning">{t("over.points", { score: me.score })}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <p className="mb-2 text-sm font-bold text-soft">{t("over.overall")}</p>
 
       {winner && (
         <motion.div
@@ -46,13 +69,13 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
         >
           <Crown className="mx-auto mb-2 h-10 w-10 text-warning" />
           <p className="text-sm font-semibold uppercase tracking-widest text-accent">
-            Am sympathischsten
+            {t("over.winner")}
           </p>
           <div className="mt-2 flex items-center justify-center gap-3">
             <Avatar name={winner.name} id={winner.id} size="lg" />
             <div className="text-left">
               <p className="text-2xl font-black text-primary">{winner.name}</p>
-              <p className="text-sm text-warning">{winner.score} Punkte</p>
+              <p className="text-sm text-warning">{t("over.points", { score: winner.score })}</p>
             </div>
           </div>
         </motion.div>
@@ -115,7 +138,7 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
                 <Avatar name={p.name} id={p.id} size="sm" />
                 <span className="flex-1 truncate font-semibold text-primary">
                   {p.name}
-                  {p.id === myId && <span className="text-faint"> (du)</span>}
+                  {p.id === myId && <span className="text-faint"> {t("over.you")}</span>}
                 </span>
                 <span className="text-lg font-black text-accent">
                   {p.score}
@@ -129,11 +152,11 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
       <div className="mt-5 flex flex-col gap-3">
         {isHost && (
           <Button onClick={nextRound}>
-            <RotateCcw className="h-5 w-5" /> Nochmal spielen
+            <RotateCcw className="h-5 w-5" /> {t("over.again")}
           </Button>
         )}
         <Button variant="ghost" onClick={onLeave}>
-          <LogOut className="h-5 w-5" /> Raum verlassen
+          <LogOut className="h-5 w-5" /> {t("over.leave")}
         </Button>
       </div>
     </Screen>

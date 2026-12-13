@@ -10,7 +10,8 @@ import {
 } from "../components/ui.jsx";
 import DeckManager from "../components/DeckManager.jsx";
 import JoinQR from "../components/JoinQR.jsx";
-import { builtinLibrary } from "../decks.js";
+import { loadDeckLibrary, saveDeckLibrary, withAnimalsOnly } from "../decks.js";
+import { useI18n } from "../i18n.js";
 import { joinUrl } from "../net.js";
 
 export default function Lobby({
@@ -22,6 +23,7 @@ export default function Lobby({
   setDecks,
   onLeave,
 }) {
+  const { t, lang } = useI18n();
   const [copied, setCopied] = useState(false);
   const [enlarged, setEnlarged] = useState(null);
   const players = state.players || [];
@@ -34,19 +36,20 @@ export default function Lobby({
     if (!isHost || seeded.current) return;
     seeded.current = true;
     const existing = state.decks && state.decks.length ? state.decks : null;
-    const lib = existing || builtinLibrary();
-    const active =
-      state.activeDeckId && lib.some((d) => d.id === state.activeDeckId)
-        ? state.activeDeckId
-        : lib[0]?.id || "";
+    const saved = loadDeckLibrary();
+    const lib = withAnimalsOnly(existing || saved?.decks, lang);
+    const preferred = existing ? state.activeDeckId : saved?.activeDeckId;
+    const active = preferred && lib.some((d) => d.id === preferred) ? preferred : lib[0]?.id || "";
     setLocalDecks(lib);
     setActiveDeckId(active);
-    if (!existing) setDecks(lib, active);
-  }, [isHost, state.decks, state.activeDeckId, setDecks]);
+    saveDeckLibrary(lib, active);
+    setDecks(lib, active);
+  }, [isHost, state.decks, state.activeDeckId, setDecks, lang]);
 
   function handleDecksChange(nextDecks, nextActive) {
     setLocalDecks(nextDecks);
     setActiveDeckId(nextActive);
+    saveDeckLibrary(nextDecks, nextActive);
     setDecks(nextDecks, nextActive);
   }
 
@@ -81,23 +84,19 @@ export default function Lobby({
   const canStart = isHost && players.length >= 2 && playableDecks.length > 0;
 
   const startHint =
-    players.length < 2
-      ? "Mindestens 2 Spieler nötig – einer ordnet, die anderen raten."
-      : "Füge ein Deck mit mindestens 5 Karten hinzu.";
+    players.length < 2 ? t("lobby.needPlayers") : t("lobby.needDeck");
 
   const footer = isHost ? (
     <div>
       <Button onClick={nextRound} disabled={!canStart}>
-        <Play className="h-5 w-5" /> Spiel starten
+        <Play className="h-5 w-5" /> {t("lobby.start")}
       </Button>
       {!canStart && (
         <p className="mt-2 text-center text-xs text-faint">{startHint}</p>
       )}
     </div>
   ) : (
-    <p className="py-2 text-center text-sm text-muted">
-      Warte, bis der Gastgeber startet…
-    </p>
+    <p className="py-2 text-center text-sm text-muted">{t("lobby.waitHost")}</p>
   );
 
   return (
@@ -110,13 +109,13 @@ export default function Lobby({
           onClick={onLeave}
           className="flex min-h-11 items-center gap-1 rounded-full bg-surface-muted px-3 py-2 text-xs font-semibold text-soft ring-1 ring-border"
         >
-          <LogOut className="h-4 w-4" /> Verlassen
+          <LogOut className="h-4 w-4" /> {t("lobby.leave")}
         </button>
       </div>
 
       <div className="mb-4 shrink-0 rounded-2xl bg-surface p-4 text-center ring-1 ring-border">
         <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted">
-          Raum-Code
+          {t("lobby.code")}
         </p>
         <p className="text-4xl font-black tracking-[0.25em] text-accent sm:text-5xl">
           {code}
@@ -127,11 +126,11 @@ export default function Lobby({
         >
           {copied ? (
             <>
-              <Check className="h-4 w-4 text-success" /> Kopiert
+              <Check className="h-4 w-4 text-success" /> {t("lobby.copied")}
             </>
           ) : (
             <>
-              <Copy className="h-4 w-4" /> Code kopieren
+              <Copy className="h-4 w-4" /> {t("lobby.copy")}
             </>
           )}
         </button>
@@ -142,7 +141,7 @@ export default function Lobby({
         <div className="mb-3 flex items-center gap-2 text-soft">
           <Users className="h-5 w-5" />
           <h2 className="text-base font-bold">
-            Spieler <span className="text-faint">({players.length})</span>
+            {t("lobby.players")} <span className="text-faint">({players.length})</span>
           </h2>
         </div>
 
@@ -150,23 +149,28 @@ export default function Lobby({
           {players.map((p) => (
             <li
               key={p.id}
-              className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 ring-1 ring-border"
+              className={`flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 ring-1 ring-border ${
+                p.connected === false ? "opacity-60" : ""
+              }`}
             >
               <Avatar name={p.name} id={p.id} />
               <span className="flex-1 truncate font-semibold text-primary">
                 {p.name}
-                {p.id === myId && <span className="text-faint"> (du)</span>}
+                {p.id === myId && (
+                  <span className="text-faint"> {t("lobby.you")}</span>
+                )}
               </span>
+              {p.connected === false && <Pill>{t("lobby.away")}</Pill>}
               {p.host && (
                 <Pill tone="amber">
-                  <Crown className="h-3.5 w-3.5" /> Gastgeber
+                  <Crown className="h-3.5 w-3.5" /> {t("lobby.host")}
                 </Pill>
               )}
             </li>
           ))}
           {players.length === 0 && (
             <li className="rounded-2xl bg-surface px-4 py-6 text-center text-muted ring-1 ring-border">
-              Warte auf Spieler…
+              {t("lobby.waitingPlayers")}
             </li>
           )}
         </ul>

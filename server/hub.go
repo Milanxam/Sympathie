@@ -18,19 +18,39 @@ func NewHub() *Hub {
 
 func (h *Hub) Run() {} // reserved for future global tasks
 
-// GetOrCreate returns the room for code, creating (and starting) it if needed.
+// GetOrCreate returns the live room for code, creating (and starting) it if needed.
+// A room that has already shut down is replaced so a late reconnect can't block
+// forever on a goroutine that has exited.
 func (h *Hub) GetOrCreate(code string) *Room {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if r, ok := h.rooms[code]; ok {
+	if r, ok := h.rooms[code]; ok && !r.isClosed() {
 		return r
 	}
-	r := NewRoom(code, func() {
+	var r *Room
+	r = NewRoom(code, func() {
 		h.mu.Lock()
-		delete(h.rooms, code)
+		if h.rooms[code] == r {
+			delete(h.rooms, code)
+		}
 		h.mu.Unlock()
 	})
 	h.rooms[code] = r
 	go r.Run()
 	return r
+}
+
+// Connect registers c on the room for code, retrying if that room shuts down
+// in the gap between lookup and register.
+func (h *Hub) Connect(code string, c *Client) {
+	for {
+		room := h.GetOrCreate(code)
+		c.room = room
+		select {
+		case <-room.closed:
+			continue
+		case room.register <- c:
+			return
+		}
+	}
 }
