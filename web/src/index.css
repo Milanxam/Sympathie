@@ -4,59 +4,53 @@
 
 /* Fallback palette before JS runs (must match theme.js `earthy`). */
 :root {
-  --color-bg: #e8e0d4;
-  --color-surface: #f7f3ec;
-  --color-surface-muted: #efe6d8;
-  --color-border: #ddd2c2;
+  --color-bg: #fbf6ef;
+  --color-surface: #fffcf8;
+  --color-surface-muted: #f6efe6;
+  --color-border: #e8ddd2;
   --color-text: #3a322a;
   --color-text-soft: #5c5148;
   --color-text-muted: #8a7d72;
   --color-text-faint: #a8988c;
-  --color-accent: #e4d3b8;
-  --color-accent-hover: #d9c6a6;
+  --color-accent: #f3d5c8;
+  --color-accent-hover: #ebc9ba;
   --color-accent-text: #3a322a;
-  --color-accent-soft: #f3e6d0;
-  --color-accent-dark: #cdb89a;
-  --color-olive: #cdb89a;
-  --color-success: #7a8f6a;
-  --color-success-soft: #c5d4b4;
+  --color-accent-soft: #f8e6de;
+  --color-accent-dark: #e4c4b6;
+  --color-olive: #c9d9c4;
+  --color-success: #7a9a78;
+  --color-success-soft: #d5e4d2;
   --color-warning: #c4a15a;
-  --color-danger: #b85c4a;
-  --color-danger-hover: #9a4a3b;
+  --color-danger: #c48b90;
+  --color-danger-hover: #b0747a;
   --color-on-accent: #3a322a;
   --color-on-dark: #3a322a;
-  --color-overlay: rgba(58, 50, 42, 0.62);
+  --color-overlay: rgba(58, 50, 42, 0.55);
   --color-shadow: #3a322a;
-  --color-chart-0: #e4d3b8;
-  --color-chart-1: #f3e6d0;
-  --color-chart-2: #d7c4a8;
-  --color-chart-3: #efe4d4;
-  --color-chart-4: #cdb89a;
-  --color-chart-5: #f6efe4;
-  --color-avatar-0: #e4d3b8;
-  --color-avatar-1: #f3e6d0;
-  --color-avatar-2: #d7c4a8;
-  --color-avatar-3: #efe4d4;
-  --color-avatar-4: #cdb89a;
-  --color-avatar-5: #f6efe4;
-  --color-avatar-6: #e8d7c4;
-  --color-avatar-7: #dcc8ae;
+  --color-chart-0: #f3d5c8;
+  --color-chart-1: #f6e4e8;
+  --color-chart-2: #e7f0e4;
+  --color-chart-3: #f8efe4;
+  --color-chart-4: #ebd4c8;
+  --color-chart-5: #e4efe6;
+  --color-avatar-0: #f3d5c8;
+  --color-avatar-1: #f6e4e8;
+  --color-avatar-2: #e7f0e4;
+  --color-avatar-3: #f8efe4;
+  --color-avatar-4: #ebd4c8;
+  --color-avatar-5: #e4efe6;
+  --color-avatar-6: #f4e0d4;
+  --color-avatar-7: #f7e8dc;
 }
 
 html {
   min-height: 100%;
-  background-color: #e8e0d4;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E"),
-    radial-gradient(ellipse 70% 46% at 6% 10%, rgba(255, 255, 255, 0.55), transparent 58%),
-    radial-gradient(ellipse 55% 40% at 94% 4%, rgba(228, 211, 184, 0.7), transparent 52%),
-    radial-gradient(ellipse 64% 42% at 82% 98%, rgba(215, 196, 168, 0.45), transparent 56%),
-    radial-gradient(ellipse 48% 36% at 2% 92%, rgba(243, 230, 208, 0.55), transparent 60%),
-    linear-gradient(165deg, #f4efe6 0%, #e8e0d4 46%, #efe6d6 100%);
-  background-size: 240px 240px, auto, auto, auto, auto, auto;
-  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  background-color: #fbf6ef;
+  background-image: url("/paper-background.png");
+  background-size: cover;
+  background-position: center top;
   background-attachment: fixed;
-  background-blend-mode: soft-light, normal, normal, normal, normal, normal;
+  background-repeat: no-repeat;
   color: var(--color-text);
 }
 
