@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check, PenLine } from "lucide-react";
 import { scenarioDeckPresets, newId } from "../decks.js";
+import { swatches } from "../theme.js";
 import { useI18n } from "../i18n.js";
 
 const fieldClass =
@@ -63,9 +64,9 @@ export default function EmojiTextDeck({ onAddPreset, onCreate, disabled, usedNam
       <div>
         <p className="mb-2 text-center text-sm font-bold text-primary">{t("deck.scenarios")}</p>
         <div className="flex flex-wrap justify-center gap-2">
-          {scenarios.map((preset) => {
+          {scenarios.map((preset, index) => {
             const added = usedNames?.has(preset.name);
-            const tone = "var(--color-surface)";
+            const tone = swatches[index % swatches.length];
             return (
               <button
                 key={preset.id}

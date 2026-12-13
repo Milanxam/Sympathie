@@ -352,7 +352,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
               onClick={() => commit(decks, d.id)}
               className={`cursor-pointer rounded-xl p-3 ring-1 ${
                 active
-                  ? "bg-surface-muted ring-[var(--color-accent)]"
+                  ? "bg-[color-mix(in_srgb,#c0a060_35%,#ffe0a0)] ring-[#c0a060]"
                   : "bg-surface ring-border"
               }`}
             >
@@ -458,7 +458,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
         </AddPanel>
         <AddPanel
           id="emoji"
-          tone="var(--color-surface)"
+          tone="var(--tone-mix)"
           open={addOpen}
           setOpen={setAddOpen}
           icon={<Smile className="h-4 w-4" />}

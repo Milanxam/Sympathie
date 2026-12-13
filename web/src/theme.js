@@ -18,11 +18,17 @@
 
 // Change these five. The rest of the app follows them.
 export const themeColors = {
-  paper: "#F4F0E6",
-  ink: "#2C3338",
-  blue: "#6E94AE",
-  mist: "#D7E6F0",
-  cream: "#FFFCF6",
+  paper: "#e0e0e0",
+  ink: "#3A322A",
+  gold: "#e0c060",
+  pink: "#e0c0c0",
+  sand: "#e0c0a0",
+  aqua: "#c0e0e0",
+  peach: "#ffe0a0",
+  lime: "#e0e0c0",
+  lilac: "#c0c0e0",
+  ochre: "#c0a060",
+  green: "#80a060",
 };
 
 export const presets = {
@@ -30,38 +36,38 @@ export const presets = {
   earthy: {
     mode: "light",
     bg: themeColors.paper,
-    surface: themeColors.cream,
-    surfaceMuted: themeColors.mist,
-    border: "#E2D9CC",
+    surface: themeColors.peach,
+    surfaceMuted: themeColors.lime,
+    border: themeColors.sand,
     text: themeColors.ink,
-    textSoft: "#4A545C",
-    textMuted: "#7A848C",
-    textFaint: "#9AA4AC",
-    accent: "#5C849C",
-    accentHover: "#4E7388",
-    accentSoft: themeColors.mist,
-    accentText: "#4E7088",
-    accentDark: themeColors.blue,
-    olive: "#C9D9C4",
-    success: "#7A9A78",
-    successSoft: "#D5E4D2",
-    warning: "#C4A15A",
-    danger: "#C48B90",
-    dangerHover: "#B0747A",
+    textSoft: "#5C5148",
+    textMuted: "#8A7D72",
+    textFaint: "#A8988C",
+    accent: themeColors.gold,
+    accentHover: themeColors.ochre,
+    accentSoft: themeColors.peach,
+    accentText: themeColors.ink,
+    accentDark: themeColors.ochre,
+    olive: themeColors.green,
+    success: themeColors.green,
+    successSoft: themeColors.lime,
+    warning: themeColors.ochre,
+    danger: "#B85C4A",
+    dangerHover: "#9A4A3B",
     shadow: "#3A322A",
     onAccent: themeColors.ink,
     onDark: themeColors.ink,
     overlay: "rgba(58, 50, 42, 0.55)",
-    chart: [themeColors.blue, themeColors.mist, themeColors.paper, themeColors.cream],
+    chart: [themeColors.gold, themeColors.aqua, themeColors.pink, themeColors.green, themeColors.lilac, themeColors.peach],
     avatar: [
-      themeColors.blue,
-      themeColors.mist,
-      "#8FB4C8",
-      "#A9C6D6",
-      themeColors.blue,
-      themeColors.mist,
-      "#8FB4C8",
-      "#A9C6D6",
+      themeColors.gold,
+      themeColors.pink,
+      themeColors.aqua,
+      themeColors.peach,
+      themeColors.lime,
+      themeColors.lilac,
+      themeColors.ochre,
+      themeColors.green,
     ],
   },
 
@@ -151,9 +157,19 @@ export const presets = {
 export const activeTheme = "earthy";
 
 // Bright book colors. The same key always gets the same color.
-export const sectionTones = [themeColors.cream, themeColors.cream, themeColors.cream, themeColors.mist];
+export const sectionTones = [themeColors.gold, themeColors.aqua, themeColors.pink, themeColors.lime];
 
-export const swatches = [themeColors.blue, themeColors.mist, "#8FB4C8", "#A9C6D6"];
+export const swatches = [
+  themeColors.gold,
+  themeColors.pink,
+  themeColors.sand,
+  themeColors.aqua,
+  themeColors.peach,
+  themeColors.lime,
+  themeColors.lilac,
+  themeColors.ochre,
+  themeColors.green,
+];
 
 export function swatchFor(key) {
   const text = String(key || "");
@@ -164,8 +180,8 @@ export function swatchFor(key) {
   return swatches[Math.abs(hash) % swatches.length];
 }
 
-export function swatchInk() {
-  return "#3A322A";
+export function swatchInk(color) {
+  return String(color).toLowerCase() === themeColors.green ? "#F7F4EE" : themeColors.ink;
 }
 
 export const palette = presets[activeTheme] ?? presets.earthy;
@@ -199,10 +215,10 @@ export function cssVariables(p = palette) {
     "--color-on-dark": p.onDark,
     "--color-overlay": p.overlay,
     "--color-shadow": p.shadow,
-    "--tone-blush": themeColors.cream,
-    "--tone-sage": themeColors.cream,
-    "--tone-rose": themeColors.cream,
-    "--tone-mix": themeColors.mist,
+    "--tone-blush": themeColors.gold,
+    "--tone-sage": themeColors.aqua,
+    "--tone-rose": themeColors.pink,
+    "--tone-mix": themeColors.lime,
   };
   (p.chart || []).forEach((color, i) => {
     vars[`--color-chart-${i}`] = color;
