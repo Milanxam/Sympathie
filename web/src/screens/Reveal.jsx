@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, Crown, Eye, FastForward, Flag, Megaphone, Star, Trophy } from "lucide-react";
+import { ArrowRight, Check, Crown, Eye, FastForward, Flag, Megaphone, Star } from "lucide-react";
 import { Screen, Brand, Button, Avatar, Lightbox, useCardTones, usePlayerTones } from "../components/ui.jsx";
 import { useI18n } from "../i18n.js";
 import { resolveSrc } from "../net.js";
@@ -278,6 +278,7 @@ export default function Reveal({
         <ul className="flex flex-col gap-1.5">
           {answer.map((id, i) => {
             const shown = i < answerShown;
+            if (!shown) return null;
             const card = cardById[id];
             const photo = card?.type === "image";
             const calls = callouts.filter((c) => c.cardId === id);
@@ -336,9 +337,7 @@ export default function Reveal({
                         </span>
                       )}
                     </>
-                  ) : (
-                    <span className="anim-pulse flex-1 text-center text-2xl font-black text-faint">?</span>
-                  )}
+                  ) : null}
                 </div>
                 {shown && calls.length > 0 && (
                   <p className="mt-1 break-words pl-10 text-xs font-semibold text-primary">
@@ -475,10 +474,9 @@ export default function Reveal({
 
       {winnerShown && winners.length > 0 && (
         <div
-          className="anim-pop perfect mb-4 flex flex-col items-center gap-1 rounded-2xl bg-surface px-4 py-4 text-center"
-          style={done ? { animation: "none" } : undefined}
+          className="anim-pop paper mb-4 flex flex-col items-center gap-1 rounded-2xl px-4 py-4 text-center"
+          style={{ "--paper": playerTones[winners[0].id], ...(done ? { animation: "none" } : {}) }}
         >
-          <Trophy className="h-8 w-8 text-[#a87a0c]" />
           <p className="text-xs font-bold uppercase tracking-widest text-soft">{t("reveal.bestGuesser")}</p>
           <p className="text-xl font-black text-primary">{winners.map((p) => p.name).join(" · ")}</p>
           <p className="text-sm text-muted">
