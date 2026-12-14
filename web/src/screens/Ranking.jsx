@@ -1,28 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
-import { Reorder, useDragControls } from "framer-motion";
+import { Reorder } from "framer-motion";
 import { Check, Eye, GripVertical, Lock } from "lucide-react";
 import { Screen, Brand, Button, Avatar, Lightbox, useCardTones } from "../components/ui.jsx";
 import { useI18n } from "../i18n.js";
 import { resolveSrc } from "../net.js";
 import { swatchInk } from "../theme.js";
 
-// One draggable row. Reordering is driven only by the grip handle, so tapping
-// the card media instead opens the lightbox.
+// One draggable row. The whole row is the drag handle, except the card picture:
+// tapping that opens the lightbox instead.
 function RankRow({ card, index, onZoom, color }) {
   const { t } = useI18n();
-  const controls = useDragControls();
   if (!card) return null;
   const hasMedia = card.type === "image" || Boolean(card.emoji);
   return (
     <Reorder.Item
       value={card.id}
-      dragListener={false}
-      dragControls={controls}
-      className="flex min-h-0 min-w-0 flex-1 select-none"
+      className="flex min-h-0 min-w-0 flex-1 cursor-grab touch-none select-none active:cursor-grabbing"
       whileDrag={{ scale: 1.02 }}
     >
       <div
-        className="paper flex h-full min-h-0 w-full min-w-0 items-center gap-2 rounded-2xl px-2.5 py-1"
+        className="paper flex h-full min-h-0 w-full min-w-0 items-center gap-2 rounded-2xl px-3 py-1.5"
         style={{ "--paper": color }}
       >
         <span
@@ -34,17 +31,19 @@ function RankRow({ card, index, onZoom, color }) {
         {hasMedia && (
           <button
             type="button"
+            onPointerDown={(e) => e.stopPropagation()}
             onClick={() => onZoom(card)}
-            className="flex h-full max-h-full min-h-0 shrink-0 cursor-zoom-in items-center"
+            className="flex h-full max-h-28 min-h-0 shrink-0 cursor-zoom-in items-center"
           >
             {card.type === "image" ? (
               <img
                 src={resolveSrc(card.src)}
                 alt={card.label || ""}
+                draggable={false}
                 className="aspect-square h-full max-h-full w-auto rounded-xl object-cover ring-1 ring-border"
               />
             ) : (
-              <span className="flex aspect-square h-full max-h-full items-center justify-center text-4xl">
+              <span className="flex aspect-square h-full max-h-full items-center justify-center text-5xl">
                 {card.emoji}
               </span>
             )}
@@ -57,13 +56,9 @@ function RankRow({ card, index, onZoom, color }) {
         >
           {card.label}
         </span>
-        <button
-          onPointerDown={(e) => controls.start(e)}
-          className="cursor-grab touch-none rounded-lg p-2 text-soft active:cursor-grabbing"
-          aria-label={t("rank.drag")}
-        >
+        <span className="shrink-0 p-2 text-soft" aria-label={t("rank.drag")}>
           <GripVertical className="h-5 w-5" />
-        </button>
+        </span>
       </div>
     </Reorder.Item>
   );
@@ -211,11 +206,8 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
       <Lightbox card={enlarged} onClose={() => setEnlarged(null)} />
       <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col sm:max-w-xl land:max-w-none land:flex-row land:gap-5">
       <div className="flex shrink-0 flex-col land:w-[42%] land:justify-center">
-      <div className="mb-2 shrink-0">
-        <Brand small />
-      </div>
       <div
-        className={`paper mb-2 shrink-0 rounded-2xl p-3 ${
+        className={`paper mb-3 shrink-0 rounded-2xl p-3 ${
           isRanker ? "[--paper:var(--color-accent-soft)]" : ""
         }`}
       >
@@ -255,7 +247,7 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
         axis="y"
         values={order}
         onReorder={setOrder}
-        className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5"
+        className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5"
       >
         {order.map((id, index) => (
           <RankRow
