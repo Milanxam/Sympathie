@@ -133,6 +133,7 @@ const LEGACY_DECK_IDS = new Set([
 const SCENARIOS = [
   {
     id: "food",
+    icon: "🍽️",
     name: ["Food", "Essen"],
     cards: [
       ["food-pizza", "🍕", "Pizza", "Pizza"],
@@ -157,6 +158,7 @@ const SCENARIOS = [
   },
   {
     id: "weekend",
+    icon: "🏖️",
     name: ["Weekend", "Wochenende"],
     cards: [
       ["wk-beach", "🏖️", "Beach", "Strand"],
@@ -178,6 +180,7 @@ const SCENARIOS = [
   },
   {
     id: "breakfast",
+    icon: "🥐",
     name: ["Breakfast", "Frühstück"],
     cards: [
       ["bf-pancakes", "🥞", "Pancakes", "Pfannkuchen"],
@@ -196,6 +199,7 @@ const SCENARIOS = [
   },
   {
     id: "powers",
+    icon: "🦸",
     name: ["Powers", "Kräfte"],
     cards: [
       ["sp-fly", "🕊️", "Flying", "Fliegen"],
@@ -214,6 +218,7 @@ const SCENARIOS = [
   },
   {
     id: "places",
+    icon: "🗺️",
     name: ["Places", "Orte"],
     cards: [
       ["vac-paris", "🗼", "Paris", "Paris"],
@@ -232,6 +237,7 @@ const SCENARIOS = [
   },
   {
     id: "good-situations",
+    icon: "🌞",
     name: ["Good situations", "Gute Situationen"],
     cards: [
       ["good-visit", "🚪", "A surprise visit", "Überraschungsbesuch"],
@@ -250,6 +256,7 @@ const SCENARIOS = [
   },
   {
     id: "bad-situations",
+    icon: "⛈️",
     name: ["Bad situations", "Schlechte Situationen"],
     cards: [
       ["bad-late", "⏰", "Running late", "Zu spät kommen"],
@@ -357,6 +364,7 @@ export function scenarioDeckPresets(lang) {
   const german = lang === "de";
   return SCENARIOS.map((deck) => ({
     id: deck.id,
+    icon: deck.icon,
     name: german ? deck.name[1] : deck.name[0],
     prompt: "",
     cards: deck.cards.map(([id, emoji, en, de]) => ({
@@ -368,11 +376,24 @@ export function scenarioDeckPresets(lang) {
   }));
 }
 
+/** The icon shown next to a deck: its own, a scenario deck's by name, or a fallback by content. */
+export function deckIcon(deck) {
+  if (!deck) return "🃏";
+  if (deck.icon) return deck.icon;
+  for (const scenario of SCENARIOS) {
+    if (scenario.name.includes(deck.name)) return scenario.icon;
+  }
+  if (deck.id === "animals") return "🐾";
+  if ((deck.cards || []).some((c) => c.type === "image")) return "🖼️";
+  return "🃏";
+}
+
 export function emojiDeckPresets(lang) {
   const german = lang === "de";
   return [
     {
       id: "animals",
+      icon: "🐾",
       name: translate(lang, "deck.animals.name"),
       prompt: translate(lang, "deck.animals.prompt"),
       cards: ANIMALS.map(([id, emoji, en, de]) => ({
@@ -398,6 +419,7 @@ export function withAnimalsOnly(decks, lang) {
 export function builtinLibrary(lang) {
   return emojiDeckPresets(lang).map((deck) => ({
     id: deck.id,
+    icon: deck.icon,
     name: deck.name,
     prompt: deck.prompt,
     cards: deck.cards,
@@ -428,6 +450,46 @@ const PROMPTS = [
   ["Rank from easiest to hardest to live with", "Sortiere von am einfachsten bis am schwierigsten zum Zusammenleben"],
   ["Rank by how much you would want it in your life", "Sortiere danach, wie sehr du es in deinem Leben haben möchtest"],
   ["Rank from most to least relaxing", "Sortiere von am entspannendsten bis am anstrengendsten"],
+  ["Rank by what you would defend in a heated group chat argument", "Sortiere danach, was du in einem hitzigen Gruppenchat-Streit verteidigen würdest"],
+  ["Rank by who would survive longest in a zombie apocalypse", "Sortiere danach, wer eine Zombie-Apokalypse am längsten überleben würde"],
+  ["Rank by what you would bring to a first date", "Sortiere danach, was du zu einem ersten Date mitbringen würdest"],
+  ["Rank from most to least likely to be your sixth-grade self's favorite", "Sortiere von am wahrscheinlichsten bis am unwahrscheinlichsten der Liebling deines Ich aus der 6. Klasse"],
+  ["Rank by what you would pick as your last meal", "Sortiere danach, was du als letzte Mahlzeit wählen würdest"],
+  ["Rank by how loud you would cheer if it won an award", "Sortiere danach, wie laut du jubeln würdest, wenn es einen Preis gewinnt"],
+  ["Rank from most to least suspicious", "Sortiere von am verdächtigsten bis am unverdächtigsten"],
+  ["Rank by what you would name your pet after", "Sortiere danach, wonach du dein Haustier benennen würdest"],
+  ["Rank by how well it would do at a talent show", "Sortiere danach, wie gut es bei einer Talentshow abschneiden würde"],
+  ["Rank from most to least likely to text you at 3 a.m.", "Sortiere von am wahrscheinlichsten bis am unwahrscheinlichsten, dir um 3 Uhr nachts zu schreiben"],
+  ["Rank by what you would do with a free Saturday", "Sortiere danach, was du mit einem freien Samstag anfangen würdest"],
+  ["Rank by how much chaos it would bring to a family dinner", "Sortiere danach, wie viel Chaos es bei einem Familienessen stiften würde"],
+  ["Rank from what you would wear every day to never wear again", "Sortiere von dem, was du jeden Tag tragen würdest, bis zu dem, was du nie wieder anziehst"],
+  ["Rank by how fast you would run away from it", "Sortiere danach, wie schnell du davor weglaufen würdest"],
+  ["Rank from the best to the worst roommate", "Sortiere vom besten bis zum schlechtesten Mitbewohner"],
+  ["Rank by how likely it is to be in the group's next vacation", "Sortiere danach, wie wahrscheinlich es im nächsten Gruppenurlaub vorkommt"],
+  ["Rank by how much it would improve a Monday morning", "Sortiere danach, wie sehr es einen Montagmorgen verbessern würde"],
+  ["Rank by what the group would argue about the longest", "Sortiere danach, worüber die Gruppe am längsten streiten würde"],
+  ["Rank by how well it would fit on a movie poster about your life", "Sortiere danach, wie gut es auf ein Filmplakat über dein Leben passt"],
+  ["Rank from the most to the least cringe", "Sortiere von am peinlichsten (Fremdschäm-Faktor) bis am harmlosesten"],
+  ["Rank by who you would trust with your phone password", "Sortiere danach, wem du dein Handy-Passwort anvertrauen würdest"],
+  ["Rank by how much you would pay for it", "Sortiere danach, wie viel du dafür bezahlen würdest"],
+  ["Rank from the most to the least useful on a deserted island", "Sortiere von am nützlichsten bis am nutzlosesten auf einer einsamen Insel"],
+  ["Rank by how it would sound as your ringtone", "Sortiere danach, wie gut es als dein Klingelton klingen würde"],
+  ["Rank by what would make the best group tattoo", "Sortiere danach, was das beste Gruppen-Tattoo abgeben würde"],
+  ["Rank from the most to the least likely to go viral", "Sortiere von am wahrscheinlichsten bis am unwahrscheinlichsten viral zu gehen"],
+  ["Rank by how much you would want it as a superpower", "Sortiere danach, wie gern du es als Superkraft hättest"],
+  ["Rank by what you would still enjoy after the third week", "Sortiere danach, was dir auch nach der dritten Woche noch Spaß machen würde"],
+  ["Rank by how smug you would feel owning it", "Sortiere danach, wie selbstgefällig du dich fühlen würdest, es zu besitzen"],
+  ["Rank by what you would grab first in a fire (not people or pets)", "Sortiere danach, was du bei einem Brand zuerst greifen würdest (keine Menschen oder Tiere)"],
+  ["Rank from the most to the least awkward to bring up at dinner", "Sortiere von am unangenehmsten bis am unproblematischsten beim Abendessen anzusprechen"],
+  ["Rank by who would be the best at it in this group", "Sortiere danach, wer in dieser Gruppe darin am besten wäre"],
+  ["Rank by how well it would work as a team mascot", "Sortiere danach, wie gut es als Team-Maskottchen funktionieren würde"],
+  ["Rank by how much you would trust it to babysit your plants", "Sortiere danach, wie sehr du ihm deine Pflanzen anvertrauen würdest"],
+  ["Rank by how dramatic it would be in a reality show", "Sortiere danach, wie dramatisch es in einer Reality-Show wäre"],
+  ["Rank by what you would pick for a surprise party", "Sortiere danach, was du für eine Überraschungsparty auswählen würdest"],
+  ["Rank by how lucky you would feel if it happened today", "Sortiere danach, wie glücklich du dich fühlen würdest, wenn es heute passiert"],
+  ["Rank by what you would binge on a rainy weekend", "Sortiere danach, was du an einem verregneten Wochenende am Stück genießen würdest"],
+  ["Rank by how annoying it is when someone does it next to you", "Sortiere danach, wie nervig es ist, wenn jemand neben dir damit anfängt"],
+  ["Rank from your hot take to your safe take", "Sortiere von deiner gewagtesten bis zu deiner sichersten Meinung"],
 ];
 
 export function promptSuggestions(lang) {
@@ -471,6 +533,7 @@ export function loadDeckLibrary() {
       .map((deck) => ({
         id: deck.id,
         name: String(deck.name).slice(0, 40),
+        icon: typeof deck.icon === "string" ? deck.icon.slice(0, 8) : "",
         prompt: typeof deck.prompt === "string" ? deck.prompt.slice(0, 160) : "",
         cards: (Array.isArray(deck.cards) ? deck.cards : []).filter(validCard).slice(0, 40),
       }))

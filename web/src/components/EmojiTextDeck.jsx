@@ -80,6 +80,9 @@ export default function EmojiTextDeck({ onAddPreset, onCreate, disabled, usedNam
                   added ? "opacity-55" : ""
                 }`}
               >
+                <span className="mr-1.5" aria-hidden>
+                  {preset.icon}
+                </span>
                 {preset.name}
               </button>
             );

@@ -11,7 +11,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { newCardId, newId } from "../decks.js";
+import { deckIcon, newCardId, newId } from "../decks.js";
 import { assignTones } from "../theme.js";
 import { useI18n } from "../i18n.js";
 import { uploadImage, resolveSrc, importSearchedImage, searchBoard } from "../net.js";
@@ -99,6 +99,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
   function addEmojiDeck(preset) {
     const deck = {
       id: newId("deck"),
+      icon: preset.icon,
       name: preset.name,
       prompt: preset.prompt,
       cards: preset.cards.map((c) => ({ ...c, id: newId("c") })),
@@ -148,7 +149,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
           id: newCardId(),
           type: "image",
           src: url,
-          label: (item.title || "").slice(0, 40),
+          label: "",
         });
       } catch {
         /* skip a failed image */
@@ -368,6 +369,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
                 >
                   {active && <Check className="h-3.5 w-3.5" />}
                 </span>
+                <span className="shrink-0 text-lg" aria-hidden>{deckIcon(d)}</span>
                 <span className="flex-1 truncate font-semibold text-primary">{d.name}</span>
                 <span className="text-xs text-muted">{d.cards.length}</span>
                 <button

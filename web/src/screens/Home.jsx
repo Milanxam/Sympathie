@@ -1,15 +1,15 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Plus, LogIn } from "lucide-react";
 import { Screen, Button } from "../components/ui.jsx";
 import AccountBox from "../components/AccountBox.jsx";
 import { useI18n } from "../i18n.js";
 
 const fieldClass =
-  "w-full rounded-2xl bg-surface-muted px-4 py-3 text-left text-base font-medium text-primary outline-none ring-1 ring-border placeholder:text-left placeholder:font-normal placeholder:text-faint focus:ring-2 focus:ring-[var(--color-accent)] short:py-2.5";
+  "w-full rounded-2xl bg-surface-muted px-4 py-2.5 text-left text-base font-medium text-primary outline-none ring-1 ring-border placeholder:text-left placeholder:font-normal placeholder:text-faint focus:ring-2 focus:ring-[var(--color-accent)] short:py-2.5";
 
 const labelClass = "mb-1.5 block text-left text-base font-semibold text-primary short:mb-1";
 
-const compactButton = "short:min-h-12 short:py-2.5";
+const compactButton = "!min-h-12 !py-2.5 !text-[15px] short:!min-h-11 short:!py-2";
 
 function randomCode() {
   let out = "";
@@ -26,6 +26,16 @@ export default function Home({ onStart, initialCode = "" }) {
   const [mode, setMode] = useState(initialCode ? "join" : null);
   const [name, setName] = useState("");
   const [code, setCode] = useState(initialCode);
+  const [artReady, setArtReady] = useState(false);
+  const artRef = useRef(null);
+
+  // The page and its illustration appear together: nothing shows until the
+  // picture has loaded, with a short fallback so a slow image never blocks it.
+  useEffect(() => {
+    if (artRef.current?.complete) setArtReady(true);
+    const timer = setTimeout(() => setArtReady(true), 1500);
+    return () => clearTimeout(timer);
+  }, []);
 
   const trimmedName = name.trim();
 
@@ -42,7 +52,7 @@ export default function Home({ onStart, initialCode = "" }) {
 
   return (
     <Screen fit wide>
-      <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col gap-2 pb-3 land:max-w-none land:flex-row land:items-stretch land:gap-8 land:pb-2">
+      <div className={`mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col gap-2 pb-3 transition-opacity duration-300 ${artReady ? "opacity-100" : "opacity-0"} land:max-w-none land:flex-row land:items-stretch land:gap-8 land:pb-2`}>
         <section className="flex min-h-0 min-w-0 flex-1 flex-col items-center text-center">
           <div
             className="mb-2 flex shrink-0 justify-center gap-2"
@@ -74,8 +84,12 @@ export default function Home({ onStart, initialCode = "" }) {
 
           <div className="relative min-h-0 w-full flex-1">
             <img
-              src="/home-mark.png"
+              ref={artRef}
+              src="/home-mark.webp"
               alt=""
+              onLoad={() => setArtReady(true)}
+              onError={() => setArtReady(true)}
+              decoding="async"
               className="absolute inset-0 mx-auto h-full w-full max-w-sm object-contain land:max-w-none"
             />
           </div>

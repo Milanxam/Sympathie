@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search } from "lucide-react";
+import { CheckCheck, Plus, Search, X } from "lucide-react";
 import { Spinner } from "./ui.jsx";
 import { useI18n } from "../i18n.js";
 import { searchImages } from "../net.js";
@@ -52,6 +52,12 @@ export default function PinterestPicker({ onAdd, onSave, disabled, addLabel, emb
 
   function toggle(id) {
     setPicked((prev) => ({ ...prev, [id]: !prev[id] }));
+  }
+
+  const allPicked = items.length > 0 && selected.length === items.length;
+
+  function clearAll() {
+    setPicked({});
   }
 
   function selectAll() {
@@ -120,13 +126,30 @@ export default function PinterestPicker({ onAdd, onSave, disabled, addLabel, emb
         </p>
       )}
       {items.length > 0 && (
-        <button
-          type="button"
-          onClick={selectAll}
-          className="mt-2 text-sm font-bold text-soft underline"
-        >
-          {t("pin.selectAll", { count: items.length })}
-        </button>
+        <div className="sticky top-2 z-10 mt-3 flex flex-col gap-2 rounded-2xl bg-surface p-2 shadow-md ring-1 ring-border">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={allPicked ? clearAll : selectAll}
+              className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-surface-muted px-3 text-sm font-black text-primary ring-2 ring-[var(--color-accent)] active:scale-[0.98]"
+            >
+              {allPicked ? <X className="h-4 w-4" /> : <CheckCheck className="h-4 w-4" />}
+              {allPicked ? t("pin.clearAll") : t("pin.selectAll", { count: items.length })}
+            </button>
+            <span className="shrink-0 px-1 text-xs font-bold text-soft">
+              {t("pin.selected", { count: selected.length })}
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={disabled || adding || selected.length === 0}
+            onClick={useSelected}
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 text-sm font-black text-on-accent shadow-sm ring-1 ring-border disabled:opacity-50"
+          >
+            {adding ? <Spinner /> : <Plus className="h-4 w-4" />}
+            {`${addLabel || t("pin.create")}${selected.length ? ` (${selected.length})` : ""}`}
+          </button>
+        </div>
       )}
       {searched && !error && items.length === 0 && !loading && (
         <p className="mt-2 text-sm text-muted">{t("pin.empty")}</p>

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Dices, Eye, Play, Shuffle } from "lucide-react";
 import { Screen, Brand, Button, CardFace, Lightbox, inputClass, useCardTones } from "../components/ui.jsx";
-import { builtinLibrary, drawCards, promptForDeck, randomPrompt } from "../decks.js";
+import { builtinLibrary, deckIcon, drawCards, promptForDeck, randomPrompt } from "../decks.js";
 import { useI18n } from "../i18n.js";
 
 // PromptScreen is the ranker's round setup. The deck library comes from the
@@ -111,7 +111,7 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
                   : "bg-surface-muted text-soft ring-border"
               }`}
             >
-              {d.name}
+              <span aria-hidden>{deckIcon(d)}</span> {d.name}
             </button>
           ))}
         </div>

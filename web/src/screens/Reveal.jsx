@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, Crown, Eye, FastForward, Flag, Star } from "lucide-react";
+import { ArrowRight, Check, Crown, Eye, FastForward, Flag, Star, Trophy } from "lucide-react";
 import { Screen, Brand, Button, Avatar, Lightbox, useCardTones, usePlayerTones } from "../components/ui.jsx";
 import { useI18n } from "../i18n.js";
 import { resolveSrc } from "../net.js";
 
-const INTRO_MS = 1800;
-const ANSWER_MS = 1150;
-const ANSWER_LAST_MS = 1900;
-const GUESS_MS = 1700;
-const PERFECT_MS = 3000;
+const INTRO_MS = 2400;
+const ANSWER_MS = 2000;
+const ANSWER_LAST_MS = 2600;
+const MINE_MS = 2400;
+const GUESS_MS = 1900;
+const PERFECT_MS = 3400;
+const WINNER_MS = 3000;
 
 function Face({ card, size = "text-2xl" }) {
   if (card?.type === "image") {
@@ -44,16 +46,18 @@ function Thumb({ card, tone, ok, delay, onZoom }) {
 
 function PerfectBadge({ label }) {
   return (
-    <span className="anim-pop inline-flex items-center gap-1 rounded-full bg-[#f3d77a] px-2.5 py-1 text-xs font-black uppercase tracking-wide text-[#4a3606] ring-1 ring-[#c9961a]">
+    <span className="anim-pop inline-flex shrink-0 items-center gap-1 rounded-full bg-[#f3d77a] px-2.5 py-1 text-xs font-black uppercase tracking-wide text-[#4a3606] ring-1 ring-[#c9961a]">
       <Star className="h-3.5 w-3.5 fill-current" /> {label}
     </span>
   );
 }
 
-// Reveal plays a short show: the chooser's real order is uncovered from #5 down
-// to #1, then every guesser's result appears, best first. All numbers come from
-// the server `result`. The show is driven by plain timers and CSS animations, so
-// the final results can never stay hidden, and Skip jumps straight to them.
+// Reveal plays a short show, one beat at a time:
+//   drumroll -> the chooser's order, card 1, then 2, then 3 ... ->
+//   your own result -> every guesser, best at the top -> the round's best guesser.
+// All numbers come from the server `result`. The show is driven by plain timers
+// and CSS animations, so the results can never stay hidden, and Skip jumps
+// straight to them.
 export default function Reveal({ state, myId, rankerId, nextRound, endGame, isHost }) {
   const { t } = useI18n();
   const [enlarged, setEnlarged] = useState(null);
@@ -89,8 +93,20 @@ export default function Reveal({ state, myId, rankerId, nextRound, endGame, isHo
   );
   const g = guessers.length;
   const isPerfect = (id) => n > 0 && (roundScore[id] ?? 0) === n;
+  const topScore = g ? roundScore[guessers[0].id] ?? 0 : 0;
+  const winners = topScore > 0 ? guessers.filter((p) => (roundScore[p.id] ?? 0) === topScore) : [];
 
-  const total = n + g + 1;
+  const me = (state.players || []).find((p) => p.id === myId);
+  const myRound = roundScore[myId] ?? 0;
+  const myPerfect = myId !== rankerId && isPerfect(myId);
+  const hasMine = Boolean(me);
+
+  // Beats: 0 intro, 1..n one card each, n+1 my result, then one per guesser,
+  // then the winner, then done.
+  const mineAt = n + 1;
+  const guessFrom = n + 2;
+  const winnerAt = n + g + 2;
+  const total = winnerAt + 1;
   const [step, setStep] = useState(0);
   const done = step >= total;
 
@@ -100,7 +116,9 @@ export default function Reveal({ state, myId, rankerId, nextRound, endGame, isHo
     if (step === 0) ms = INTRO_MS;
     else if (step < n) ms = ANSWER_MS;
     else if (step === n) ms = ANSWER_LAST_MS;
-    else ms = isPerfect(guessers[step - n - 1]?.id) ? PERFECT_MS : GUESS_MS;
+    else if (step === mineAt) ms = hasMine ? MINE_MS : 300;
+    else if (step === winnerAt) ms = winners.length ? WINNER_MS : 300;
+    else ms = isPerfect(guessers[step - guessFrom]?.id) ? PERFECT_MS : GUESS_MS;
     const id = setTimeout(() => setStep((s) => s + 1), ms);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -120,10 +138,9 @@ export default function Reveal({ state, myId, rankerId, nextRound, endGame, isHo
   }, [step, n, done]);
 
   const answerShown = Math.min(step, n);
-  const guessersShown = Math.max(0, Math.min(step - n, g));
-  const me = (state.players || []).find((p) => p.id === myId);
-  const myRound = roundScore[myId] ?? 0;
-  const myPerfect = myId !== rankerId && isPerfect(myId);
+  const mineShown = done || step >= mineAt;
+  const guessersShown = done ? g : Math.max(0, Math.min(step - guessFrom + 1, g));
+  const winnerShown = done || step >= winnerAt;
   const leaderboard = [...(state.players || [])].sort(
     (a, b) => b.score - a.score || a.name.localeCompare(b.name)
   );
@@ -152,15 +169,15 @@ export default function Reveal({ state, myId, rankerId, nextRound, endGame, isHo
         )}
         <ul className="flex flex-col gap-1.5">
           {answer.map((id, i) => {
-            const shown = i >= n - answerShown;
+            const shown = i < answerShown;
             const card = cardById[id];
-            const isTop = i === 0;
+            const photo = card?.type === "image";
             return (
               <li
                 key={`answer-${i}-${id}`}
                 className={`flex min-w-0 items-center gap-3 rounded-xl px-3 py-1.5 ring-1 ring-border ${
                   shown ? "anim-flip" : "bg-surface-muted"
-                } ${shown && isTop ? "anim-glow" : ""}`}
+                }`}
                 style={shown ? { backgroundColor: tones[id] } : undefined}
               >
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-accent">
@@ -171,13 +188,17 @@ export default function Reveal({ state, myId, rankerId, nextRound, endGame, isHo
                     <button
                       type="button"
                       onClick={() => setEnlarged(card)}
-                      className="flex h-10 w-10 shrink-0 cursor-zoom-in items-center justify-center overflow-hidden rounded-lg"
+                      className={`flex shrink-0 cursor-zoom-in items-center justify-center overflow-hidden rounded-lg ${
+                        photo ? "h-16 w-16" : "h-10 w-10"
+                      }`}
                     >
                       <Face card={card} size="text-3xl" />
                     </button>
-                    <span className="min-w-0 flex-1 break-words text-base font-semibold leading-tight text-primary">
-                      {card?.label}
-                    </span>
+                    {card?.label && (
+                      <span className="min-w-0 flex-1 break-words text-base font-semibold leading-tight text-primary">
+                        {card.label}
+                      </span>
+                    )}
                   </>
                 ) : (
                   <span className="anim-pulse flex-1 text-center text-2xl font-black text-faint">?</span>
@@ -188,11 +209,38 @@ export default function Reveal({ state, myId, rankerId, nextRound, endGame, isHo
         </ul>
       </div>
 
-      {step > n && g > 0 && (
-        <p className="mb-2 text-sm font-bold text-soft">{t("reveal.guesses")}</p>
+      {mineShown && me && (
+        <div
+          className={`anim-slide mb-4 rounded-2xl p-3 ${
+            myPerfect ? "perfect bg-surface" : "bg-surface-muted ring-1 ring-accent-strong"
+          }`}
+          style={done ? { animation: "none" } : undefined}
+        >
+          <p className="mb-2 text-sm font-bold text-primary">{t("reveal.yours")}</p>
+          <div className="flex items-center gap-2">
+            <Avatar name={me.name} id={me.id} size="sm" />
+            <span className="min-w-0 flex-1 truncate font-semibold text-primary">
+              {me.name}
+              <span className="text-faint"> {t("reveal.you")}</span>
+            </span>
+            {myPerfect && <PerfectBadge label={t("reveal.perfect")} />}
+            <span className="anim-pop shrink-0 rounded-full bg-success-muted px-3 py-1 text-sm font-bold text-success ring-1 ring-success-muted">
+              +{myRound}
+            </span>
+          </div>
+          <p className="mt-2 text-sm text-muted">
+            {myId === rankerId
+              ? t("reveal.youRanked")
+              : myPerfect
+                ? t("reveal.perfectNote")
+                : t("reveal.rightOf", { n: myRound, total: n })}
+          </p>
+        </div>
       )}
+
+      {guessersShown > 0 && <p className="mb-2 text-sm font-bold text-soft">{t("reveal.guesses")}</p>}
       <div className="mb-4 flex min-w-0 flex-col gap-2">
-        {guessers.slice(0, done ? g : guessersShown).map((p, idx) => {
+        {guessers.slice(0, guessersShown).map((p, idx) => {
           const guess = lockedIn[p.id] || [];
           const pts = roundScore[p.id] ?? 0;
           const mine = p.id === myId;
@@ -231,7 +279,7 @@ export default function Reveal({ state, myId, rankerId, nextRound, endGame, isHo
                     card={cardById[id]}
                     tone={tones[id]}
                     ok={answer[i] === id}
-                    delay={done ? 0 : 120 + i * 110}
+                    delay={done ? 0 : 150 + i * 140}
                     onZoom={setEnlarged}
                   />
                 ))}
@@ -247,6 +295,20 @@ export default function Reveal({ state, myId, rankerId, nextRound, endGame, isHo
         <div ref={endRef} />
       </div>
 
+      {winnerShown && winners.length > 0 && (
+        <div
+          className="anim-pop perfect mb-4 flex flex-col items-center gap-1 rounded-2xl bg-surface px-4 py-4 text-center"
+          style={done ? { animation: "none" } : undefined}
+        >
+          <Trophy className="h-8 w-8 text-[#a87a0c]" />
+          <p className="text-xs font-bold uppercase tracking-widest text-soft">{t("reveal.bestGuesser")}</p>
+          <p className="text-xl font-black text-primary">{winners.map((p) => p.name).join(" · ")}</p>
+          <p className="text-sm text-muted">
+            {t("reveal.bestScore", { n: topScore, total: n })}
+          </p>
+        </div>
+      )}
+
       {!done && (
         <div className="sticky bottom-3 z-10 mt-auto flex justify-center pb-2">
           <button
@@ -261,34 +323,6 @@ export default function Reveal({ state, myId, rankerId, nextRound, endGame, isHo
 
       {done && (
         <div className="anim-slide">
-          {me && (
-            <div
-              className={`mb-4 rounded-2xl p-3 ${
-                myPerfect ? "perfect bg-surface" : "bg-surface-muted ring-1 ring-accent-strong"
-              }`}
-            >
-              <p className="mb-2 text-sm font-bold text-primary">{t("reveal.yours")}</p>
-              <div className="flex items-center gap-2">
-                <Avatar name={me.name} id={me.id} size="sm" />
-                <span className="min-w-0 flex-1 truncate font-semibold text-primary">
-                  {me.name}
-                  <span className="text-faint"> {t("reveal.you")}</span>
-                </span>
-                {myPerfect && <PerfectBadge label={t("reveal.perfect")} />}
-                <span className="shrink-0 rounded-full bg-success-muted px-3 py-1 text-sm font-bold text-success ring-1 ring-success-muted">
-                  +{myRound}
-                </span>
-              </div>
-              <p className="mt-2 text-sm text-muted">
-                {myId === rankerId
-                  ? t("reveal.youRanked")
-                  : myPerfect
-                    ? t("reveal.perfectNote")
-                    : t("reveal.rightOf", { n: myRound, total: n })}
-              </p>
-            </div>
-          )}
-
           <div className="mb-4">
             <p className="mb-2 text-sm font-bold text-soft">{t("reveal.board")}</p>
             <ul className="flex flex-col gap-2">
