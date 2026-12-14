@@ -403,3 +403,46 @@ func TestPerfectRoundCountsAndSyncAnswersOnlySender(t *testing.T) {
 		t.Fatalf("sync went to guest=%d ranker=%d", len(guest.send), len(ranker.send))
 	}
 }
+
+func TestCallOutRules(t *testing.T) {
+	r := NewRoom("1234", func() {})
+	ranker := addOnline(r, "ranker01", "A")
+	guest := addOnline(r, "guesser1", "B")
+	r.rankerID = "ranker01"
+	r.hostID = "ranker01"
+	r.cards = []Card{{ID: "c1"}, {ID: "c2"}}
+
+	r.phase = "ranking"
+	r.handle(envelope{client: guest, msg: Incoming{Type: "callOut", CardID: "c1"}})
+	if len(r.callouts) != 0 {
+		t.Fatal("call-out accepted before the reveal")
+	}
+
+	r.phase = "reveal"
+	r.handle(envelope{client: ranker, msg: Incoming{Type: "callOut", CardID: "c1"}})
+	r.handle(envelope{client: guest, msg: Incoming{Type: "callOut", CardID: "nope"}})
+	if len(r.callouts) != 0 {
+		t.Fatal("chooser or unknown card accepted")
+	}
+
+	r.handle(envelope{client: guest, msg: Incoming{Type: "callOut", CardID: "c1"}})
+	r.handle(envelope{client: guest, msg: Incoming{Type: "callOut", CardID: "c1"}})
+	r.handle(envelope{client: guest, msg: Incoming{Type: "callOut", CardID: "c2"}})
+	if len(r.callouts) != 2 {
+		t.Fatalf("callouts = %d, want 2 (duplicates ignored, several cards allowed)", len(r.callouts))
+	}
+
+	r.handle(envelope{client: guest, msg: Incoming{Type: "resolveCallout", CallID: r.callouts[0].ID}})
+	if r.callouts[0].Done {
+		t.Fatal("a guesser resolved a call-out")
+	}
+	r.handle(envelope{client: ranker, msg: Incoming{Type: "resolveCallout", CallID: r.callouts[0].ID}})
+	if !r.callouts[0].Done || r.callouts[1].Done {
+		t.Fatalf("resolve flags wrong: %+v", r.callouts)
+	}
+
+	r.advanceRound()
+	if len(r.callouts) != 0 {
+		t.Fatal("call-outs survived into the next round")
+	}
+}

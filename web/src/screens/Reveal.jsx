@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, Crown, Eye, FastForward, Flag, Star, Trophy } from "lucide-react";
+import { ArrowRight, Check, Crown, Eye, FastForward, Flag, Megaphone, Star, Trophy } from "lucide-react";
 import { Screen, Brand, Button, Avatar, Lightbox, useCardTones, usePlayerTones } from "../components/ui.jsx";
 import { useI18n } from "../i18n.js";
 import { resolveSrc } from "../net.js";
@@ -59,9 +59,20 @@ function PerfectBadge({ label }) {
 // All numbers come from the server `result`. The show is driven by plain timers
 // and CSS animations, so the results can never stay hidden, and Skip jumps
 // straight to them.
-export default function Reveal({ state, myId, rankerId, nextRound, endGame, isHost }) {
+export default function Reveal({
+  state,
+  myId,
+  rankerId,
+  nextRound,
+  endGame,
+  isHost,
+  callOut,
+  resolveCallout,
+}) {
   const { t } = useI18n();
   const [enlarged, setEnlarged] = useState(null);
+  const callouts = state.callouts || [];
+  const nameOf = (id) => (state.players || []).find((p) => p.id === id)?.name || "?";
   const result = state.result || { answer: [], roundScore: {} };
   const answer = result.answer || [];
   const n = answer.length;
@@ -101,6 +112,42 @@ export default function Reveal({ state, myId, rankerId, nextRound, endGame, isHo
   const myRound = roundScore[myId] ?? 0;
   const myPerfect = myId !== rankerId && isPerfect(myId);
   const hasMine = Boolean(me);
+
+  // A pick nobody guessed at its position is the one worth asking about, so
+  // its megaphone nudges.
+  const isSurprising = (i) =>
+    g >= 2 && guessers.every((p) => (lockedIn[p.id] || [])[i] !== answer[i]);
+
+  const cardText = (id) => {
+    const c = cardById[id];
+    return c?.label || (c?.type === "image" ? t("reveal.aPhoto") : c?.emoji) || "?";
+  };
+
+  const seenCallouts = useRef(new Set(callouts.map((c) => c.id)));
+  const [toasts, setToasts] = useState([]);
+  useEffect(() => {
+    const fresh = callouts.filter((c) => !seenCallouts.current.has(c.id));
+    if (!fresh.length) return undefined;
+    fresh.forEach((c) => seenCallouts.current.add(c.id));
+    if (myId === rankerId) {
+      navigator.vibrate?.(120);
+      return undefined;
+    }
+    const added = fresh.map((c) => ({
+      id: c.id,
+      text: t("reveal.calledOut", { name: nameOf(c.by), card: cardText(c.cardId), ranker: rankerName }),
+    }));
+    setToasts((prev) => [...prev, ...added]);
+    setTimeout(
+      () => setToasts((prev) => prev.filter((x) => !added.some((a) => a.id === x.id))),
+      6000
+    );
+    return undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [callouts.length]);
+
+  const pending = callouts.filter((c) => !c.done);
+  const prompt = myId === rankerId ? pending[0] : null;
 
   // Beats: 0 intro, 1..n one card each, the overall ranking, my result, then one
   // per guesser, then the winner, then done.
@@ -153,6 +200,57 @@ export default function Reveal({ state, myId, rankerId, nextRound, endGame, isHo
     <Screen>
       <Lightbox card={enlarged} onClose={() => setEnlarged(null)} />
 
+      {toasts.length > 0 && (
+        <div className="pointer-events-none fixed inset-x-3 top-3 z-50 flex flex-col items-center gap-2">
+          {toasts.map((toast) => (
+            <div
+              key={toast.id}
+              className="anim-pop flex max-w-md items-center gap-2 rounded-2xl bg-surface px-4 py-2.5 text-sm font-bold text-primary shadow-lg ring-2 ring-[var(--color-danger)]"
+            >
+              <Megaphone className="h-4 w-4 shrink-0 text-[var(--color-danger)]" />
+              <span className="min-w-0 break-words">{toast.text}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {prompt && (
+        <div className="fixed inset-x-3 top-3 z-50 mx-auto max-w-md">
+          <div className="anim-pop rounded-2xl bg-surface p-4 shadow-xl ring-2 ring-[var(--color-danger)]">
+            <p className="flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-[var(--color-danger)]">
+              <Megaphone className="h-4 w-4" /> {t("reveal.explainTitle")}
+              {pending.length > 1 && (
+                <span className="ml-auto rounded-full bg-surface-muted px-2 py-0.5 text-[11px] text-soft">
+                  +{pending.length - 1}
+                </span>
+              )}
+            </p>
+            <div className="mt-2 flex items-center gap-3">
+              <div
+                className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl ring-2 ring-[var(--color-danger)]"
+                style={{ backgroundColor: tones[prompt.cardId] }}
+              >
+                <Face card={cardById[prompt.cardId]} size="text-4xl" />
+              </div>
+              <p className="min-w-0 flex-1 text-sm font-semibold leading-snug text-primary">
+                {t("reveal.explainBody", {
+                  name: nameOf(prompt.by),
+                  card: cardText(prompt.cardId),
+                  pos: answer.indexOf(prompt.cardId) + 1,
+                })}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => resolveCallout(prompt.id)}
+              className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 text-sm font-black text-on-accent ring-1 ring-border active:scale-[0.98]"
+            >
+              <Check className="h-4 w-4" /> {t("reveal.explained")}
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="mb-4 text-center">
         <Brand small />
         <p className="mt-2 text-sm font-semibold uppercase tracking-widest text-faint">
@@ -166,6 +264,12 @@ export default function Reveal({ state, myId, rankerId, nextRound, endGame, isHo
           <span className="min-w-0 break-words">{t("reveal.answer", { name: rankerName })}</span>
         </p>
         <p className="mb-2 break-words text-xs text-muted">{state.prompt}</p>
+        {answerShown > 0 && (
+          <p className="mb-2 flex items-start gap-1 text-[11px] leading-snug text-faint">
+            <Megaphone className="mt-px h-3 w-3 shrink-0" />
+            {myId === rankerId ? t("reveal.calloutHintRanker") : t("reveal.calloutHint")}
+          </p>
+        )}
         {step === 0 && !done && (
           <p className="anim-pulse mb-2 text-center text-lg font-black text-primary">
             {t("reveal.drumroll")}
@@ -176,36 +280,70 @@ export default function Reveal({ state, myId, rankerId, nextRound, endGame, isHo
             const shown = i < answerShown;
             const card = cardById[id];
             const photo = card?.type === "image";
+            const calls = callouts.filter((c) => c.cardId === id);
+            const mineCalled = calls.some((c) => c.by === myId);
+            const surprising = isSurprising(i);
+            const canCall = shown && me && myId !== rankerId;
             return (
               <li
                 key={`answer-${i}-${id}`}
-                className={`flex min-w-0 items-center gap-3 rounded-xl px-3 py-1.5 ring-1 ring-border ${
+                className={`min-w-0 rounded-xl px-3 py-1.5 ring-1 ring-border ${
                   shown ? "anim-flip" : "bg-surface-muted"
-                }`}
+                } ${calls.some((c) => !c.done) ? "callout-ring" : ""}`}
                 style={shown ? { backgroundColor: tones[id] } : undefined}
               >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-accent">
-                  {i + 1}
-                </span>
-                {shown ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setEnlarged(card)}
-                      className={`flex shrink-0 cursor-zoom-in items-center justify-center overflow-hidden rounded-lg ${
-                        photo ? "h-16 w-16" : "h-10 w-10"
-                      }`}
-                    >
-                      <Face card={card} size="text-3xl" />
-                    </button>
-                    {card?.label && (
-                      <span className="min-w-0 flex-1 break-words text-base font-semibold leading-tight text-primary">
-                        {card.label}
-                      </span>
-                    )}
-                  </>
-                ) : (
-                  <span className="anim-pulse flex-1 text-center text-2xl font-black text-faint">?</span>
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-accent">
+                    {i + 1}
+                  </span>
+                  {shown ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setEnlarged(card)}
+                        className={`flex shrink-0 cursor-zoom-in items-center justify-center overflow-hidden rounded-lg ${
+                          photo ? "h-16 w-16" : "h-10 w-10"
+                        }`}
+                      >
+                        <Face card={card} size="text-3xl" />
+                      </button>
+                      {card?.label ? (
+                        <span className="min-w-0 flex-1 break-words text-base font-semibold leading-tight text-primary">
+                          {card.label}
+                        </span>
+                      ) : (
+                        <span className="flex-1" />
+                      )}
+                      {canCall && (
+                        <button
+                          type="button"
+                          disabled={mineCalled}
+                          onClick={() => callOut(id)}
+                          aria-label={t("reveal.callOut")}
+                          title={t("reveal.callOut")}
+                          className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-border transition active:scale-90 ${
+                            mineCalled
+                              ? "bg-[var(--color-danger)] text-on-dark"
+                              : "bg-surface text-primary"
+                          } ${surprising && !mineCalled ? "anim-nudge" : ""}`}
+                        >
+                          <Megaphone className="h-4 w-4" />
+                        </button>
+                      )}
+                      {!canCall && calls.length > 0 && (
+                        <span className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-surface px-2.5 text-xs font-black text-primary ring-1 ring-border">
+                          <Megaphone className="h-3.5 w-3.5" /> {calls.length}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span className="anim-pulse flex-1 text-center text-2xl font-black text-faint">?</span>
+                  )}
+                </div>
+                {shown && calls.length > 0 && (
+                  <p className="mt-1 break-words pl-10 text-xs font-semibold text-primary">
+                    {t("reveal.calledBy", { names: calls.map((c) => nameOf(c.by)).join(", ") })}
+                  </p>
                 )}
               </li>
             );

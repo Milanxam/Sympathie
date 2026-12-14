@@ -288,3 +288,22 @@ textarea {
 
 .anim-enter { animation: slide-up 0.2s ease-out backwards; }
 @media (prefers-reduced-motion: reduce) { .anim-enter { animation: none; } }
+
+/* Call-outs: a megaphone that nudges for surprising picks, and a pulsing frame
+   around a pick someone has challenged. */
+@keyframes nudge {
+  0%, 60%, 100% { transform: translateY(0) scale(1); box-shadow: 0 0 0 0 rgba(207, 106, 111, 0); }
+  10% { transform: translateY(-5px) scale(1.12); box-shadow: 0 0 0 4px rgba(207, 106, 111, 0.5), 0 0 14px 4px rgba(207, 106, 111, 0.55); }
+  20% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(-3px) scale(1.06); box-shadow: 0 0 0 3px rgba(207, 106, 111, 0.4), 0 0 10px 2px rgba(207, 106, 111, 0.4); }
+  40% { transform: translateY(0) scale(1); }
+}
+@keyframes callout-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(168, 67, 47, 0.9), 0 0 0 0 rgba(168, 67, 47, 0.35); }
+  50% { box-shadow: 0 0 0 3px rgba(168, 67, 47, 1), 0 0 16px 4px rgba(168, 67, 47, 0.45); }
+}
+.anim-nudge { animation: nudge 2.2s ease-in-out infinite; }
+.callout-ring { animation: callout-pulse 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-nudge, .callout-ring { animation: none; }
+}

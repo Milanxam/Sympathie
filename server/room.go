@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -56,6 +57,15 @@ type Result struct {
 	RoundScore map[string]int `json:"roundScore"` // points each player earned
 }
 
+// Callout is a player challenging one of the chooser's picks during the reveal;
+// the chooser is asked to explain it.
+type Callout struct {
+	ID     string `json:"id"`
+	CardID string `json:"cardId"`
+	By     string `json:"by"`
+	Done   bool   `json:"done"`
+}
+
 // GameState is exactly what the front-end renders.
 type GameState struct {
 	Phase        string              `json:"phase"`
@@ -69,6 +79,7 @@ type GameState struct {
 	ActiveDeckID string              `json:"activeDeckId"` // default deck for rounds
 	LockedIn     map[string][]string `json:"lockedIn"`
 	Result       *Result             `json:"result"`
+	Callouts     []Callout           `json:"callouts"`
 }
 
 // Incoming message from a client.
@@ -80,6 +91,8 @@ type Incoming struct {
 	Order  []string `json:"order,omitempty"`
 	Decks  []Deck   `json:"decks,omitempty"`
 	DeckID string   `json:"deckId,omitempty"`
+	CardID string   `json:"cardId,omitempty"`
+	CallID string   `json:"callId,omitempty"`
 }
 
 // envelope pairs a parsed message with its sender.
@@ -109,6 +122,8 @@ type Room struct {
 	activeDeckID string
 	lockedIn     map[string][]string
 	result       *Result
+	callouts     []Callout
+	calloutSeq   int
 	phase        string
 	closing      bool
 	closed       chan struct{}
@@ -121,6 +136,9 @@ type Room struct {
 	recheck    chan string
 	onEmpty    func()
 }
+
+// maxCallouts bounds how many call-outs one round can collect.
+const maxCallouts = 30
 
 // finalizeGrace is how long an absent guesser is waited for before the round
 // is scored without them.
@@ -386,6 +404,7 @@ func (r *Room) handle(e envelope) {
 		r.cards = cards
 		r.lockedIn = make(map[string][]string)
 		r.result = nil
+		r.callouts = nil
 		r.phase = "ranking"
 
 	case "lockIn":
@@ -419,6 +438,34 @@ func (r *Room) handle(e envelope) {
 		}
 		return
 
+	case "callOut": // a guesser challenges one of the chooser's picks during the reveal
+		if _, ok := r.players[e.client.id]; !ok || r.phase != "reveal" || e.client.id == r.rankerID {
+			return
+		}
+		if !r.hasCard(e.msg.CardID) || len(r.callouts) >= maxCallouts {
+			return
+		}
+		for _, c := range r.callouts {
+			if c.By == e.client.id && c.CardID == e.msg.CardID {
+				return
+			}
+		}
+		r.calloutSeq++
+		r.callouts = append(r.callouts, Callout{
+			ID:     "co" + strconv.Itoa(r.calloutSeq),
+			CardID: e.msg.CardID,
+			By:     e.client.id,
+		})
+
+	case "resolveCallout": // the chooser (or the host) marks an explanation as given
+		if e.client.id != r.rankerID && !isHost {
+			return
+		}
+		for i := range r.callouts {
+			if r.callouts[i].ID == e.msg.CallID {
+				r.callouts[i].Done = true
+			}
+		}
 	case "skipRound": // host only — the chooser is away and the table is stuck
 		if !isHost || (r.phase != "prompt" && r.phase != "ranking") || r.conns[r.rankerID] != nil {
 			return
@@ -529,6 +576,16 @@ func sameCardOrder(order []string, cards []Card) bool {
 	return true
 }
 
+// hasCard reports whether id is one of this round's cards.
+func (r *Room) hasCard(id string) bool {
+	for _, c := range r.cards {
+		if c.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
 // rememberTurn appends a player to the chooser cycle the first time they join.
 func (r *Room) rememberTurn(id string) {
 	if id == "" {
@@ -598,6 +655,7 @@ func (r *Room) advanceRound() {
 	r.cards = nil
 	r.lockedIn = make(map[string][]string)
 	r.result = nil
+	r.callouts = nil
 	r.phase = "prompt"
 }
 
@@ -645,6 +703,7 @@ func (r *Room) maybeFinalize() {
 	}
 
 	r.result = &Result{Answer: answer, RoundScore: roundScore}
+	r.callouts = nil
 	r.phase = "reveal"
 }
 
@@ -670,11 +729,16 @@ func (r *Room) snapshot() []byte {
 		}
 	}
 
+	callouts := r.callouts
+	if callouts == nil {
+		callouts = []Callout{}
+	}
+
 	state := GameState{
 		Phase: r.phase, HostID: r.hostID, RankerID: r.rankerID, Round: r.round,
 		Prompt: r.prompt, Players: players, Cards: r.cards,
 		Decks: r.decks, ActiveDeckID: r.activeDeckID,
-		LockedIn: locked, Result: r.result,
+		LockedIn: locked, Result: r.result, Callouts: callouts,
 	}
 	data, err := json.Marshal(map[string]any{"type": "state", "state": state})
 	if err != nil {
