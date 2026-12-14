@@ -8,6 +8,11 @@
  *   3. Save — Tailwind classes, CSS variables, QR codes, charts, and avatars
  *      all follow automatically.
  *
+ * The twelve palette colors, plus beige (page), cream (sheets) and ink (text),
+ * live in `themeColors` below and can also be changed while the app runs:
+ *   sympathieTheme.set({ red: "#d9534f" })   // in the browser console
+ *   sympathieTheme.reset()
+ *
  * Optional: update `web/index.html` <meta name="theme-color"> to match
  * `palette.bg` (used before JS loads on mobile browsers).
  */
@@ -36,9 +41,60 @@ export const themeColors = {
   ink: "#2b271b",
 };
 
+const defaultColors = { ...themeColors };
+const PALETTE_KEY = "sympathie.palette";
+const HEX = /^#[0-9a-f]{6}$/i;
+
+function customColors() {
+  return Object.fromEntries(
+    Object.entries(themeColors).filter(([key, value]) => value.toLowerCase() !== defaultColors[key].toLowerCase())
+  );
+}
+
+function adopt(overrides) {
+  Object.entries(overrides || {}).forEach(([key, value]) => {
+    if (key in defaultColors && HEX.test(value)) themeColors[key] = value;
+  });
+}
+
+if (typeof localStorage !== "undefined") {
+  try {
+    adopt(JSON.parse(localStorage.getItem(PALETTE_KEY) || "{}"));
+  } catch {
+    /* ignore a broken saved palette */
+  }
+}
+
+/**
+ * Change palette colors on the fly, e.g. in the browser console:
+ *   sympathieTheme.set({ red: "#d9534f", beige: "#efe6d2" })
+ * Cards, players, decks, page and sheets all follow at once. The change is
+ * remembered on this device; sympathieTheme.reset() restores the defaults.
+ */
+export function setPalette(overrides = {}) {
+  adopt(overrides);
+  try {
+    localStorage.setItem(PALETTE_KEY, JSON.stringify(customColors()));
+  } catch {
+    /* storage blocked */
+  }
+  applyTheme();
+}
+
+export function resetPalette() {
+  Object.assign(themeColors, defaultColors);
+  try {
+    localStorage.removeItem(PALETTE_KEY);
+  } catch {
+    /* storage blocked */
+  }
+  applyTheme();
+}
+
 export const presets = {
-  /** Warm beige paper. Text stays dark olive-brown. */
-  earthy: {
+  /** Warm beige paper. Text stays dark olive-brown. Built from the live palette. */
+  get earthy() {
+    return {
     mode: "light",
     bg: themeColors.beige,
     surface: themeColors.cream,
@@ -81,6 +137,7 @@ export const presets = {
       themeColors.aqua,
       themeColors.tan,
     ],
+    };
   },
   /** Example: cool ocean — uncomment `activeTheme` below to try it */
   ocean: {
@@ -167,46 +224,22 @@ export const presets = {
 
 export const activeTheme = "earthy";
 
-// Distinct hues first (red, green, blue, yellow, orange, then the rest), so the
-// five cards of a round never look alike.
-export const toneOrder = [
-  themeColors.red,
-  themeColors.lime,
-  themeColors.teal,
-  themeColors.yellow,
-  themeColors.orange,
-  themeColors.rose,
-  themeColors.purple,
-  themeColors.sage,
-  themeColors.aqua,
-  themeColors.tan,
-];
+// Which palette colors the cards and players take, in order. Distinct hues come
+// first (red, green, blue, yellow, orange), so the five cards of a round never
+// look alike. Tones are CSS variables, so a palette change shows up everywhere
+// without a reload.
+export const cardToneNames = ["red", "lime", "teal", "yellow", "orange", "rose", "purple", "sage", "aqua", "tan"];
+export const playerToneNames = ["orange", "teal", "rose", "lime", "purple", "yellow", "aqua", "red", "sage", "tan"];
 
-// Players use the same hues washed out toward cream, so a player's color is
-// never mistaken for a card's.
-function pastel(hex, amount = 0.52) {
-  const mix = (a, b) => Math.round(a + (b - a) * amount);
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const to = (n) => n.toString(16).padStart(2, "0");
-  return `#${to(mix(r, 255))}${to(mix(g, 250))}${to(mix(b, 240))}`;
-}
-
-export const playerToneOrder = [
-  themeColors.orange,
-  themeColors.teal,
-  themeColors.rose,
-  themeColors.lime,
-  themeColors.purple,
-  themeColors.yellow,
-  themeColors.aqua,
-  themeColors.red,
-  themeColors.sage,
-  themeColors.tan,
-].map((color) => pastel(color));
-
+export const toneOrder = cardToneNames.map((_, i) => `var(--card-${i})`);
+export const playerToneOrder = playerToneNames.map((_, i) => `var(--player-${i})`);
 // The selected deck wears a soft version of a card color.
-export const deckToneOrder = toneOrder.map((color) => pastel(color, 0.42));
+export const deckToneOrder = cardToneNames.map((_, i) => `var(--deck-${i})`);
 
+// A palette color washed out toward cream: `amount` is how much cream is mixed in.
+function pastelMix(name, amount) {
+  return `color-mix(in srgb, var(--c-${name}) ${Math.round((1 - amount) * 100)}%, #fffaf0)`;
+}
 export const sectionTones = [themeColors.yellow, themeColors.teal, themeColors.rose, themeColors.lime];
 
 export const swatches = playerToneOrder;
@@ -232,13 +265,17 @@ export function assignTones(keys, order = toneOrder) {
   });
   return map;
 }
-export const palette = presets[activeTheme] ?? presets.earthy;
+export function currentPalette() {
+  return presets[activeTheme] ?? presets.earthy;
+}
+
+export const palette = currentPalette();
 
 // ---------------------------------------------------------------------------
 // CSS custom properties (used by index.css + runtime meta tag)
 // ---------------------------------------------------------------------------
 
-export function cssVariables(p = palette) {
+export function cssVariables(p = currentPalette()) {
   const vars = {
     "--color-bg": p.bg,
     "--color-surface": p.surface,
@@ -263,16 +300,26 @@ export function cssVariables(p = palette) {
     "--color-on-dark": p.onDark,
     "--color-overlay": p.overlay,
     "--color-shadow": p.shadow,
-    "--tone-blush": pastel(themeColors.orange, 0.45),
-    "--tone-sage": pastel(themeColors.aqua, 0.4),
-    "--tone-rose": pastel(themeColors.rose, 0.35),
-    "--tone-mix": pastel(themeColors.lime, 0.45),
+    "--tone-blush": pastelMix("orange", 0.45),
+    "--tone-sage": pastelMix("aqua", 0.4),
+    "--tone-rose": pastelMix("rose", 0.35),
+    "--tone-mix": pastelMix("lime", 0.45),
   };
   (p.chart || []).forEach((color, i) => {
     vars[`--color-chart-${i}`] = color;
   });
   (p.avatar || []).forEach((color, i) => {
     vars[`--color-avatar-${i}`] = color;
+  });
+  Object.entries(themeColors).forEach(([name, value]) => {
+    vars[`--c-${name}`] = value;
+  });
+  cardToneNames.forEach((name, i) => {
+    vars[`--card-${i}`] = `var(--c-${name})`;
+    vars[`--deck-${i}`] = pastelMix(name, 0.42);
+  });
+  playerToneNames.forEach((name, i) => {
+    vars[`--player-${i}`] = pastelMix(name, 0.62);
   });
   return vars;
 }
@@ -284,11 +331,14 @@ export function getCssColor(name) {
 }
 
 /** Call once at startup — sets CSS vars + mobile theme-color meta tag. */
-export function applyTheme(p = palette) {
+export function applyTheme(p = currentPalette()) {
   const root = document.documentElement;
   Object.entries(cssVariables(p)).forEach(([key, value]) => {
     root.style.setProperty(key, value);
   });
+  if (typeof window !== "undefined") {
+    window.sympathieTheme = { set: setPalette, reset: resetPalette, colors: themeColors };
+  }
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", p.bg);
 }
