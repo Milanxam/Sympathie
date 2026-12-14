@@ -45,6 +45,7 @@ type Player struct {
 // 5 cards from the chosen deck. Shared via game state so any ranker can use it.
 type Deck struct {
 	ID     string `json:"id"`
+	Icon   string `json:"icon,omitempty"`
 	Name   string `json:"name"`
 	Prompt string `json:"prompt,omitempty"`
 	Cards  []Card `json:"cards"`
@@ -365,6 +366,7 @@ func (r *Room) handle(e envelope) {
 				d.Cards = d.Cards[:120]
 			}
 			d.Name = clipRunes(strings.TrimSpace(d.Name), 40)
+			d.Icon = clipRunes(strings.TrimSpace(d.Icon), 8)
 			d.Prompt = clipRunes(strings.TrimSpace(d.Prompt), 160)
 			decks = append(decks, d)
 		}

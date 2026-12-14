@@ -7,9 +7,11 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 )
 
 // Public Pinterest pages, not the official API. The access token was rejected,
@@ -17,9 +19,11 @@ import (
 // Results are only pins (i.pinimg.com). Nothing from another image catalog.
 
 const (
-	pinWebOrigin = "https://www.pinterest.com"
-	pinWebUA     = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-	pinPageLimit = 50
+	pinWebOrigin   = "https://www.pinterest.com"
+	pinWebUA       = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+	pinPageLimit   = 50
+	pinSearchPages = 5
+	pinPoolSize    = 130
 )
 
 type pinWeb struct {
@@ -68,14 +72,23 @@ func (f *flexString) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
+type webImage struct {
+	URL    string `json:"url"`
+	Width  int    `json:"width"`
+	Height int    `json:"height"`
+}
+
 type webPin struct {
-	ID        flexString `json:"id"`
-	Title     flexString `json:"title"`
-	GridTitle flexString `json:"grid_title"`
-	Type      string     `json:"type"`
-	Images    map[string]struct {
-		URL string `json:"url"`
-	} `json:"images"`
+	ID            flexString          `json:"id"`
+	Title         flexString          `json:"title"`
+	GridTitle     flexString          `json:"grid_title"`
+	Description   flexString          `json:"description"`
+	AutoAlt       flexString          `json:"auto_alt_text"`
+	SEOAlt        flexString          `json:"seo_alt_text"`
+	DominantColor flexString          `json:"dominant_color"`
+	MediaSource   json.RawMessage     `json:"digital_media_source_type"`
+	Type          string              `json:"type"`
+	Images        map[string]webImage `json:"images"`
 }
 
 type webBoard struct {
@@ -139,30 +152,29 @@ func handleImageBoard(w http.ResponseWriter, r *http.Request) {
 func (p *pinWeb) searchPins(ctx context.Context, query string, limit int) ([]pinHit, error) {
 	source := "/search/pins/?q=" + url.QueryEscape(query)
 	var bookmark string
-	var hits []pinHit
+	var pool []pinCandidate
 	seen := map[string]bool{}
-	for page := 0; page < 4 && len(hits) < limit; page++ {
+	for page := 0; page < pinSearchPages && len(pool) < pinPoolSize; page++ {
 		opts := map[string]any{"query": query, "scope": "pins"}
 		if bookmark != "" {
 			opts["bookmarks"] = []string{bookmark}
 		}
 		env, err := p.resource(ctx, "BaseSearchResource", "www/search/pins.js", source, opts)
 		if err != nil {
-			if len(hits) > 0 {
-				return hits, nil
+			if len(pool) > 0 {
+				break
 			}
 			return nil, err
 		}
-		added := appendPins(&hits, seen, decodeWebPins(env.ResourceResponse.Data), limit)
+		added := collectPins(&pool, seen, decodeWebPins(env.ResourceResponse.Data), pinPoolSize)
 		next := env.ResourceResponse.Bookmark
 		if added == 0 || next == "" || next == "-end-" || next == bookmark {
 			break
 		}
 		bookmark = next
 	}
-	return hits, nil
+	return diversify(pool, query, limit), nil
 }
-
 func (p *pinWeb) boardPins(ctx context.Context, link string, limit int) (string, []pinHit, error) {
 	user, slug, err := parseBoardLink(link)
 	if err != nil {
@@ -323,7 +335,26 @@ func decodeWebPins(raw json.RawMessage) []webPin {
 	return wrapped.Results
 }
 
-func appendPins(dst *[]pinHit, seen map[string]bool, pins []webPin, limit int) int {
+// pinCandidate is a usable pin plus what is needed to pick a varied set.
+type pinCandidate struct {
+	hit    pinHit
+	tokens []string
+	color  string
+}
+
+var aiMarker = regexp.MustCompile(`(?i)\bai[ -]?(generated|art|image|created|made)\b|\bgenerated (by|with|using) ai\b|\b(made|created) (by|with|using) ai\b|\bmidjourney\b|stable diffusion|\bdall[- ]?e\b|\bchatgpt\b|\bai\b`)
+
+// isAIPin drops pins Pinterest labels as AI generated or modified, and pins
+// whose own text says so. Only real photos and artwork should become cards.
+func isAIPin(pin webPin) bool {
+	if src := strings.TrimSpace(string(pin.MediaSource)); src != "" && src != "null" && src != "0" {
+		return true
+	}
+	text := string(pin.Title) + " " + string(pin.GridTitle) + " " + string(pin.Description) + " " + string(pin.AutoAlt) + " " + string(pin.SEOAlt)
+	return aiMarker.MatchString(text)
+}
+
+func collectPins(dst *[]pinCandidate, seen map[string]bool, pins []webPin, limit int) int {
 	added := 0
 	for _, pin := range pins {
 		if len(*dst) >= limit {
@@ -331,6 +362,12 @@ func appendPins(dst *[]pinHit, seen map[string]bool, pins []webPin, limit int) i
 		}
 		switch pin.Type {
 		case "story", "module", "board", "user":
+			continue
+		}
+		if isAIPin(pin) {
+			continue
+		}
+		if orig, ok := pin.Images["orig"]; ok && orig.Width > 0 && orig.Width < 300 {
 			continue
 		}
 		img := webPinImage(pin.Images)
@@ -346,17 +383,82 @@ func appendPins(dst *[]pinHit, seen map[string]bool, pins []webPin, limit int) i
 		if id == "" {
 			id = "pin" + randID()
 		}
-		*dst = append(*dst, pinHit{
-			ID: id, Title: clipRunes(title, 80), Image: img, Provider: "pinterest",
+		text := title + " " + string(pin.GridTitle) + " " + string(pin.AutoAlt) + " " + string(pin.SEOAlt)
+		*dst = append(*dst, pinCandidate{
+			hit:    pinHit{ID: id, Title: clipRunes(title, 80), Image: img, Provider: "pinterest"},
+			tokens: pinTokens(text),
+			color:  strings.ToLower(string(pin.DominantColor)),
 		})
 		added++
 	}
 	return added
 }
 
-func webPinImage(images map[string]struct {
-	URL string `json:"url"`
-}) string {
+func appendPins(dst *[]pinHit, seen map[string]bool, pins []webPin, limit int) int {
+	var pool []pinCandidate
+	added := collectPins(&pool, seen, pins, limit-len(*dst))
+	for _, c := range pool {
+		*dst = append(*dst, c.hit)
+	}
+	return added
+}
+
+var pinStop = map[string]bool{}
+
+func init() {
+	for _, w := range strings.Fields(`this that with from your their there about which would could these those into over under after before while where what when then than very more most some such only also just like have been were will being them they what image images photo photos picture pictures pin pins explore view uploaded user background wallpaper wallpapers aesthetic ideas idea best beautiful stunning amazing sitting standing front next top near large small little white black blue green red yellow pink purple orange brown gray grey dark light words word with that its`) {
+		pinStop[w] = true
+	}
+}
+
+func pinTokens(text string) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, w := range strings.FieldsFunc(strings.ToLower(text), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
+		if len([]rune(w)) < 4 || pinStop[w] || seen[w] {
+			continue
+		}
+		seen[w] = true
+		out = append(out, w)
+	}
+	return out
+}
+
+// diversify picks a varied set from the pool: it keeps taking the pin whose
+// subject words have been used least so far, so a search for "car" returns many
+// different cars instead of one model over and over. Original order breaks ties.
+func diversify(pool []pinCandidate, query string, limit int) []pinHit {
+	used := map[string]int{}
+	for _, w := range pinTokens(query) {
+		used[w] = -1 << 20
+	}
+	colors := map[string]int{}
+	remaining := append([]pinCandidate(nil), pool...)
+	out := make([]pinHit, 0, limit)
+	for len(out) < limit && len(remaining) > 0 {
+		best, bestScore := 0, 1<<30
+		for i, c := range remaining {
+			score := i/10 + colors[c.color]*2
+			for _, tok := range c.tokens {
+				if n := used[tok]; n > 0 {
+					score += n * 4
+				}
+			}
+			if score < bestScore {
+				best, bestScore = i, score
+			}
+		}
+		pick := remaining[best]
+		remaining = append(remaining[:best], remaining[best+1:]...)
+		for _, tok := range pick.tokens {
+			used[tok]++
+		}
+		colors[pick.color]++
+		out = append(out, pick.hit)
+	}
+	return out
+}
+func webPinImage(images map[string]webImage) string {
 	for _, key := range []string{"736x", "564x", "474x", "orig"} {
 		if img, ok := images[key]; ok && allowedPinURL(img.URL) {
 			return img.URL
