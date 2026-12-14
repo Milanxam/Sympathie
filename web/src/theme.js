@@ -16,66 +16,70 @@
 // Presets — copy a block, rename it, tweak hex values, set `activeTheme`.
 // ---------------------------------------------------------------------------
 
-// The ten theme colors. Page, sheets, cards, avatars and charts all draw from
-// these, so changing a value here recolors the whole app.
+// The twelve palette colors. Page, sheets, cards, players, avatars and charts
+// all draw from these, so changing a value here recolors the whole app.
 export const themeColors = {
-  cream: "#ffffe0",
-  lime: "#e0e0c0",
-  khaki: "#c0c0a0",
-  apricot: "#ffe0c0",
-  sand: "#e0c0a0",
-  tan: "#c0a080",
-  olive: "#a0a080",
-  gold: "#e0c080",
-  rose: "#c0a0a0",
-  orange: "#ffc080",
+  blush: "#e9cfc9",
+  rose: "#d79a9f",
+  red: "#cf6a6f",
+  orange: "#e3a062",
+  yellow: "#dba623",
+  lime: "#b9c26a",
+  sage: "#a9b79a",
+  aqua: "#9fc4c0",
+  teal: "#7ea1a8",
+  lilac: "#cfc8da",
+  purple: "#9c94b5",
+  tan: "#c7b89a",
+  beige: "#ece3d0",
+  cream: "#fbf7ec",
   ink: "#2b271b",
 };
 
 export const presets = {
-  /** Warm paper in the ten theme colors. Text stays dark olive-brown. */
+  /** Warm beige paper. Text stays dark olive-brown. */
   earthy: {
     mode: "light",
-    bg: themeColors.lime,
-    surface: "#fffff0",
-    surfaceMuted: "#f7f7dc",
-    border: themeColors.khaki,
+    bg: themeColors.beige,
+    surface: themeColors.cream,
+    surfaceMuted: "#f6f0e1",
+    border: themeColors.tan,
     text: themeColors.ink,
-    textSoft: "#47422c",
-    textMuted: "#5c563b",
-    textFaint: "#625c42",
-    accent: themeColors.gold,
-    accentHover: "#cfab63",
-    accentSoft: themeColors.apricot,
-    accentText: "#6a4c10",
+    textSoft: "#47412c",
+    textMuted: "#5c5439",
+    textFaint: "#665e44",
+    accent: themeColors.yellow,
+    accentHover: "#c4921a",
+    accentSoft: "#f4dfb4",
+    accentText: "#72500c",
     accentDark: themeColors.tan,
     olive: "#6b6c4b",
     success: "#4f6a33",
-    successSoft: themeColors.lime,
+    successSoft: themeColors.sage,
     warning: "#85601a",
     danger: "#a8432f",
     dangerHover: "#8a3524",
     shadow: themeColors.ink,
     onAccent: themeColors.ink,
-    onDark: "#fffff0",
+    onDark: "#fffaf0",
     overlay: "rgba(43, 39, 27, 0.6)",
     chart: [
-      themeColors.gold,
-      themeColors.olive,
+      themeColors.yellow,
+      themeColors.teal,
       themeColors.rose,
+      themeColors.lime,
+      themeColors.purple,
       themeColors.orange,
-      themeColors.tan,
-      themeColors.khaki,
     ],
     avatar: [
       themeColors.orange,
-      themeColors.olive,
+      themeColors.teal,
       themeColors.rose,
-      themeColors.gold,
-      themeColors.khaki,
-      themeColors.apricot,
+      themeColors.lime,
+      themeColors.purple,
+      themeColors.yellow,
+      themeColors.aqua,
       themeColors.tan,
-      themeColors.sand,
     ],
   },
   /** Example: cool ocean — uncomment `activeTheme` below to try it */
@@ -163,25 +167,46 @@ export const presets = {
 
 export const activeTheme = "earthy";
 
-// Order chosen so neighbours are clearly different hues (cards and players).
-// The page color (lime) is last, so it is only used
-// once every other tone is taken.
+// Distinct hues first (red, green, blue, yellow, orange, then the rest), so the
+// five cards of a round never look alike.
 export const toneOrder = [
-  themeColors.orange,
-  themeColors.olive,
-  themeColors.rose,
-  themeColors.gold,
-  themeColors.khaki,
-  themeColors.apricot,
-  themeColors.tan,
-  themeColors.cream,
-  themeColors.sand,
+  themeColors.red,
   themeColors.lime,
+  themeColors.teal,
+  themeColors.yellow,
+  themeColors.orange,
+  themeColors.rose,
+  themeColors.purple,
+  themeColors.sage,
+  themeColors.aqua,
+  themeColors.tan,
 ];
 
-export const sectionTones = [themeColors.gold, themeColors.olive, themeColors.rose, themeColors.lime];
+// Players use the same hues washed out toward cream, so a player's color is
+// never mistaken for a card's.
+function pastel(hex, amount = 0.52) {
+  const mix = (a, b) => Math.round(a + (b - a) * amount);
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const to = (n) => n.toString(16).padStart(2, "0");
+  return `#${to(mix(r, 255))}${to(mix(g, 250))}${to(mix(b, 240))}`;
+}
 
-export const swatches = toneOrder;
+export const playerToneOrder = [
+  themeColors.orange,
+  themeColors.teal,
+  themeColors.rose,
+  themeColors.lime,
+  themeColors.purple,
+  themeColors.yellow,
+  themeColors.aqua,
+  themeColors.red,
+  themeColors.sage,
+  themeColors.tan,
+].map((color) => pastel(color));
+
+export const sectionTones = [themeColors.yellow, themeColors.teal, themeColors.rose, themeColors.lime];
+
+export const swatches = playerToneOrder;
 
 export function swatchFor(key) {
   const text = String(key || "");
@@ -189,21 +214,21 @@ export function swatchFor(key) {
   for (let i = 0; i < text.length; i += 1) {
     hash = (hash * 31 + text.charCodeAt(i)) | 0;
   }
-  return swatches[Math.abs(hash) % (swatches.length - 1)];
+  return swatches[Math.abs(hash) % swatches.length];
 }
 
 export function swatchInk() {
   return themeColors.ink;
 }
 
-/** Gives every key its own color (up to 10 before any repeat). Order of `keys` decides. */export function assignTones(keys) {
+/** Gives every key its own color (up to 10 before any repeat). Order of `keys` decides. */
+export function assignTones(keys, order = toneOrder) {
   const map = {};
   [...new Set(keys)].forEach((key, i) => {
-    map[key] = toneOrder[i % toneOrder.length];
+    map[key] = order[i % order.length];
   });
   return map;
 }
-
 export const palette = presets[activeTheme] ?? presets.earthy;
 
 // ---------------------------------------------------------------------------
@@ -235,8 +260,8 @@ export function cssVariables(p = palette) {
     "--color-on-dark": p.onDark,
     "--color-overlay": p.overlay,
     "--color-shadow": p.shadow,
-    "--tone-blush": themeColors.gold,
-    "--tone-sage": themeColors.olive,
+    "--tone-blush": themeColors.orange,
+    "--tone-sage": themeColors.aqua,
     "--tone-rose": themeColors.rose,
     "--tone-mix": themeColors.lime,
   };

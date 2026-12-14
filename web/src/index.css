@@ -4,49 +4,48 @@
 
 /* Fallback palette before JS runs (must match theme.js `earthy`). */
 :root {
-  --color-bg: #e0e0c0;
-  --color-surface: #fffff0;
-  --color-surface-muted: #f7f7dc;
-  --color-border: #c0c0a0;
+  --color-bg: #ece3d0;
+  --color-surface: #fbf7ec;
+  --color-surface-muted: #f6f0e1;
+  --color-border: #c7b89a;
   --color-text: #2b271b;
-  --color-text-soft: #47422c;
-  --color-text-muted: #5c563b;
-  --color-text-faint: #625c42;
-  --color-accent: #e0c080;
-  --color-accent-hover: #cfab63;
-  --color-accent-text: #6a4c10;
-  --color-accent-soft: #ffe0c0;
-  --color-accent-dark: #c0a080;
+  --color-text-soft: #47412c;
+  --color-text-muted: #5c5439;
+  --color-text-faint: #665e44;
+  --color-accent: #dba623;
+  --color-accent-hover: #c4921a;
+  --color-accent-text: #72500c;
+  --color-accent-soft: #f4dfb4;
+  --color-accent-dark: #c7b89a;
   --color-olive: #6b6c4b;
   --color-success: #4f6a33;
-  --color-success-soft: #e0e0c0;
+  --color-success-soft: #a9b79a;
   --color-warning: #85601a;
   --color-danger: #a8432f;
   --color-danger-hover: #8a3524;
   --color-on-accent: #2b271b;
-  --color-on-dark: #fffff0;
+  --color-on-dark: #fffaf0;
   --color-overlay: rgba(43, 39, 27, 0.6);
   --color-shadow: #2b271b;
-  --color-chart-0: #e0c080;
-  --color-chart-1: #a0a080;
-  --color-chart-2: #c0a0a0;
-  --color-chart-3: #ffc080;
-  --color-chart-4: #c0a080;
-  --color-chart-5: #c0c0a0;
-  --color-avatar-0: #ffc080;
-  --color-avatar-1: #a0a080;
-  --color-avatar-2: #c0a0a0;
-  --color-avatar-3: #e0c080;
-  --color-avatar-4: #c0c0a0;
-  --color-avatar-5: #ffe0c0;
-  --color-avatar-6: #c0a080;
-  --color-avatar-7: #e0c0a0;
-  --tone-blush: #e0c080;
-  --tone-sage: #a0a080;
-  --tone-rose: #c0a0a0;
-  --tone-mix: #e0e0c0;
+  --color-chart-0: #dba623;
+  --color-chart-1: #7ea1a8;
+  --color-chart-2: #d79a9f;
+  --color-chart-3: #b9c26a;
+  --color-chart-4: #9c94b5;
+  --color-chart-5: #e3a062;
+  --color-avatar-0: #e3a062;
+  --color-avatar-1: #7ea1a8;
+  --color-avatar-2: #d79a9f;
+  --color-avatar-3: #b9c26a;
+  --color-avatar-4: #9c94b5;
+  --color-avatar-5: #dba623;
+  --color-avatar-6: #9fc4c0;
+  --color-avatar-7: #c7b89a;
+  --tone-blush: #e3a062;
+  --tone-sage: #9fc4c0;
+  --tone-rose: #d79a9f;
+  --tone-mix: #b9c26a;
 }
-
 /* Paper look: a photographed sheet of paper (public/paper-texture.jpg) is
    multiplied over the theme color, so the color comes from the theme and only
    the fibres and grain come from the image. */

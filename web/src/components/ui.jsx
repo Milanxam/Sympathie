@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { resolveSrc } from "../net.js";
 import { useI18n } from "../i18n.js";
-import { assignTones, swatchFor, swatchInk } from "../theme.js";
+import { assignTones, playerToneOrder, swatchFor, swatchInk } from "../theme.js";
 
 // Shared input styling — always uses CSS theme variables.
 export const inputClass =
@@ -35,7 +35,7 @@ const TonesContext = createContext({});
 
 export function TonesProvider({ players, children }) {
   const key = (players || []).map((p) => p.id).sort().join("|");
-  const tones = useMemo(() => assignTones(key ? key.split("|") : []), [key]);
+  const tones = useMemo(() => assignTones(key ? key.split("|") : [], playerToneOrder), [key]);
   return <TonesContext.Provider value={tones}>{children}</TonesContext.Provider>;
 }
 
