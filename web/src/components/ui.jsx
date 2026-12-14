@@ -90,9 +90,9 @@ export function Button({
     "inline-flex w-full min-h-14 items-center justify-center gap-2 rounded-2xl px-5 py-4 text-base font-bold transition active:scale-95 disabled:cursor-not-allowed";
   const variants = {
     primary:
-      "bg-accent text-on-accent shadow-sm ring-1 ring-border hover:bg-[var(--color-accent-hover)] disabled:text-muted",
+      "bg-accent text-on-accent shadow-md ring-1 ring-border hover:bg-[var(--color-accent-hover)] disabled:opacity-60",
     secondary:
-      "bg-surface-muted text-primary ring-1 ring-border hover:bg-[var(--color-border)]",
+      "bg-surface-muted text-primary shadow-sm ring-1 ring-border hover:bg-surface",
     ghost: "bg-transparent text-soft hover:bg-surface-muted",
     danger:
       "bg-[var(--color-danger)] text-on-dark hover:opacity-90",
@@ -297,7 +297,7 @@ export function Lightbox({ card, onClose }) {
         >
           <button
             onClick={onClose}
-            className="absolute right-4 top-4 flex min-h-11 items-center gap-1 rounded-full bg-page px-4 py-2 text-sm font-bold text-primary"
+            className="absolute right-4 top-4 flex min-h-11 items-center gap-1 rounded-full bg-surface px-4 py-2 text-sm font-bold text-primary"
           >
             <X className="h-5 w-5" /> {t("light.close")}
           </button>

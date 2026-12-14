@@ -41,7 +41,7 @@ export default function PinterestBoard({ onCreate, disabled, embedded }) {
         value={link}
         onChange={(e) => setLink(e.target.value)}
         placeholder={t("pin.boardPlaceholder")}
-        className="mb-2 w-full rounded-xl bg-page px-3 py-2 text-sm font-semibold text-primary outline-none ring-1 ring-border focus:ring-2 focus:ring-[var(--color-accent)]"
+        className="mb-2 w-full rounded-xl bg-surface px-3 py-2 text-sm font-semibold text-primary outline-none ring-1 ring-border focus:ring-2 focus:ring-[var(--color-accent)]"
       />
       <button
         type="submit"

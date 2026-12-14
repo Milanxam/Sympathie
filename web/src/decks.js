@@ -22,7 +22,7 @@ export function shuffle(arr) {
 }
 
 export function drawCards(deck, n = 5) {
-  return shuffle(deck?.cards || []).slice(0, n);
+  return shuffle(deck?.cards || []).slice(0, n).map(withEmoji);
 }
 
 // One built-in deck: animal faces and creatures. Each round still draws 5.
@@ -234,39 +234,124 @@ const SCENARIOS = [
     id: "good-situations",
     name: ["Good situations", "Gute Situationen"],
     cards: [
-      ["good-visit", "", "A surprise visit", "Überraschungsbesuch"],
-      ["good-win", "", "Winning something", "Etwas gewinnen"],
-      ["good-cook", "", "Cooking for friends", "Für Freunde kochen"],
-      ["good-reunion", "", "A reunion", "Ein Wiedersehen"],
-      ["good-party", "", "A birthday surprise", "Geburtstagsüberraschung"],
-      ["good-money", "", "Finding money", "Geld finden"],
-      ["good-news", "", "Good news", "Gute Nachrichten"],
-      ["good-day", "", "A free day", "Ein freier Tag"],
-      ["good-gift", "", "An unexpected gift", "Ein unerwartetes Geschenk"],
-      ["good-laugh", "", "Laughing together", "Zusammen lachen"],
-      ["good-help", "", "Someone helps you", "Jemand hilft dir"],
-      ["good-plans", "", "Plans work out", "Pläne gehen auf"],
+      ["good-visit", "🚪", "A surprise visit", "Überraschungsbesuch"],
+      ["good-win", "🏆", "Winning something", "Etwas gewinnen"],
+      ["good-cook", "🍳", "Cooking for friends", "Für Freunde kochen"],
+      ["good-reunion", "🤗", "A reunion", "Ein Wiedersehen"],
+      ["good-party", "🎂", "A birthday surprise", "Geburtstagsüberraschung"],
+      ["good-money", "💰", "Finding money", "Geld finden"],
+      ["good-news", "📰", "Good news", "Gute Nachrichten"],
+      ["good-day", "🌴", "A free day", "Ein freier Tag"],
+      ["good-gift", "🎁", "An unexpected gift", "Ein unerwartetes Geschenk"],
+      ["good-laugh", "😂", "Laughing together", "Zusammen lachen"],
+      ["good-help", "🤝", "Someone helps you", "Jemand hilft dir"],
+      ["good-plans", "✅", "Plans work out", "Pläne gehen auf"],
     ],
   },
   {
     id: "bad-situations",
     name: ["Bad situations", "Schlechte Situationen"],
     cards: [
-      ["bad-late", "", "Running late", "Zu spät kommen"],
-      ["bad-rain", "", "Caught in the rain", "In den Regen geraten"],
-      ["bad-lost", "", "Getting lost", "Sich verlaufen"],
-      ["bad-silence", "", "An awkward silence", "Peinliche Stille"],
-      ["bad-power", "", "The power goes out", "Der Strom fällt aus"],
-      ["bad-train", "", "Missing the train", "Den Zug verpassen"],
-      ["bad-phone", "", "Your phone dies", "Das Handy ist leer"],
-      ["bad-traffic", "", "Stuck in traffic", "Im Stau stehen"],
-      ["bad-argue", "", "A silly argument", "Ein alberner Streit"],
-      ["bad-locked", "", "Locked out", "Ausgesperrt sein"],
-      ["bad-cancel", "", "Plans get cancelled", "Pläne fallen aus"],
-      ["bad-spill", "", "Spilling something", "Etwas verschütten"],
+      ["bad-late", "⏰", "Running late", "Zu spät kommen"],
+      ["bad-rain", "🌧️", "Caught in the rain", "In den Regen geraten"],
+      ["bad-lost", "🧭", "Getting lost", "Sich verlaufen"],
+      ["bad-silence", "🤐", "An awkward silence", "Peinliche Stille"],
+      ["bad-power", "🔌", "The power goes out", "Der Strom fällt aus"],
+      ["bad-train", "🚆", "Missing the train", "Den Zug verpassen"],
+      ["bad-phone", "🪫", "Your phone dies", "Das Handy ist leer"],
+      ["bad-traffic", "🚦", "Stuck in traffic", "Im Stau stehen"],
+      ["bad-argue", "💢", "A silly argument", "Ein alberner Streit"],
+      ["bad-locked", "🔒", "Locked out", "Ausgesperrt sein"],
+      ["bad-cancel", "❌", "Plans get cancelled", "Pläne fallen aus"],
+      ["bad-spill", "☕", "Spilling something", "Etwas verschütten"],
     ],
   },
 ];
+
+// Keyword → emoji, English and German. First match wins, so specific words
+// come before general ones.
+const EMOJI_HINTS = [
+  [["win", "won", "winner", "champion", "gewinn", "sieg", "pokal", "trophy"], "🏆"],
+  [["birthday", "geburtstag", "cake", "kuchen", "torte"], "🎂"],
+  [["gift", "present", "geschenk"], "🎁"],
+  [["party", "celebrat", "feier", "fest"], "🎉"],
+  [["money", "cash", "rich", "geld", "reich", "salary", "gehalt", "lohn"], "💰"],
+  [["pizza"], "🍕"],
+  [["burger"], "🍔"],
+  [["coffee", "kaffee"], "☕"],
+  [["cook", "kochen", "bake", "backen", "kitchen", "küche"], "🍳"],
+  [["eat", "dinner", "lunch", "essen", "food", "hungry", "hunger"], "🍽️"],
+  [["drink", "beer", "bier", "wine", "wein", "cocktail"], "🍹"],
+  [["ice cream", "eis"], "🍦"],
+  [["chocolate", "schoko"], "🍫"],
+  [["late", "spät", "clock", "uhr", "deadline"], "⏰"],
+  [["rain", "regen", "storm", "sturm"], "🌧️"],
+  [["snow", "schnee", "winter", "cold", "kalt"], "❄️"],
+  [["sun", "sonne", "summer", "sommer", "hot", "heiß", "heiss"], "☀️"],
+  [["beach", "strand", "sea", "meer", "ocean"], "🏖️"],
+  [["holiday", "vacation", "urlaub", "ferien", "trip", "reise", "travel"], "✈️"],
+  [["train", "zug", "bahn"], "🚆"],
+  [["car", "auto", "drive", "fahren", "traffic", "stau"], "🚗"],
+  [["bike", "fahrrad", "cycle"], "🚲"],
+  [["lost", "verlauf", "verirr", "map", "karte"], "🧭"],
+  [["phone", "handy", "smartphone", "battery", "akku"], "📱"],
+  [["power", "strom", "electric"], "🔌"],
+  [["lock", "schloss", "schlüssel", "key", "ausgesperrt"], "🔑"],
+  [["cancel", "absag", "ausfall", "fallen aus"], "❌"],
+  [["argu", "fight", "streit", "angry", "wut", "ärger"], "💢"],
+  [["silence", "stille", "awkward", "peinlich", "embarrass"], "😬"],
+  [["laugh", "lachen", "funny", "lustig", "joke", "witz"], "😂"],
+  [["cry", "weinen", "sad", "traurig", "tears", "träne"], "😢"],
+  [["love", "liebe", "date", "kiss", "kuss", "romantic"], "❤️"],
+  [["friend", "freund", "together", "zusammen", "hug", "umarm"], "🤗"],
+  [["help", "hilf", "support", "unterstütz"], "🤝"],
+  [["visit", "besuch", "guest", "gast", "door", "tür"], "🚪"],
+  [["news", "nachricht", "neuigkeit", "newspaper", "zeitung"], "📰"],
+  [["surprise", "überrasch"], "🎊"],
+  [["sleep", "schlaf", "nap", "bed", "bett", "tired", "müde"], "😴"],
+  [["free day", "freier tag", "day off", "relax", "entspann", "chill"], "🌴"],
+  [["work", "arbeit", "job", "office", "büro", "boss", "chef"], "💼"],
+  [["school", "schule", "exam", "prüfung", "test", "study", "lernen", "homework"], "📚"],
+  [["book", "buch", "read", "lesen"], "📖"],
+  [["movie", "film", "cinema", "kino"], "🎬"],
+  [["music", "musik", "song", "concert", "konzert", "sing"], "🎵"],
+  [["game", "spiel", "gaming", "play", "zocken"], "🎮"],
+  [["sport", "gym", "fitness", "run", "laufen", "football", "fußball", "soccer"], "⚽"],
+  [["hike", "wander", "mountain", "berg", "walk", "spazier"], "🥾"],
+  [["shop", "einkauf", "kaufen", "buy"], "🛍️"],
+  [["clean", "putzen", "aufräum", "chore", "haushalt", "wash", "wasch"], "🧹"],
+  [["spill", "verschütt", "kleckern", "mess"], "🫗"],
+  [["plan", "pläne", "goal", "ziel", "idea", "idee"], "✅"],
+  [["health", "gesund", "doctor", "arzt", "sick", "krank"], "🩺"],
+  [["dog", "hund"], "🐶"],
+  [["cat", "katze"], "🐱"],
+  [["baby", "kind", "child"], "👶"],
+  [["flower", "blume", "garden", "garten"], "🌷"],
+  [["star", "stern", "wish", "wunsch", "dream", "traum"], "⭐"],
+  [["fear", "angst", "scary", "gruselig", "spider", "spinne"], "😱"],
+  [["luck", "glück", "lucky"], "🍀"],
+  [["secret", "geheimnis"], "🤫"],
+  [["time", "zeit", "wait", "warten"], "⏳"],
+];
+
+const EMOJI_FALLBACKS = ["✨", "🌟", "💫", "🎈", "🧩", "🎯", "🪄", "🌈"];
+
+/** Picks a fitting emoji for a card's text, with a stable fallback for unknown words. */
+export function suggestEmoji(label) {
+  const text = String(label || "").toLowerCase();
+  for (const [keys, emoji] of EMOJI_HINTS) {
+    if (keys.some((key) => text.includes(key))) return emoji;
+  }
+  let hash = 0;
+  for (let i = 0; i < text.length; i += 1) hash = (hash * 31 + text.charCodeAt(i)) | 0;
+  return EMOJI_FALLBACKS[Math.abs(hash) % EMOJI_FALLBACKS.length];
+}
+
+/** Makes sure every emoji card has an emoji; photo cards are left alone. */
+export function withEmoji(card) {
+  if (!card || card.type === "image" || card.emoji) return card;
+  return { ...card, emoji: suggestEmoji(card.label) };
+}
 
 export function scenarioDeckPresets(lang) {
   const german = lang === "de";

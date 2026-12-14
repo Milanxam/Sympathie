@@ -16,61 +16,68 @@
 // Presets — copy a block, rename it, tweak hex values, set `activeTheme`.
 // ---------------------------------------------------------------------------
 
-// Change these five. The rest of the app follows them.
+// The ten theme colors. Page, sheets, cards, avatars and charts all draw from
+// these, so changing a value here recolors the whole app.
 export const themeColors = {
-  paper: "#F5F1E8",
-  ink: "#2B251F",
-  gold: "#e0c060",
-  pink: "#e0c0c0",
-  sand: "#e0c0a0",
-  aqua: "#c0e0e0",
-  peach: "#ffe0a0",
+  cream: "#ffffe0",
   lime: "#e0e0c0",
-  lilac: "#c0c0e0",
-  ochre: "#c0a060",
-  green: "#80a060",
+  khaki: "#c0c0a0",
+  apricot: "#ffe0c0",
+  sand: "#e0c0a0",
+  tan: "#c0a080",
+  olive: "#a0a080",
+  gold: "#e0c080",
+  rose: "#c0a0a0",
+  orange: "#ffc080",
+  ink: "#2b271b",
 };
 
 export const presets = {
-  /** Cream paper with a blush leaf and a hint of pale green. Text stays dark. */
+  /** Warm paper in the ten theme colors. Text stays dark olive-brown. */
   earthy: {
     mode: "light",
-    bg: themeColors.paper,
-    surface: "#FFFCF5",
-    surfaceMuted: "#ECE6D6",
-    border: "#D3C9B0",
+    bg: themeColors.lime,
+    surface: "#fffff0",
+    surfaceMuted: "#f7f7dc",
+    border: themeColors.khaki,
     text: themeColors.ink,
-    textSoft: "#4A4137",
-    textMuted: "#675C50",
-    textFaint: "#80756A",
+    textSoft: "#47422c",
+    textMuted: "#5c563b",
+    textFaint: "#625c42",
     accent: themeColors.gold,
-    accentHover: "#CFAE4A",
-    accentSoft: themeColors.peach,
-    accentText: "#6F5410",
-    accentDark: themeColors.ochre,
-    olive: "#5B7C42",
-    success: "#4F7038",
+    accentHover: "#cfab63",
+    accentSoft: themeColors.apricot,
+    accentText: "#6a4c10",
+    accentDark: themeColors.tan,
+    olive: "#6b6c4b",
+    success: "#4f6a33",
     successSoft: themeColors.lime,
-    warning: "#8A6A1C",
-    danger: "#B0443A",
-    dangerHover: "#8F352C",
+    warning: "#85601a",
+    danger: "#a8432f",
+    dangerHover: "#8a3524",
     shadow: themeColors.ink,
     onAccent: themeColors.ink,
-    onDark: "#FFFCF5",
-    overlay: "rgba(43, 37, 31, 0.6)",
-    chart: [themeColors.gold, themeColors.aqua, themeColors.pink, themeColors.green, themeColors.lilac, themeColors.peach],
-    avatar: [
+    onDark: "#fffff0",
+    overlay: "rgba(43, 39, 27, 0.6)",
+    chart: [
       themeColors.gold,
-      themeColors.pink,
-      themeColors.aqua,
-      themeColors.peach,
-      themeColors.lime,
-      themeColors.lilac,
-      themeColors.ochre,
-      themeColors.green,
+      themeColors.olive,
+      themeColors.rose,
+      themeColors.orange,
+      themeColors.tan,
+      themeColors.khaki,
+    ],
+    avatar: [
+      themeColors.orange,
+      themeColors.olive,
+      themeColors.rose,
+      themeColors.gold,
+      themeColors.khaki,
+      themeColors.apricot,
+      themeColors.tan,
+      themeColors.sand,
     ],
   },
-
   /** Example: cool ocean — uncomment `activeTheme` below to try it */
   ocean: {
     mode: "light",
@@ -156,20 +163,25 @@ export const presets = {
 
 export const activeTheme = "earthy";
 
-// Bright book colors. The same key always gets the same color.
-export const sectionTones = [themeColors.gold, themeColors.aqua, themeColors.pink, themeColors.lime];
-
-export const swatches = [
+// Order chosen so neighbours are clearly different hues (cards and players).
+// The page color (lime) is last, so it is only used
+// once every other tone is taken.
+export const toneOrder = [
+  themeColors.orange,
+  themeColors.olive,
+  themeColors.rose,
   themeColors.gold,
-  themeColors.pink,
+  themeColors.khaki,
+  themeColors.apricot,
+  themeColors.tan,
+  themeColors.cream,
   themeColors.sand,
-  themeColors.aqua,
-  themeColors.peach,
   themeColors.lime,
-  themeColors.lilac,
-  themeColors.ochre,
-  themeColors.green,
 ];
+
+export const sectionTones = [themeColors.gold, themeColors.olive, themeColors.rose, themeColors.lime];
+
+export const swatches = toneOrder;
 
 export function swatchFor(key) {
   const text = String(key || "");
@@ -177,28 +189,14 @@ export function swatchFor(key) {
   for (let i = 0; i < text.length; i += 1) {
     hash = (hash * 31 + text.charCodeAt(i)) | 0;
   }
-  return swatches[Math.abs(hash) % swatches.length];
+  return swatches[Math.abs(hash) % (swatches.length - 1)];
 }
 
 export function swatchInk() {
   return themeColors.ink;
 }
 
-// Order chosen so neighbours are clearly different hues (cards and players).
-export const toneOrder = [
-  themeColors.aqua,
-  themeColors.pink,
-  themeColors.gold,
-  themeColors.lilac,
-  themeColors.green,
-  themeColors.peach,
-  themeColors.sand,
-  themeColors.lime,
-  themeColors.ochre,
-];
-
-/** Gives every key its own color (up to 9 before any repeat). Order of `keys` decides. */
-export function assignTones(keys) {
+/** Gives every key its own color (up to 10 before any repeat). Order of `keys` decides. */export function assignTones(keys) {
   const map = {};
   [...new Set(keys)].forEach((key, i) => {
     map[key] = toneOrder[i % toneOrder.length];
@@ -238,8 +236,8 @@ export function cssVariables(p = palette) {
     "--color-overlay": p.overlay,
     "--color-shadow": p.shadow,
     "--tone-blush": themeColors.gold,
-    "--tone-sage": themeColors.aqua,
-    "--tone-rose": themeColors.pink,
+    "--tone-sage": themeColors.olive,
+    "--tone-rose": themeColors.rose,
     "--tone-mix": themeColors.lime,
   };
   (p.chart || []).forEach((color, i) => {

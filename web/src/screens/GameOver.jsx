@@ -8,7 +8,7 @@ import {
   YAxis,
 } from "recharts";
 import { motion } from "framer-motion";
-import { Crown, LogOut, RotateCcw } from "lucide-react";
+import { Crown, LogOut, RotateCcw, Star } from "lucide-react";
 import { Screen, Brand, Button, Avatar, usePlayerTones } from "../components/ui.jsx";
 import { useI18n } from "../i18n.js";
 
@@ -140,6 +140,11 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
                   {p.name}
                   {p.id === myId && <span className="text-soft"> {t("over.you")}</span>}
                 </span>
+                {p.perfects > 0 && (
+                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#f3d77a] px-2 py-0.5 text-xs font-black text-[#4a3606] ring-1 ring-[#c9961a]">
+                    <Star className="h-3 w-3 fill-current" /> {p.perfects}
+                  </span>
+                )}
                 <span className="text-lg font-black text-accent">
                   {p.score}
                 </span>

@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { scenarioDeckPresets, newId } from "../decks.js";
+import { scenarioDeckPresets, newId, suggestEmoji } from "../decks.js";
 import { swatches } from "../theme.js";
 import { useI18n } from "../i18n.js";
 
 const fieldClass =
-  "w-full rounded-xl bg-page px-3 py-3 text-center text-sm font-semibold text-primary outline-none ring-1 ring-border placeholder:text-center placeholder:font-normal placeholder:text-[color-mix(in_srgb,var(--color-text-faint)_55%,var(--color-bg))]";
+  "w-full rounded-xl bg-surface px-3 py-3 text-center text-sm font-semibold text-primary outline-none ring-1 ring-border placeholder:text-center placeholder:font-normal placeholder:text-[color-mix(in_srgb,var(--color-text-faint)_55%,var(--color-bg))]";
 
 const addButtonClass =
-  "min-h-11 shrink-0 rounded-xl bg-page px-4 text-sm font-bold text-primary ring-1 ring-border disabled:opacity-40";
+  "min-h-11 shrink-0 rounded-xl bg-surface px-4 text-sm font-bold text-primary ring-1 ring-border disabled:opacity-40";
 
 const chipClass = "bg-surface-muted text-primary ring-1 ring-border";
 
@@ -25,7 +25,7 @@ export default function EmojiTextDeck({ onAddPreset, onCreate, disabled, usedNam
     event?.preventDefault();
     const label = text.trim();
     if (!label) return;
-    setCards((prev) => [...prev, { id: newId("c"), type: "emoji", emoji: "", label }]);
+    setCards((prev) => [...prev, { id: newId("c"), type: "emoji", emoji: suggestEmoji(label), label }]);
     setText("");
   }
 
@@ -38,7 +38,7 @@ export default function EmojiTextDeck({ onAddPreset, onCreate, disabled, usedNam
     event?.preventDefault();
     const label = draft.trim();
     if (!editingId || !label) return;
-    setCards((prev) => prev.map((card) => (card.id === editingId ? { ...card, label } : card)));
+    setCards((prev) => prev.map((card) => (card.id === editingId ? { ...card, label, emoji: suggestEmoji(label) } : card)));
     setEditingId(null);
     setDraft("");
   }
@@ -141,7 +141,8 @@ export default function EmojiTextDeck({ onAddPreset, onCreate, disabled, usedNam
                 </form>
               ) : (
                 <div className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate text-center text-sm font-bold text-primary">
+                  <span className="text-xl">{card.emoji}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-bold text-primary">
                     {card.label}
                   </span>
                   <button
@@ -169,7 +170,7 @@ export default function EmojiTextDeck({ onAddPreset, onCreate, disabled, usedNam
         type="button"
         onClick={create}
         disabled={disabled || !name.trim() || cards.length < 5}
-        className="min-h-11 rounded-xl bg-page py-2 text-sm font-bold text-primary ring-1 ring-border disabled:text-muted"
+        className="min-h-11 rounded-xl bg-surface py-2 text-sm font-bold text-primary ring-1 ring-border disabled:text-muted"
       >
         {t("deck.customCreate", { count: cards.length })}
       </button>

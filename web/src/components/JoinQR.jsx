@@ -30,7 +30,7 @@ export default function JoinQR({ url, code }) {
         onClick={() => setOpen(true)}
         className="mx-auto mt-4 flex flex-col items-center gap-2"
       >
-        <span className="rounded-2xl bg-page p-2.5 ring-1 ring-border">
+        <span className="rounded-2xl bg-surface p-2.5 ring-1 ring-border">
           <QRCodeSVG value={url} size={112} level="M" {...qrProps} />
         </span>
         <span className="text-xs font-semibold text-muted">
@@ -51,7 +51,7 @@ export default function JoinQR({ url, code }) {
               {t("qr.scan")}
             </p>
             <div
-              className="rounded-3xl bg-page p-5 ring-1 ring-border"
+              className="rounded-3xl bg-surface p-5 ring-1 ring-border"
               onClick={(e) => e.stopPropagation()}
             >
               <QRCodeSVG value={url} size={240} level="M" {...qrProps} />

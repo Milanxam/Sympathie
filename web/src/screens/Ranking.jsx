@@ -18,11 +18,11 @@ function RankRow({ card, index, onZoom, color }) {
       value={card.id}
       dragListener={false}
       dragControls={controls}
-      className="flex min-h-0 flex-1 select-none"
+      className="flex min-h-0 min-w-0 flex-1 select-none"
       whileDrag={{ scale: 1.02 }}
     >
       <div
-        className="paper flex h-full min-h-0 w-full items-center gap-2 rounded-2xl px-2.5 py-1"
+        className="paper flex h-full min-h-0 w-full min-w-0 items-center gap-2 rounded-2xl px-2.5 py-1"
         style={{ "--paper": color }}
       >
         <span
@@ -52,7 +52,7 @@ function RankRow({ card, index, onZoom, color }) {
         )}
         <span
           className={`min-w-0 flex-1 font-semibold text-primary ${
-            hasMedia ? "truncate text-sm" : "line-clamp-2 text-base sm:text-lg"
+            hasMedia ? "line-clamp-2 break-words text-sm leading-tight" : "line-clamp-2 break-words text-base sm:text-lg"
           }`}
         >
           {card.label}
@@ -86,7 +86,17 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
 
   const tones = useCardTones(state.cards);
   const signature = (state.cards || []).map((c) => c.id).join("|");
+  const storeKey = `sympathie.order.${myId}.${state.round}.${signature}`;
   const [order, setOrder] = useState(() => (state.cards || []).map((c) => c.id));
+
+  function submit() {
+    try {
+      sessionStorage.setItem(storeKey, JSON.stringify(order));
+    } catch {
+      /* private mode */
+    }
+    lockIn(order);
+  }
 
   useEffect(() => {
     setOrder((state.cards || []).map((c) => c.id));
@@ -103,7 +113,14 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
   const others = (state.players || []).filter((p) => p.id !== myId);
 
   if (hasLocked) {
-    const myOrder = lockedIds[myId] || order;
+    let myOrder = order;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storeKey) || "null");
+      if (Array.isArray(saved) && saved.length === order.length) myOrder = saved;
+    } catch {
+      /* ignore */
+    }
+    if (lockedIds[myId]?.length) myOrder = lockedIds[myId];
     return (
       <Screen>
         <Lightbox card={enlarged} onClose={() => setEnlarged(null)} />
@@ -219,7 +236,7 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
         </p>
       </div>
       <div className="mt-2 hidden shrink-0 land:block">
-        <Button onClick={() => lockIn(order)}>
+        <Button onClick={submit}>
           <Lock className="h-5 w-5" />{" "}
           {isRanker ? t("rank.lock") : t("rank.guess")}
         </Button>
@@ -229,7 +246,7 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
       </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col land:pb-2">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col land:pb-2">
       <p className="mb-1 shrink-0 text-xs text-muted">
         {t("rank.dragHint")}
       </p>
@@ -238,7 +255,7 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
         axis="y"
         values={order}
         onReorder={setOrder}
-        className="flex min-h-0 flex-1 flex-col gap-1.5"
+        className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5"
       >
         {order.map((id, index) => (
           <RankRow
@@ -252,7 +269,7 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
       </Reorder.Group>
 
       <div className="mt-2 shrink-0 pb-3 land:hidden">
-        <Button onClick={() => lockIn(order)}>
+        <Button onClick={submit}>
           <Lock className="h-5 w-5" />{" "}
           {isRanker ? t("rank.lock") : t("rank.guess")}
         </Button>

@@ -396,7 +396,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
                   {d.cards.slice(0, 7).map((c) => (
                     <span
                       key={c.id}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-page ring-1 ring-border"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface ring-1 ring-border"
                     >
                       {c.type === "image" ? (
                         <img src={resolveSrc(c.src)} alt="" className="h-full w-full object-cover" />

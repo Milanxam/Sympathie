@@ -98,7 +98,7 @@ export default function PinterestPicker({ onAdd, onSave, disabled, addLabel, emb
           onChange={(e) => setQuery(e.target.value)}
           maxLength={80}
           placeholder={t("pin.placeholder")}
-          className="mt-1 w-full rounded-xl bg-page px-3 py-2 text-base font-normal text-soft outline-none ring-1 ring-border placeholder:font-normal placeholder:text-faint focus:ring-2 focus:ring-[var(--color-accent)]"
+          className="mt-1 w-full rounded-xl bg-surface px-3 py-2 text-base font-normal text-soft outline-none ring-1 ring-border placeholder:font-normal placeholder:text-faint focus:ring-2 focus:ring-[var(--color-accent)]"
         />
       </label>
       <button

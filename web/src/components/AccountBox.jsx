@@ -121,7 +121,7 @@ export default function AccountBox({ quiet = false }) {
         onChange={(e) => setAddress(e.target.value)}
         placeholder={t("account.email")}
         autoComplete="email"
-        className="mb-2 w-full rounded-xl bg-page px-3 py-3 text-center text-sm font-semibold text-primary outline-none ring-1 ring-border placeholder:text-center placeholder:text-faint"
+        className="mb-2 w-full rounded-xl bg-surface px-3 py-3 text-center text-sm font-semibold text-primary outline-none ring-1 ring-border placeholder:text-center placeholder:text-faint"
       />
       {sent && (
         <input
@@ -130,13 +130,13 @@ export default function AccountBox({ quiet = false }) {
           onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
           placeholder={t("account.code")}
           autoComplete="one-time-code"
-          className="mb-2 w-full rounded-xl bg-page px-3 py-3 text-center text-sm font-semibold tracking-[0.3em] text-primary outline-none ring-1 ring-border placeholder:text-center placeholder:tracking-normal placeholder:text-faint"
+          className="mb-2 w-full rounded-xl bg-surface px-3 py-3 text-center text-sm font-semibold tracking-[0.3em] text-primary outline-none ring-1 ring-border placeholder:text-center placeholder:tracking-normal placeholder:text-faint"
         />
       )}
       <button
         type="submit"
         disabled={busy || !address.trim() || (sent && code.length !== 6)}
-        className="min-h-11 w-full rounded-xl bg-page py-2 text-sm font-bold text-primary ring-1 ring-border disabled:opacity-50"
+        className="min-h-11 w-full rounded-xl bg-surface py-2 text-sm font-bold text-primary ring-1 ring-border disabled:opacity-50"
       >
         {sent ? t("account.login") : t("account.send")}
       </button>
