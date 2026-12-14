@@ -4,7 +4,7 @@ import { useI18n } from "../i18n.js";
 
 // Sign-in is an email plus a 6-digit code. On localhost, with no mail server
 // configured, the code is shown here. On the deployed site it is emailed.
-export default function AccountBox({ quiet = false }) {
+export default function AccountBox({ quiet = false, bare = false }) {
   const { t } = useI18n();
   const { email, requestCode, verify, logout } = useAuth();
   const [address, setAddress] = useState("");
@@ -112,9 +112,14 @@ export default function AccountBox({ quiet = false }) {
   }
 
   return (
-    <form onSubmit={sent ? login : send} className="rounded-2xl bg-surface p-4 text-center">
-      <p className="text-base font-bold text-primary">{t("account.compact")}</p>
-      <p className="mx-auto mb-3 mt-1 max-w-xs text-sm leading-relaxed text-muted">{t("account.blurb")}</p>
+    <form
+      onSubmit={sent ? login : send}
+      className={bare ? "text-center" : "rounded-2xl bg-surface p-4 text-center"}
+    >
+      {!bare && <p className="text-base font-bold text-primary">{t("account.compact")}</p>}
+      <p className={`mx-auto mb-3 max-w-xs text-sm leading-relaxed text-muted ${bare ? "" : "mt-1"}`}>
+        {t("account.blurb")}
+      </p>
       <input
         type="email"
         value={address}

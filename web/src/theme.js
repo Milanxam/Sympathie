@@ -204,6 +204,9 @@ export const playerToneOrder = [
   themeColors.tan,
 ].map((color) => pastel(color));
 
+// The selected deck wears a soft version of a card color.
+export const deckToneOrder = toneOrder.map((color) => pastel(color, 0.42));
+
 export const sectionTones = [themeColors.yellow, themeColors.teal, themeColors.rose, themeColors.lime];
 
 export const swatches = playerToneOrder;
@@ -260,10 +263,10 @@ export function cssVariables(p = palette) {
     "--color-on-dark": p.onDark,
     "--color-overlay": p.overlay,
     "--color-shadow": p.shadow,
-    "--tone-blush": themeColors.orange,
-    "--tone-sage": themeColors.aqua,
-    "--tone-rose": themeColors.rose,
-    "--tone-mix": themeColors.lime,
+    "--tone-blush": pastel(themeColors.orange, 0.45),
+    "--tone-sage": pastel(themeColors.aqua, 0.4),
+    "--tone-rose": pastel(themeColors.rose, 0.35),
+    "--tone-mix": pastel(themeColors.lime, 0.45),
   };
   (p.chart || []).forEach((color, i) => {
     vars[`--color-chart-${i}`] = color;

@@ -9,10 +9,11 @@ import {
   Pencil,
   Search,
   Trash2,
+  UserRound,
   X,
 } from "lucide-react";
 import { deckIcon, newCardId, newId } from "../decks.js";
-import { assignTones } from "../theme.js";
+import { assignTones, deckToneOrder } from "../theme.js";
 import { useI18n } from "../i18n.js";
 import { uploadImage, resolveSrc, importSearchedImage, searchBoard } from "../net.js";
 import { useAuth } from "../auth.js";
@@ -339,7 +340,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
   }
 
   const usedPresetIds = new Set(decks.map((d) => d.name));
-  const deckTones = assignTones(decks.map((d) => d.id));
+  const deckTones = assignTones(decks.map((d) => d.id), deckToneOrder);
   return (
     <>
     <div className="paper rounded-2xl p-4">
@@ -356,7 +357,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
             <li
               key={d.id}
               onClick={() => commit(decks, d.id)}
-              style={{ "--paper": deckTones[d.id] }}
+              style={{ "--paper": active ? deckTones[d.id] : "var(--color-bg)" }}
               className={`paper cursor-pointer rounded-xl p-3 ${
                 active ? "ring-2 ring-[var(--color-accent-text)]" : ""
               }`}
@@ -495,7 +496,20 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
       </AnimatePresence>
     </div>
     <div className="mt-3">
-      <AccountBox />
+      {email ? (
+        <AccountBox />
+      ) : (
+        <AddPanel
+          id="account"
+          tone="var(--color-bg)"
+          open={addOpen}
+          setOpen={setAddOpen}
+          icon={<UserRound className="h-4 w-4" />}
+          label={t("account.compact")}
+        >
+          <AccountBox bare />
+        </AddPanel>
+      )}
     </div>
     </>
   );
