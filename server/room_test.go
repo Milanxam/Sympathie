@@ -1,6 +1,10 @@
 package main
 
-import "testing"
+import (
+	"strings"
+	"testing"
+	"time"
+)
 
 func TestEnsureHostSurvivesDisconnectWhilePlayerRemains(t *testing.T) {
 	r := NewRoom("1234", func() {})
@@ -245,5 +249,157 @@ func TestSanitizeName(t *testing.T) {
 	}
 	if got := sanitizeName("a\nb"); got != "ab" {
 		t.Fatalf("got %q", got)
+	}
+}
+
+func addOnline(r *Room, id, name string) *Client {
+	c := &Client{id: id, send: make(chan []byte, 8)}
+	r.clients[c] = true
+	r.conns[id] = c
+	r.players[id] = &Player{ID: id, Name: name}
+	r.rememberTurn(id)
+	return c
+}
+
+func TestEnsureHostFallbackIsDeterministicAndOnline(t *testing.T) {
+	for i := 0; i < 20; i++ {
+		r := NewRoom("1234", func() {})
+		addOnline(r, "aaaaaaa1", "A")
+		addOnline(r, "bbbbbbb2", "B")
+		addOnline(r, "ccccccc3", "C")
+		r.hostID = "aaaaaaa1"
+		delete(r.conns, "bbbbbbb2")
+		delete(r.conns, "aaaaaaa1")
+		r.forgetPlayer("aaaaaaa1")
+		if r.hostID != "ccccccc3" {
+			t.Fatalf("host = %q, want first online player in join order", r.hostID)
+		}
+	}
+}
+
+func TestNextRankerSkipsAwayPlayers(t *testing.T) {
+	r := NewRoom("1234", func() {})
+	addOnline(r, "aaaaaaa1", "A")
+	addOnline(r, "bbbbbbb2", "B")
+	addOnline(r, "ccccccc3", "C")
+	r.rankerID = "aaaaaaa1"
+	delete(r.conns, "bbbbbbb2")
+	if got := r.nextRanker(); got != "ccccccc3" {
+		t.Fatalf("chooser = %s, want the next online player", got)
+	}
+}
+
+func TestClaimHostOnlyWhenHostIsAway(t *testing.T) {
+	r := NewRoom("1234", func() {})
+	host := addOnline(r, "aaaaaaa1", "A")
+	guest := addOnline(r, "bbbbbbb2", "B")
+	r.hostID = host.id
+
+	r.handle(envelope{client: guest, msg: Incoming{Type: "claimHost"}})
+	if r.hostID != host.id {
+		t.Fatal("host stolen while the host is online")
+	}
+	delete(r.conns, host.id)
+	r.handle(envelope{client: guest, msg: Incoming{Type: "claimHost"}})
+	if r.hostID != guest.id {
+		t.Fatalf("host = %q", r.hostID)
+	}
+}
+
+func TestSkipRoundNeedsHostAndAwayChooser(t *testing.T) {
+	r := NewRoom("1234", func() {})
+	host := addOnline(r, "aaaaaaa1", "A")
+	addOnline(r, "bbbbbbb2", "B")
+	r.hostID = host.id
+	r.phase = "prompt"
+	r.rankerID = "bbbbbbb2"
+	r.round = 1
+
+	r.handle(envelope{client: host, msg: Incoming{Type: "skipRound"}})
+	if r.rankerID != "bbbbbbb2" {
+		t.Fatal("skipped while the chooser is online")
+	}
+	delete(r.conns, "bbbbbbb2")
+	r.handle(envelope{client: host, msg: Incoming{Type: "skipRound"}})
+	if r.rankerID != "aaaaaaa1" || r.round != 2 {
+		t.Fatalf("ranker %s round %d", r.rankerID, r.round)
+	}
+}
+
+func TestRankingBroadcastHidesOrders(t *testing.T) {
+	r := NewRoom("1234", func() {})
+	c := addOnline(r, "aaaaaaa1", "A")
+	r.phase = "ranking"
+	r.lockedIn["aaaaaaa1"] = []string{"c1", "c2"}
+	r.broadcast()
+	msg := string(<-c.send)
+	if strings.Contains(msg, "c1") {
+		t.Fatalf("locked order leaked during ranking: %s", msg)
+	}
+	if !strings.Contains(msg, `"aaaaaaa1":[]`) {
+		t.Fatalf("locked marker missing: %s", msg)
+	}
+}
+
+func TestLastGuesserDisconnectingFinishesRoundAfterGrace(t *testing.T) {
+	old := finalizeGrace
+	finalizeGrace = 10 * time.Millisecond
+	defer func() { finalizeGrace = old }()
+
+	r := NewRoom("1234", func() {})
+	addOnline(r, "ranker01", "A")
+	g := addOnline(r, "guesser1", "B")
+	r.phase = "ranking"
+	r.rankerID = "ranker01"
+	r.cards = []Card{{ID: "c1"}, {ID: "c2"}}
+	r.lockedIn["ranker01"] = []string{"c1", "c2"}
+
+	r.detach(g)
+	if r.phase != "ranking" {
+		t.Fatal("finalized instantly instead of waiting out the grace")
+	}
+	select {
+	case <-r.recheck:
+	case <-time.After(time.Second):
+		t.Fatal("no recheck scheduled")
+	}
+	r.maybeFinalize()
+	if r.phase != "reveal" {
+		t.Fatal("round stayed stuck")
+	}
+}
+
+func TestSanitizeCards(t *testing.T) {
+	good := []Card{{ID: "a"}, {ID: "b"}, {ID: "c"}, {ID: "d"}, {ID: "e", Type: "image", Src: "javascript:alert(1)"}}
+	out, ok := sanitizeCards(good)
+	if !ok || out[4].Src != "" || out[0].Type != "emoji" {
+		t.Fatalf("ok=%v %#v", ok, out)
+	}
+	dup := []Card{{ID: "a"}, {ID: "a"}, {ID: "c"}, {ID: "d"}, {ID: "e"}}
+	if _, ok := sanitizeCards(dup); ok {
+		t.Fatal("duplicate ids accepted")
+	}
+	if _, ok := sanitizeCards(good[:4]); ok {
+		t.Fatal("wrong card count accepted")
+	}
+}
+
+func TestPerfectRoundCountsAndSyncAnswersOnlySender(t *testing.T) {
+	r := NewRoom("1234", func() {})
+	ranker := addOnline(r, "ranker01", "A")
+	guest := addOnline(r, "guesser1", "B")
+	r.phase = "ranking"
+	r.rankerID = "ranker01"
+	r.cards = []Card{{ID: "c1"}, {ID: "c2"}}
+	r.lockedIn["ranker01"] = []string{"c1", "c2"}
+	r.lockedIn["guesser1"] = []string{"c1", "c2"}
+	r.maybeFinalize()
+	if r.players["guesser1"].Perfects != 1 || r.players["ranker01"].Perfects != 0 {
+		t.Fatalf("perfects: guesser %d ranker %d", r.players["guesser1"].Perfects, r.players["ranker01"].Perfects)
+	}
+
+	r.handle(envelope{client: guest, msg: Incoming{Type: "sync"}})
+	if len(guest.send) != 1 || len(ranker.send) != 0 {
+		t.Fatalf("sync went to guest=%d ranker=%d", len(guest.send), len(ranker.send))
 	}
 }

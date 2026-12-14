@@ -36,6 +36,7 @@ type Player struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
 	Score     int    `json:"score"`
+	Perfects  int    `json:"perfects"`
 	Host      bool   `json:"host"`
 	Connected bool   `json:"connected"`
 }
@@ -116,8 +117,13 @@ type Room struct {
 	unregister chan *Client
 	inbound    chan envelope
 	drop       chan dropNotice
+	recheck    chan string
 	onEmpty    func()
 }
+
+// finalizeGrace is how long an absent guesser is waited for before the round
+// is scored without them.
+var finalizeGrace = 20 * time.Second
 
 func NewRoom(code string, onEmpty func()) *Room {
 	return &Room{
@@ -132,6 +138,7 @@ func NewRoom(code string, onEmpty func()) *Room {
 		unregister: make(chan *Client),
 		inbound:    make(chan envelope, 64),
 		drop:       make(chan dropNotice, 32),
+		recheck:    make(chan string, 32),
 		closed:     make(chan struct{}),
 		onEmpty:    onEmpty,
 	}
@@ -191,6 +198,13 @@ func (r *Room) Run() {
 				return
 			}
 
+		case <-r.recheck:
+			before := r.phase
+			r.maybeFinalize()
+			if r.phase != before {
+				r.broadcast()
+			}
+
 		case d := <-r.drop:
 			if r.graceGen[d.id] != d.gen || r.conns[d.id] != nil {
 				continue
@@ -245,6 +259,17 @@ func (r *Room) detach(c *Client) bool {
 	if len(r.clients) == 0 && len(r.players) == 0 {
 		return true
 	}
+	if r.phase == "ranking" {
+		// If this was the last guesser still owed, don't leave the table waiting
+		// forever, but give a blip (locked phone) a moment to come back first.
+		id := c.id
+		time.AfterFunc(finalizeGrace, func() {
+			select {
+			case r.recheck <- id:
+			case <-r.closed:
+			}
+		})
+	}
 	r.broadcast()
 	return false
 }
@@ -265,12 +290,34 @@ func (r *Room) ensureHost(prefer *Client) {
 		r.hostID = prefer.id
 		return
 	}
+	for _, id := range r.turnOrder {
+		if _, ok := r.players[id]; ok && r.conns[id] != nil {
+			r.hostID = id
+			return
+		}
+	}
+	ids := make([]string, 0, len(r.clients))
 	for c := range r.clients {
-		r.hostID = c.id
+		ids = append(ids, c.id)
+	}
+	sort.Strings(ids)
+	if len(ids) > 0 {
+		r.hostID = ids[0]
 		return
 	}
+	for _, id := range r.turnOrder {
+		if _, ok := r.players[id]; ok {
+			r.hostID = id
+			return
+		}
+	}
+	ids = ids[:0]
 	for id := range r.players {
-		r.hostID = id
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	if len(ids) > 0 {
+		r.hostID = ids[0]
 		return
 	}
 	r.hostID = ""
@@ -329,11 +376,12 @@ func (r *Room) handle(e envelope) {
 			return
 		}
 		prompt := strings.TrimSpace(e.msg.Prompt)
-		if prompt == "" || len(e.msg.Cards) != 5 {
+		cards, ok := sanitizeCards(e.msg.Cards)
+		if prompt == "" || !ok {
 			return
 		}
 		r.prompt = clipRunes(prompt, 200)
-		r.cards = e.msg.Cards
+		r.cards = cards
 		r.lockedIn = make(map[string][]string)
 		r.result = nil
 		r.phase = "ranking"
@@ -356,6 +404,30 @@ func (r *Room) handle(e envelope) {
 			return
 		}
 		r.advanceRound()
+
+	case "sync": // heartbeat from a client: answer with the state, to them alone
+		if !r.clients[e.client] {
+			return
+		}
+		if data := r.snapshot(); data != nil {
+			select {
+			case e.client.send <- data:
+			default:
+			}
+		}
+		return
+
+	case "skipRound": // host only — the chooser is away and the table is stuck
+		if !isHost || (r.phase != "prompt" && r.phase != "ranking") || r.conns[r.rankerID] != nil {
+			return
+		}
+		r.advanceRound()
+
+	case "claimHost": // any seated player, but only while the host is away
+		if _, ok := r.players[e.client.id]; !ok || isHost || r.conns[r.hostID] != nil {
+			return
+		}
+		r.hostID = e.client.id
 
 	case "endGame":
 		if !isHost || r.phase == "lobby" {
@@ -392,6 +464,40 @@ func sanitizeName(name string) string {
 		return r
 	}, name)
 	return clipRunes(name, 16)
+}
+
+// sanitizeCards validates the five cards a chooser proposes: unique ids, known
+// types, bounded text, and image sources that are plain http(s) or local paths.
+func sanitizeCards(in []Card) ([]Card, bool) {
+	if len(in) != 5 {
+		return nil, false
+	}
+	out := make([]Card, 0, len(in))
+	seen := make(map[string]bool, len(in))
+	for _, c := range in {
+		c.ID = clipRunes(strings.TrimSpace(c.ID), 80)
+		if c.ID == "" || seen[c.ID] {
+			return nil, false
+		}
+		seen[c.ID] = true
+		if c.Type != "image" {
+			c.Type = "emoji"
+		}
+		c.Emoji = clipRunes(strings.TrimSpace(c.Emoji), 16)
+		c.Label = clipRunes(strings.TrimSpace(c.Label), 80)
+		c.C1 = clipRunes(c.C1, 32)
+		c.C2 = clipRunes(c.C2, 32)
+		if c.Src != "" {
+			lower := strings.ToLower(c.Src)
+			okSrc := strings.HasPrefix(lower, "https://") || strings.HasPrefix(lower, "http://") ||
+				(strings.HasPrefix(c.Src, "/") && !strings.HasPrefix(c.Src, "//"))
+			if !okSrc || len(c.Src) > 600 {
+				c.Src = ""
+			}
+		}
+		out = append(out, c)
+	}
+	return out, true
 }
 
 func clipRunes(s string, n int) string {
@@ -450,9 +556,6 @@ func (r *Room) nextRanker() string {
 	if len(present) == 0 {
 		return ""
 	}
-	if r.rankerID == "" {
-		return present[0]
-	}
 	start := -1
 	for i, id := range r.turnOrder {
 		if id == r.rankerID {
@@ -460,19 +563,21 @@ func (r *Room) nextRanker() string {
 			break
 		}
 	}
-	if start >= 0 {
+	// First pass only considers people who are online, so the round is never
+	// handed to a phone that is away; the second pass accepts anyone seated.
+	for _, onlineOnly := range []bool{true, false} {
 		for step := 1; step <= len(r.turnOrder); step++ {
-			cand := r.turnOrder[(start+step)%len(r.turnOrder)]
-			if _, ok := r.players[cand]; ok {
-				if cand != r.rankerID || len(present) == 1 {
-					return cand
-				}
+			cand := r.turnOrder[(start+step+len(r.turnOrder))%len(r.turnOrder)]
+			if _, ok := r.players[cand]; !ok {
+				continue
 			}
-		}
-	}
-	for _, id := range present {
-		if id != r.rankerID {
-			return id
+			if onlineOnly && r.conns[cand] == nil {
+				continue
+			}
+			if cand == r.rankerID && len(present) > 1 {
+				continue
+			}
+			return cand
 		}
 	}
 	return present[0]
@@ -532,14 +637,17 @@ func (r *Room) maybeFinalize() {
 		}
 		roundScore[pid] = s
 		p.Score += s
+		if n > 0 && s == n {
+			p.Perfects++
+		}
 	}
 
 	r.result = &Result{Answer: answer, RoundScore: roundScore}
 	r.phase = "reveal"
 }
 
-// broadcast snapshots state and sends it to every client.
-func (r *Room) broadcast() {
+// snapshot encodes the full public game state.
+func (r *Room) snapshot() []byte {
 	players := make([]Player, 0, len(r.players))
 	for _, p := range r.players {
 		cp := *p
@@ -550,17 +658,35 @@ func (r *Room) broadcast() {
 	// stable order so the UI doesn't jump around
 	sort.Slice(players, func(i, j int) bool { return players[i].ID < players[j].ID })
 
+	// While guessing is open, only who has locked in is public; the orders
+	// themselves (above all the chooser's secret answer) stay on the server.
+	locked := r.lockedIn
+	if r.phase == "ranking" {
+		locked = make(map[string][]string, len(r.lockedIn))
+		for id := range r.lockedIn {
+			locked[id] = []string{}
+		}
+	}
+
 	state := GameState{
 		Phase: r.phase, HostID: r.hostID, RankerID: r.rankerID, Round: r.round,
 		Prompt: r.prompt, Players: players, Cards: r.cards,
 		Decks: r.decks, ActiveDeckID: r.activeDeckID,
-		LockedIn: r.lockedIn, Result: r.result,
+		LockedIn: locked, Result: r.result,
 	}
 	data, err := json.Marshal(map[string]any{"type": "state", "state": state})
 	if err != nil {
+		return nil
+	}
+	return data
+}
+
+// broadcast sends the current state to every client.
+func (r *Room) broadcast() {
+	data := r.snapshot()
+	if data == nil {
 		return
 	}
-
 	for c := range r.clients {
 		select {
 		case c.send <- data:
