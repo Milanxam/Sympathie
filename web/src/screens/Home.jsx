@@ -34,13 +34,9 @@ function AccountEntry() {
   if (email) return <AccountBox quiet />;
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="mx-auto flex min-h-10 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold text-soft underline-offset-4 hover:underline"
-      >
-        <UserRound className="h-4 w-4" /> {t("account.open")}
-      </button>
+      <Button variant="secondary" onClick={() => setOpen(true)} className={compactButton}>
+        <UserRound className="h-5 w-5" /> {t("account.open")}
+      </Button>
       {open && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-overlay p-4 sm:items-center"
