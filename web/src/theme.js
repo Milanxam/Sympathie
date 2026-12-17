@@ -8,7 +8,7 @@
  *   3. Save — Tailwind classes, CSS variables, QR codes, charts, and avatars
  *      all follow automatically.
  *
- * The twelve palette colors, plus beige (page), cream (sheets) and ink (text),
+ * The Polaroid palette colors, plus beige (page), cream (sheets) and ink (text),
  * live in `themeColors` below and can also be changed while the app runs:
  *   sympathieTheme.set({ red: "#d9534f" })   // in the browser console
  *   sympathieTheme.reset()
@@ -21,24 +21,42 @@
 // Presets — copy a block, rename it, tweak hex values, set `activeTheme`.
 // ---------------------------------------------------------------------------
 
-// The twelve palette colors. Page, sheets, cards, players, avatars and charts
-// all draw from these, so changing a value here recolors the whole app.
+// Polaroid palette. Page stays beige; cards, players, avatars and accents draw
+// from these hues, so changing a value here recolors the interactive UI.
 export const themeColors = {
-  blush: "#e9cfc9",
-  rose: "#d79a9f",
-  red: "#cf6a6f",
-  orange: "#e3a062",
-  yellow: "#dba623",
-  lime: "#b9c26a",
-  sage: "#a9b79a",
-  aqua: "#9fc4c0",
-  teal: "#7ea1a8",
-  lilac: "#cfc8da",
-  purple: "#9c94b5",
-  tan: "#c7b89a",
+  aqua: "#9bd5d8",
+  cyan: "#88d7da",
+  turquoise: "#53bfcc",
+  blue: "#4692bb",
+  sky: "#79a5c8",
+  ice: "#c6dfe2",
+  mint: "#96d4bf",
+  foam: "#daf1e1",
+  sage: "#e3ebb7",
+  lime: "#ced986",
+  yellow: "#eccd85",
+  apricot: "#f3bc72",
+  peach: "#edb18c",
+  coral: "#f49963",
+  terracotta: "#f48068",
+  red: "#e15d5e",
+  rose: "#f0b0a9",
+  blush: "#f3bec7",
+  pink: "#f6a5b4",
+  magenta: "#ee82a1",
+  mauve: "#e1b9c6",
+  lilac: "#d0b8de",
+  taupe: "#d0c7be",
+  stone: "#dfdad9",
+  // Kept for page / sheets / text — not from the Polaroid row swatches.
   beige: "#ece3d0",
   cream: "#fbf7ec",
   ink: "#2b271b",
+  // Aliases used by accent / border / chart slots in the earthy preset.
+  orange: "#f3bc72",
+  teal: "#53bfcc",
+  purple: "#d0b8de",
+  tan: "#d0c7be",
 };
 
 const defaultColors = { ...themeColors };
@@ -105,13 +123,13 @@ export const presets = {
     textMuted: "#5c5439",
     textFaint: "#665e44",
     accent: themeColors.yellow,
-    accentHover: "#c4921a",
-    accentSoft: "#f4dfb4",
-    accentText: "#72500c",
-    accentDark: themeColors.tan,
+    accentHover: "#d4b06a",
+    accentSoft: "#f5e6c4",
+    accentText: "#6e5520",
+    accentDark: themeColors.taupe,
     olive: "#6b6c4b",
     success: "#4f6a33",
-    successSoft: themeColors.sage,
+    successSoft: themeColors.mint,
     warning: "#85601a",
     danger: "#a8432f",
     dangerHover: "#8a3524",
@@ -121,21 +139,21 @@ export const presets = {
     overlay: "rgba(43, 39, 27, 0.6)",
     chart: [
       themeColors.yellow,
-      themeColors.teal,
-      themeColors.rose,
+      themeColors.turquoise,
+      themeColors.magenta,
       themeColors.lime,
-      themeColors.purple,
-      themeColors.orange,
+      themeColors.lilac,
+      themeColors.coral,
     ],
     avatar: [
-      themeColors.orange,
-      themeColors.teal,
-      themeColors.rose,
+      themeColors.coral,
+      themeColors.turquoise,
+      themeColors.magenta,
       themeColors.lime,
-      themeColors.purple,
+      themeColors.lilac,
       themeColors.yellow,
-      themeColors.aqua,
-      themeColors.tan,
+      themeColors.mint,
+      themeColors.apricot,
     ],
     };
   },
@@ -225,11 +243,39 @@ export const presets = {
 export const activeTheme = "earthy";
 
 // Which palette colors the cards and players take, in order. Distinct hues come
-// first (red, green, blue, yellow, orange), so the five cards of a round never
+// first (red, green, blue, yellow, coral), so the five cards of a round never
 // look alike. Tones are CSS variables, so a palette change shows up everywhere
 // without a reload.
-export const cardToneNames = ["red", "lime", "teal", "yellow", "orange", "rose", "purple", "sage", "aqua", "tan"];
-export const playerToneNames = ["orange", "teal", "rose", "lime", "purple", "yellow", "aqua", "red", "sage", "tan"];
+export const cardToneNames = [
+  "red",
+  "lime",
+  "turquoise",
+  "yellow",
+  "coral",
+  "magenta",
+  "blue",
+  "mint",
+  "apricot",
+  "lilac",
+];
+export const playerToneNames = [
+  "coral",
+  "turquoise",
+  "magenta",
+  "lime",
+  "lilac",
+  "yellow",
+  "mint",
+  "red",
+  "blue",
+  "apricot",
+  "pink",
+  "peach",
+  "sky",
+  "sage",
+  "mauve",
+  "cyan",
+];
 
 export const toneOrder = cardToneNames.map((_, i) => `var(--card-${i})`);
 export const playerToneOrder = playerToneNames.map((_, i) => `var(--player-${i})`);
@@ -240,7 +286,7 @@ export const deckToneOrder = cardToneNames.map((_, i) => `var(--deck-${i})`);
 function pastelMix(name, amount) {
   return `color-mix(in srgb, var(--c-${name}) ${Math.round((1 - amount) * 100)}%, #fffaf0)`;
 }
-export const sectionTones = [themeColors.yellow, themeColors.teal, themeColors.rose, themeColors.lime];
+export const sectionTones = [themeColors.yellow, themeColors.turquoise, themeColors.magenta, themeColors.lime];
 
 export const swatches = playerToneOrder;
 
@@ -300,9 +346,9 @@ export function cssVariables(p = currentPalette()) {
     "--color-on-dark": p.onDark,
     "--color-overlay": p.overlay,
     "--color-shadow": p.shadow,
-    "--tone-blush": pastelMix("orange", 0.45),
-    "--tone-sage": pastelMix("aqua", 0.4),
-    "--tone-rose": pastelMix("rose", 0.35),
+    "--tone-blush": pastelMix("peach", 0.45),
+    "--tone-sage": pastelMix("mint", 0.4),
+    "--tone-rose": pastelMix("magenta", 0.35),
     "--tone-mix": pastelMix("lime", 0.45),
   };
   (p.chart || []).forEach((color, i) => {
