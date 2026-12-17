@@ -18,7 +18,7 @@ import { useI18n } from "../i18n.js";
 import { uploadImage, resolveSrc, importSearchedImage, searchBoard } from "../net.js";
 import { useAuth } from "../auth.js";
 import AccountBox from "./AccountBox.jsx";
-import { Spinner } from "./ui.jsx";
+import { SafeImage, Spinner } from "./ui.jsx";
 import EmojiTextDeck from "./EmojiTextDeck.jsx";
 import PinterestBoard from "./PinterestBoard.jsx";
 import PinterestPicker from "./PinterestPicker.jsx";
@@ -306,7 +306,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
                 className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-surface-muted ring-1 ring-border"
               >
                 {c.type === "image" ? (
-                  <img src={resolveSrc(c.src)} alt="" className="h-full w-full object-cover" />
+                  <SafeImage src={resolveSrc(c.src)} alt="" className="h-full w-full" />
                 ) : c.emoji ? (
                   <span className="text-3xl">{c.emoji}</span>
                 ) : (
@@ -402,7 +402,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
                       className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface ring-1 ring-border"
                     >
                       {c.type === "image" ? (
-                        <img src={resolveSrc(c.src)} alt="" className="h-full w-full object-cover" />
+                        <SafeImage src={resolveSrc(c.src)} alt="" className="h-full w-full" />
                       ) : (
                         <span className="text-lg">{c.emoji}</span>
                       )}
@@ -558,12 +558,12 @@ function PhotoCreate({ disabled, onCreate, t }) {
       ) : (
         <div className="flex flex-col gap-3">
           <div className="flex gap-1 overflow-x-auto">
-            {previews.slice(0, 8).map((src, i) => (
-              <img
+            {previews.slice(0, 8).map((src) => (
+              <SafeImage
                 key={src}
                 src={src}
                 alt=""
-                className="h-12 w-12 shrink-0 rounded-md object-cover ring-1 ring-border"
+                className="h-12 w-12 shrink-0 rounded-md ring-1 ring-border"
               />
             ))}
           </div>

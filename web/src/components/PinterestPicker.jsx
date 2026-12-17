@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CheckCheck, Plus, Search, X } from "lucide-react";
-import { Spinner } from "./ui.jsx";
+import { SafeImage, Spinner } from "./ui.jsx";
 import { useI18n } from "../i18n.js";
 import { searchImages } from "../net.js";
 
@@ -169,10 +169,10 @@ export default function PinterestPicker({ onAdd, onSave, disabled, addLabel, emb
                   on ? "ring-[var(--color-accent)]" : "ring-transparent"
                 }`}
               >
-                <img
+                <SafeImage
                   src={item.image}
                   alt={item.title || ""}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full"
                 />
                 {on && (
                   <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-xs font-black text-on-accent">

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, Crown, Eye, FastForward, Flag, Megaphone, Star } from "lucide-react";
-import { Screen, Brand, Button, Avatar, Lightbox, useCardTones, usePlayerTones } from "../components/ui.jsx";
+import { Screen, Brand, Button, Avatar, Lightbox, SafeImage, useCardTones, usePlayerTones } from "../components/ui.jsx";
 import { useI18n } from "../i18n.js";
 import { resolveSrc } from "../net.js";
 
@@ -15,7 +15,7 @@ const WINNER_MS = 3000;
 
 function Face({ card, size = "text-2xl" }) {
   if (card?.type === "image") {
-    return <img src={resolveSrc(card.src)} alt="" className="h-full w-full object-cover" />;
+    return <SafeImage src={resolveSrc(card.src)} alt="" className="h-full w-full" />;
   }
   if (card?.emoji) return <span className={size}>{card.emoji}</span>;
   return (
@@ -277,69 +277,66 @@ export default function Reveal({
         )}
         <ul className="flex flex-col gap-1.5">
           {answer.map((id, i) => {
-            const shown = i < answerShown;
-            if (!shown) return null;
+            // Hide unrevealed slots entirely — no "?" placeholders.
+            if (i >= answerShown) return null;
             const card = cardById[id];
-            const photo = card?.type === "image";
+            if (!card) return null;
+            const photo = card.type === "image";
             const calls = callouts.filter((c) => c.cardId === id);
             const mineCalled = calls.some((c) => c.by === myId);
             const surprising = isSurprising(i);
-            const canCall = shown && me && myId !== rankerId;
+            const canCall = me && myId !== rankerId;
             return (
               <li
                 key={`answer-${i}-${id}`}
-                className={`min-w-0 rounded-xl px-3 py-1.5 ring-1 ring-border ${
-                  shown ? "anim-flip" : "bg-surface-muted"
-                } ${calls.some((c) => !c.done) ? "callout-ring" : ""}`}
-                style={shown ? { backgroundColor: tones[id] } : undefined}
+                className={`anim-flip min-w-0 rounded-xl px-3 py-1.5 ring-1 ring-border ${
+                  calls.some((c) => !c.done) ? "callout-ring" : ""
+                }`}
+                style={{ backgroundColor: tones[id] }}
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-accent">
                     {i + 1}
                   </span>
-                  {shown ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setEnlarged(card)}
-                        className={`flex shrink-0 cursor-zoom-in items-center justify-center overflow-hidden rounded-lg ${
-                          photo ? "h-16 w-16" : "h-10 w-10"
-                        }`}
-                      >
-                        <Face card={card} size="text-3xl" />
-                      </button>
-                      {card?.label ? (
-                        <span className="min-w-0 flex-1 break-words text-base font-semibold leading-tight text-primary">
-                          {card.label}
-                        </span>
-                      ) : (
-                        <span className="flex-1" />
-                      )}
-                      {canCall && (
-                        <button
-                          type="button"
-                          disabled={mineCalled}
-                          onClick={() => callOut(id)}
-                          aria-label={t("reveal.callOut")}
-                          title={t("reveal.callOut")}
-                          className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-border transition active:scale-90 ${
-                            mineCalled
-                              ? "bg-[var(--color-danger)] text-on-dark"
-                              : "bg-surface text-primary"
-                          } ${surprising && !mineCalled ? "anim-nudge" : ""}`}
-                        >
-                          <Megaphone className="h-4 w-4" />
-                        </button>
-                      )}
-                      {!canCall && calls.length > 0 && (
-                        <span className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-surface px-2.5 text-xs font-black text-primary ring-1 ring-border">
-                          <Megaphone className="h-3.5 w-3.5" /> {calls.length}
-                        </span>
-                      )}
-                    </>
-                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => setEnlarged(card)}
+                    className={`flex shrink-0 cursor-zoom-in items-center justify-center overflow-hidden rounded-lg ${
+                      photo ? "h-16 w-16" : "h-10 w-10"
+                    }`}
+                  >
+                    <Face card={card} size="text-3xl" />
+                  </button>
+                  {card.label ? (
+                    <span className="min-w-0 flex-1 break-words text-base font-semibold leading-tight text-primary">
+                      {card.label}
+                    </span>
+                  ) : (
+                    <span className="flex-1" />
+                  )}
+                  {canCall && (
+                    <button
+                      type="button"
+                      disabled={mineCalled}
+                      onClick={() => callOut(id)}
+                      aria-label={t("reveal.callOut")}
+                      title={t("reveal.callOut")}
+                      className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-border transition active:scale-90 ${
+                        mineCalled
+                          ? "bg-[var(--color-danger)] text-on-dark"
+                          : "bg-surface text-primary"
+                      } ${surprising && !mineCalled ? "anim-nudge" : ""}`}
+                    >
+                      <Megaphone className="h-4 w-4" />
+                    </button>
+                  )}
+                  {!canCall && calls.length > 0 && (
+                    <span className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-surface px-2.5 text-xs font-black text-primary ring-1 ring-border">
+                      <Megaphone className="h-3.5 w-3.5" /> {calls.length}
+                    </span>
+                  )}
                 </div>
-                {shown && calls.length > 0 && (
+                {calls.length > 0 && (
                   <p className="mt-1 break-words pl-10 text-xs font-semibold text-primary">
                     {t("reveal.calledBy", { names: calls.map((c) => nameOf(c.by)).join(", ") })}
                   </p>

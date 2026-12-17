@@ -366,7 +366,7 @@ export function scenarioDeckPresets(lang) {
     id: deck.id,
     icon: deck.icon,
     name: german ? deck.name[1] : deck.name[0],
-    prompt: "",
+    prompt: pickLang(DECK_PROMPTS[deck.id]?.[0] || GENERIC_PROMPTS[0], german),
     cards: deck.cards.map(([id, emoji, en, de]) => ({
       id,
       type: "emoji",
@@ -374,6 +374,25 @@ export function scenarioDeckPresets(lang) {
       label: german ? de : en,
     })),
   }));
+}
+
+function pickLang(pair, german) {
+  return german ? pair[1] : pair[0];
+}
+
+/** Built-in animals + scenario packs (not host-made photo/emoji decks). */
+export function isPremadeDeck(deck) {
+  if (!deck) return false;
+  if (deck.id === "animals" || DECK_PROMPTS[deck.id]) return true;
+  const names = new Set(SCENARIOS.flatMap((s) => s.name));
+  return names.has(deck.name);
+}
+
+function premadeKey(deck) {
+  if (!deck) return null;
+  if (deck.id === "animals" || DECK_PROMPTS[deck.id]) return deck.id;
+  const match = SCENARIOS.find((s) => s.name.includes(deck.name));
+  return match?.id || null;
 }
 
 /** The icon shown next to a deck: its own, a scenario deck's by name, or a fallback by content. */
@@ -426,88 +445,117 @@ export function builtinLibrary(lang) {
   }));
 }
 
-// [English, German]. They read well for animals, situations and photos alike.
-const PROMPTS = [
+// Generic prompts for custom / photo decks — fit any set of cards.
+const GENERIC_PROMPTS = [
   ["Rank from best to worst", "Sortiere von am besten bis am schlechtesten"],
-  ["Rank from most overrated to least", "Sortiere von am meisten bis am wenigsten überbewertet"],
-  ["Rank by how much the group likes them", "Sortiere danach, wie sehr die Gruppe sie mag"],
-  ["Rank from essential to pointless", "Sortiere von unverzichtbar bis überflüssig"],
-  ["Rank from cozy to stressful", "Sortiere von gemütlich bis stressig"],
+  ["Rank from most underrated to most overrated", "Sortiere von am meisten unterschätzt bis am meisten überbewertet"],
+  ["Rank from most overrated to most underrated", "Sortiere von am meisten überbewertet bis am meisten unterschätzt"],
+  ["Rank from your favorite to your least favorite", "Sortiere von deinem Liebling bis zu deinem Unliebling"],
   ["Rank from what you would pick first to last", "Sortiere danach, was du zuerst wählen würdest, bis zuletzt"],
   ["Rank from most fun to most boring", "Sortiere von am lustigsten bis am langweiligsten"],
-  ["Rank from most to least embarrassing", "Sortiere von am peinlichsten bis am wenigsten peinlich"],
-  ["Rank by what you would want on a perfect Sunday", "Sortiere danach, was du dir für einen perfekten Sonntag wünschst"],
-  ["Rank from most to least likely to happen to you this year", "Sortiere von am wahrscheinlichsten bis am unwahrscheinlichsten, dass es dir dieses Jahr passiert"],
-  ["Rank by how well it describes your week", "Sortiere danach, wie gut es deine Woche beschreibt"],
+  ["Rank by how much the group likes them", "Sortiere danach, wie sehr die Gruppe sie mag"],
+  ["Rank from essential to pointless", "Sortiere von unverzichtbar bis überflüssig"],
   ["Rank from the one you would keep to the one you would skip", "Sortiere von dem, was du behalten würdest, bis zu dem, was du weglässt"],
-  ["Rank by how calm you would stay", "Sortiere danach, wie ruhig du bleiben würdest"],
-  ["Rank by what you would take to a desert island", "Sortiere danach, was du auf eine einsame Insel mitnehmen würdest"],
-  ["Rank from most to least like you", "Sortiere von am meisten bis am wenigsten wie du"],
   ["Rank by who in the group would love it most", "Sortiere danach, wem in der Gruppe es am meisten gefallen würde"],
-  ["Rank from most to least scary", "Sortiere von am gruseligsten bis am harmlosesten"],
-  ["Rank by how much you would tell your friends about it", "Sortiere danach, wie sehr du deinen Freunden davon erzählen würdest"],
-  ["Rank from your favorite to your least favorite", "Sortiere von deinem Liebling bis zu deinem Unliebling"],
-  ["Rank from easiest to hardest to live with", "Sortiere von am einfachsten bis am schwierigsten zum Zusammenleben"],
+  ["Rank from most to least like you", "Sortiere von am meisten bis am wenigsten wie du"],
   ["Rank by how much you would want it in your life", "Sortiere danach, wie sehr du es in deinem Leben haben möchtest"],
-  ["Rank from most to least relaxing", "Sortiere von am entspannendsten bis am anstrengendsten"],
-  ["Rank by what you would defend in a heated group chat argument", "Sortiere danach, was du in einem hitzigen Gruppenchat-Streit verteidigen würdest"],
-  ["Rank by who would survive longest in a zombie apocalypse", "Sortiere danach, wer eine Zombie-Apokalypse am längsten überleben würde"],
-  ["Rank by what you would bring to a first date", "Sortiere danach, was du zu einem ersten Date mitbringen würdest"],
-  ["Rank from most to least likely to be your sixth-grade self's favorite", "Sortiere von am wahrscheinlichsten bis am unwahrscheinlichsten der Liebling deines Ich aus der 6. Klasse"],
-  ["Rank by what you would pick as your last meal", "Sortiere danach, was du als letzte Mahlzeit wählen würdest"],
-  ["Rank by how loud you would cheer if it won an award", "Sortiere danach, wie laut du jubeln würdest, wenn es einen Preis gewinnt"],
-  ["Rank from most to least suspicious", "Sortiere von am verdächtigsten bis am unverdächtigsten"],
-  ["Rank by what you would name your pet after", "Sortiere danach, wonach du dein Haustier benennen würdest"],
-  ["Rank by how well it would do at a talent show", "Sortiere danach, wie gut es bei einer Talentshow abschneiden würde"],
-  ["Rank from most to least likely to text you at 3 a.m.", "Sortiere von am wahrscheinlichsten bis am unwahrscheinlichsten, dir um 3 Uhr nachts zu schreiben"],
-  ["Rank by what you would do with a free Saturday", "Sortiere danach, was du mit einem freien Samstag anfangen würdest"],
-  ["Rank by how much chaos it would bring to a family dinner", "Sortiere danach, wie viel Chaos es bei einem Familienessen stiften würde"],
-  ["Rank from what you would wear every day to never wear again", "Sortiere von dem, was du jeden Tag tragen würdest, bis zu dem, was du nie wieder anziehst"],
-  ["Rank by how fast you would run away from it", "Sortiere danach, wie schnell du davor weglaufen würdest"],
-  ["Rank from the best to the worst roommate", "Sortiere vom besten bis zum schlechtesten Mitbewohner"],
-  ["Rank by how likely it is to be in the group's next vacation", "Sortiere danach, wie wahrscheinlich es im nächsten Gruppenurlaub vorkommt"],
-  ["Rank by how much it would improve a Monday morning", "Sortiere danach, wie sehr es einen Montagmorgen verbessern würde"],
-  ["Rank by what the group would argue about the longest", "Sortiere danach, worüber die Gruppe am längsten streiten würde"],
-  ["Rank by how well it would fit on a movie poster about your life", "Sortiere danach, wie gut es auf ein Filmplakat über dein Leben passt"],
-  ["Rank from the most to the least cringe", "Sortiere von am peinlichsten (Fremdschäm-Faktor) bis am harmlosesten"],
-  ["Rank by who you would trust with your phone password", "Sortiere danach, wem du dein Handy-Passwort anvertrauen würdest"],
-  ["Rank by how much you would pay for it", "Sortiere danach, wie viel du dafür bezahlen würdest"],
-  ["Rank from the most to the least useful on a deserted island", "Sortiere von am nützlichsten bis am nutzlosesten auf einer einsamen Insel"],
-  ["Rank by how it would sound as your ringtone", "Sortiere danach, wie gut es als dein Klingelton klingen würde"],
-  ["Rank by what would make the best group tattoo", "Sortiere danach, was das beste Gruppen-Tattoo abgeben würde"],
-  ["Rank from the most to the least likely to go viral", "Sortiere von am wahrscheinlichsten bis am unwahrscheinlichsten viral zu gehen"],
-  ["Rank by how much you would want it as a superpower", "Sortiere danach, wie gern du es als Superkraft hättest"],
-  ["Rank by what you would still enjoy after the third week", "Sortiere danach, was dir auch nach der dritten Woche noch Spaß machen würde"],
-  ["Rank by how smug you would feel owning it", "Sortiere danach, wie selbstgefällig du dich fühlen würdest, es zu besitzen"],
-  ["Rank by what you would grab first in a fire (not people or pets)", "Sortiere danach, was du bei einem Brand zuerst greifen würdest (keine Menschen oder Tiere)"],
-  ["Rank from the most to the least awkward to bring up at dinner", "Sortiere von am unangenehmsten bis am unproblematischsten beim Abendessen anzusprechen"],
-  ["Rank by who would be the best at it in this group", "Sortiere danach, wer in dieser Gruppe darin am besten wäre"],
-  ["Rank by how well it would work as a team mascot", "Sortiere danach, wie gut es als Team-Maskottchen funktionieren würde"],
-  ["Rank by how much you would trust it to babysit your plants", "Sortiere danach, wie sehr du ihm deine Pflanzen anvertrauen würdest"],
-  ["Rank by how dramatic it would be in a reality show", "Sortiere danach, wie dramatisch es in einer Reality-Show wäre"],
-  ["Rank by what you would pick for a surprise party", "Sortiere danach, was du für eine Überraschungsparty auswählen würdest"],
-  ["Rank by how lucky you would feel if it happened today", "Sortiere danach, wie glücklich du dich fühlen würdest, wenn es heute passiert"],
-  ["Rank by what you would binge on a rainy weekend", "Sortiere danach, was du an einem verregneten Wochenende am Stück genießen würdest"],
-  ["Rank by how annoying it is when someone does it next to you", "Sortiere danach, wie nervig es ist, wenn jemand neben dir damit anfängt"],
   ["Rank from your hot take to your safe take", "Sortiere von deiner gewagtesten bis zu deiner sichersten Meinung"],
+  ["Rank by what the group would argue about the longest", "Sortiere danach, worüber die Gruppe am längsten streiten würde"],
+  ["Rank from most to least embarrassing", "Sortiere von am peinlichsten bis am wenigsten peinlich"],
 ];
 
-export function promptSuggestions(lang) {
+// Deck-specific dice prompts for premade packs.
+const DECK_PROMPTS = {
+  animals: [
+    ["Rank these animals from favorite to least favorite", "Sortiere diese Tiere vom liebsten zum unliebsten"],
+    ["Rank from cutest to least cute", "Sortiere von am niedlichsten bis am wenigsten niedlich"],
+    ["Rank from most to least likely as a pet", "Sortiere von am wahrscheinlichsten bis am unwahrscheinlichsten als Haustier"],
+    ["Rank by who would win in a fair fight", "Sortiere danach, wer einen fairen Kampf gewinnen würde"],
+    ["Rank from most to least chaotic roommate", "Sortiere vom chaotischsten bis zum ruhigsten Mitbewohner"],
+    ["Rank by how well it would survive a zombie apocalypse", "Sortiere danach, wie gut es eine Zombie-Apokalypse überleben würde"],
+  ],
+  food: [
+    ["Rank these from best to worst tasting", "Sortiere diese von am besten bis am schlechtesten schmeckend"],
+    ["Rank from most overrated to most underrated food", "Sortiere von am meisten überbewertet bis am meisten unterschätzt"],
+    ["Rank by what you would eat every day", "Sortiere danach, was du jeden Tag essen würdest"],
+    ["Rank from most to least likely as your last meal", "Sortiere von am wahrscheinlichsten bis am unwahrscheinlichsten als letzte Mahlzeit"],
+    ["Rank by what you would order on a first date", "Sortiere danach, was du bei einem ersten Date bestellen würdest"],
+    ["Rank from comfort food to fancy food", "Sortiere von Comfort Food bis Fine Dining"],
+  ],
+  weekend: [
+    ["Rank these from the perfect weekend to the worst", "Sortiere vom perfekten zum schlimmsten Wochenende"],
+    ["Rank by what you would actually do this Saturday", "Sortiere danach, was du diesen Samstag wirklich machen würdest"],
+    ["Rank from most to least relaxing", "Sortiere von am entspannendsten bis am anstrengendsten"],
+    ["Rank by what the group should plan next", "Sortiere danach, was die Gruppe als Nächstes planen sollte"],
+    ["Rank from cozy to adventurous", "Sortiere von gemütlich bis abenteuerlich"],
+  ],
+  breakfast: [
+    ["Rank these breakfasts from best to worst", "Sortiere diese Frühstücke von am besten bis am schlechtesten"],
+    ["Rank by what you would eat every morning", "Sortiere danach, was du jeden Morgen essen würdest"],
+    ["Rank from most to least filling", "Sortiere von am sättigendsten bis am leichtesten"],
+    ["Rank by what you would serve guests", "Sortiere danach, was du Gästen servieren würdest"],
+    ["Rank from weekday rush to lazy Sunday", "Sortiere vom Wochentags-Stress bis zum gemütlichen Sonntag"],
+  ],
+  powers: [
+    ["Rank these superpowers from most wanted to least", "Sortiere diese Superkräfte von am begehrtesten bis am wenigsten"],
+    ["Rank by which power you would trust yourself with", "Sortiere danach, welcher Kraft du dir selbst am meisten vertrauen würdest"],
+    ["Rank from most useful day-to-day to least", "Sortiere von am nützlichsten im Alltag bis am nutzlosesten"],
+    ["Rank by which power would cause the most chaos", "Sortiere danach, welche Kraft das meiste Chaos anrichten würde"],
+    ["Rank from most to least likely to get you into trouble", "Sortiere von am wahrscheinlichsten bis am unwahrscheinlichsten, dich in Schwierigkeiten zu bringen"],
+  ],
+  places: [
+    ["Rank these trips from dream to nightmare", "Sortiere diese Reiseziele vom Traum zum Albtraum"],
+    ["Rank by where you would go next with the group", "Sortiere danach, wohin du als Nächstes mit der Gruppe gehen würdest"],
+    ["Rank from most to least relaxing vacation", "Sortiere vom entspanntesten bis zum anstrengendsten Urlaub"],
+    ["Rank by where you would live for a year", "Sortiere danach, wo du ein Jahr lang leben würdest"],
+    ["Rank from bucket-list to been-there-done-that", "Sortiere von der Bucket List bis zu schon-mal-da-gewesen"],
+  ],
+  "good-situations": [
+    ["Rank from happiest to least exciting", "Sortiere von am glücklichsten bis am wenigsten aufregend"],
+    ["Rank by what you want to happen most", "Sortiere danach, was du am meisten erleben möchtest"],
+    ["Rank from most memorable to most ordinary", "Sortiere von am einprägsamsten bis am alltäglichsten"],
+    ["Rank by what would make the best story later", "Sortiere danach, was später die beste Geschichte abgeben würde"],
+    ["Rank from most to least likely this year", "Sortiere von am wahrscheinlichsten bis am unwahrscheinlichsten dieses Jahr"],
+  ],
+  "bad-situations": [
+    ["Rank from worst to least bad", "Sortiere von am schlimmsten bis am erträglichsten"],
+    ["Rank by how stressful it would feel", "Sortiere danach, wie stressig es sich anfühlen würde"],
+    ["Rank from most to least likely to happen to you", "Sortiere von am wahrscheinlichsten bis am unwahrscheinlichsten, dass es dir passiert"],
+    ["Rank by how well you would handle it", "Sortiere danach, wie gut du damit klarkommen würdest"],
+    ["Rank from most embarrassing to most annoying", "Sortiere von am peinlichsten bis am nervigsten"],
+  ],
+};
+
+function localizePairs(pairs, lang) {
   const index = lang === "de" ? 1 : 0;
-  return PROMPTS.map((entry) => entry[index]);
+  return pairs.map((entry) => entry[index]);
 }
 
-/** A random prompt that differs from `current` (when there is another one). */
-export function randomPrompt(lang, current = "") {
-  const all = promptSuggestions(lang);
+export function promptSuggestions(lang, deck) {
+  const key = premadeKey(deck);
+  if (key && DECK_PROMPTS[key]) return localizePairs(DECK_PROMPTS[key], lang);
+  if (isPremadeDeck(deck) && deck?.prompt) {
+    // Premade with a stored prompt but no pool: still prefer generics + that prompt.
+    return [deck.prompt, ...localizePairs(GENERIC_PROMPTS, lang)];
+  }
+  return localizePairs(GENERIC_PROMPTS, lang);
+}
+
+/** Random prompt for the active deck: specific for premade, generic for custom. */
+export function randomPrompt(lang, current = "", deck = null) {
+  const all = promptSuggestions(lang, deck);
   const options = all.filter((p) => p !== current);
   const pool = options.length ? options : all;
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
 export function promptForDeck(deck, lang) {
-  if (deck?.prompt) return deck.prompt;
-  return randomPrompt(lang);
+  if (isPremadeDeck(deck)) {
+    if (deck?.prompt) return deck.prompt;
+    return randomPrompt(lang, "", deck);
+  }
+  // Custom decks: start from a generic prompt that fits any cards.
+  return randomPrompt(lang, "", null);
 }
 
 const DECK_LIBRARY_KEY = "sympathie.decks";

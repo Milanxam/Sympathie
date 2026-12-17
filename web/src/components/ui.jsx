@@ -1,9 +1,60 @@
-import { createContext, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { X } from "lucide-react";
+import { Image as ImageIcon, X } from "lucide-react";
 import { resolveSrc } from "../net.js";
 import { useI18n } from "../i18n.js";
 import { assignTones, playerToneOrder, swatchFor, swatchInk } from "../theme.js";
+
+/** Card / deck photo that never shows the browser's broken-image icon. */
+export function SafeImage({
+  src,
+  alt = "",
+  className = "",
+  imgClassName = "h-full w-full object-cover",
+  style,
+  onLoad,
+  onError,
+  draggable = false,
+  ...rest
+}) {
+  const [status, setStatus] = useState("loading");
+  useEffect(() => {
+    setStatus("loading");
+  }, [src]);
+
+  const showPlaceholder = !src || status !== "ok";
+  return (
+    <span
+      className={`relative inline-flex items-center justify-center overflow-hidden bg-surface-muted ${className}`}
+      style={style}
+    >
+      {showPlaceholder && (
+        <span className="absolute inset-0 flex items-center justify-center text-faint" aria-hidden>
+          <ImageIcon className="h-[42%] w-[42%] max-h-8 max-w-8 opacity-70" strokeWidth={1.6} />
+        </span>
+      )}
+      {src ? (
+        <img
+          {...rest}
+          src={src}
+          alt={alt}
+          draggable={draggable}
+          onLoad={(e) => {
+            setStatus("ok");
+            onLoad?.(e);
+          }}
+          onError={(e) => {
+            setStatus("err");
+            onError?.(e);
+          }}
+          className={`${imgClassName} transition-opacity duration-200 ${
+            status === "ok" ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      ) : null}
+    </span>
+  );
+}
 
 // Shared input styling — always uses CSS theme variables.
 export const inputClass =
@@ -138,21 +189,15 @@ export function Avatar({ name, id, size = "md" }) {
 // ---- Card faces ------------------------------------------------------------
 
 export function CardFace({ card, rank, compact, onZoom, tone }) {
-  if (!card) {
-    return (
-      <div className="flex items-center justify-center rounded-xl bg-surface-muted p-3 text-faint">
-        ?
-      </div>
-    );
-  }
+  if (!card) return null;
   const media =
     card.type === "image" ? (
-      <img
+      <SafeImage
         src={resolveSrc(card.src)}
         alt={card.label || ""}
         className={
           (compact ? "h-10 w-10" : "h-14 w-14") +
-          " shrink-0 rounded-xl object-cover ring-1 ring-border"
+          " shrink-0 rounded-xl ring-1 ring-border"
         }
       />
     ) : card.emoji ? (
@@ -269,15 +314,15 @@ function ZoomableImage({ src, alt }) {
       onPointerCancel={onPointerUp}
       onDoubleClick={() => setT({ scale: 1, x: 0, y: 0 })}
     >
-      <img
+      <SafeImage
         src={src}
         alt={alt}
-        draggable={false}
+        className="max-h-96 w-full bg-transparent"
+        imgClassName="max-h-96 w-full select-none object-contain"
         style={{
           transform: `translate(${t.x}px, ${t.y}px) scale(${t.scale})`,
           touchAction: "none",
         }}
-        className="max-h-96 w-full select-none object-contain"
       />
     </div>
   );

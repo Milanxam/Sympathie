@@ -61,8 +61,8 @@ function AccountEntry() {
   );
 }
 
-// The whole screen is one viewport tall: the illustration takes whatever space
-// is left, the form keeps its size, and landscape phones get two columns.
+// One centered column on every size: language, art, title, then the form
+// stacked underneath — no side-by-side layout on tablet or desktop.
 export default function Home({ onStart, initialCode = "" }) {
   const { t, lang, setLang } = useI18n();
   const [mode, setMode] = useState(initialCode ? "join" : null);
@@ -94,8 +94,12 @@ export default function Home({ onStart, initialCode = "" }) {
 
   return (
     <Screen fit wide>
-      <div className={`mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col gap-5 pb-3 short:gap-2 transition-opacity duration-300 ${artReady ? "opacity-100" : "opacity-0"} justify-center land:max-w-none land:flex-row land:items-stretch land:gap-8 land:pb-2 lg:max-w-5xl lg:flex-row lg:items-center lg:gap-16 lg:pb-6`}>
-        <section className="flex min-h-0 min-w-0 shrink flex-col items-center justify-center text-center land:flex-1 lg:flex-1">
+      <div
+        className={`mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col items-center justify-center gap-4 pb-3 transition-opacity duration-300 short:gap-2 sm:max-w-lg lg:max-w-xl ${
+          artReady ? "opacity-100" : "opacity-0"
+        }`}
+      >
+        <section className="flex w-full min-h-0 shrink flex-col items-center justify-center text-center">
           <div
             className="mb-2 flex shrink-0 justify-center gap-2"
             role="group"
@@ -124,7 +128,7 @@ export default function Home({ onStart, initialCode = "" }) {
             })}
           </div>
 
-          <div className="flex min-h-0 w-full shrink justify-center py-3 lg:py-4">
+          <div className="flex min-h-0 w-full shrink justify-center py-2 sm:py-3">
             <img
               ref={artRef}
               src="/home-mark.webp"
@@ -132,7 +136,7 @@ export default function Home({ onStart, initialCode = "" }) {
               onLoad={() => setArtReady(true)}
               onError={() => setArtReady(true)}
               decoding="async"
-              className="h-auto min-h-0 w-full max-w-sm shrink object-contain max-h-[34dvh] land:max-h-[62dvh] land:max-w-none lg:max-h-[46dvh] lg:max-w-md"
+              className="h-auto min-h-0 w-full max-w-sm shrink object-contain max-h-[28dvh] sm:max-h-[32dvh] lg:max-h-[36dvh]"
             />
           </div>
 
@@ -147,7 +151,7 @@ export default function Home({ onStart, initialCode = "" }) {
           </p>
         </section>
 
-        <section className="flex w-full shrink-0 flex-col gap-2.5 px-3 short:gap-2 land:w-auto land:min-w-0 land:flex-1 land:shrink land:justify-center lg:w-auto lg:max-w-md lg:flex-1 lg:justify-center lg:px-0 land:px-0">
+        <section className="flex w-full shrink-0 flex-col gap-2.5 px-3 short:gap-2 sm:max-w-md sm:px-0">
           <label className="block">
             <span className={labelClass}>{t("home.name")}</span>
             <input

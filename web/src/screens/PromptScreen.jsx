@@ -54,7 +54,7 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
     if (!deck) return;
     setDeckId(id);
     setCards(drawCards(deck, 5));
-    if (!prompt.trim()) setPrompt(promptForDeck(deck, lang));
+    setPrompt(promptForDeck(deck, lang));
   }
 
   function reshuffle() {
@@ -92,7 +92,7 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
       </label>
       <button
         type="button"
-        onClick={() => setPrompt((current) => randomPrompt(lang, current))}
+        onClick={() => setPrompt((current) => randomPrompt(lang, current, selectedDeck))}
         className="-mt-2 mb-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-surface-muted px-4 py-2.5 text-sm font-bold text-primary ring-1 ring-border transition active:scale-95"
       >
         <Dices className="h-5 w-5" /> {t("prompt.random")}
