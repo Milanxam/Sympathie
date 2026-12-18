@@ -306,9 +306,16 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
                 className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-surface-muted ring-1 ring-border"
               >
                 {c.type === "image" ? (
-                  <SafeImage src={resolveSrc(c.src)} alt="" className="h-full w-full" />
+                  <SafeImage
+                    src={resolveSrc(c.src)}
+                    alt=""
+                    className="h-full w-full"
+                    imgClassName="h-full w-full object-cover"
+                  />
                 ) : c.emoji ? (
-                  <span className="text-3xl">{c.emoji}</span>
+                  <span className="emoji-tile emoji-tile-lg" aria-hidden>
+                    {c.emoji}
+                  </span>
                 ) : (
                   <span className="line-clamp-3 px-1.5 text-center text-xs font-semibold leading-tight text-primary">
                     {c.label}
@@ -408,7 +415,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
                           imgClassName="h-full w-full object-cover"
                         />
                       ) : (
-                        <span className="text-lg">{c.emoji}</span>
+                        <span className="emoji-tile emoji-tile-sm">{c.emoji}</span>
                       )}
                     </span>
                   ))}

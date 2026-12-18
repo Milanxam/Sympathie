@@ -101,6 +101,31 @@ textarea {
   font-size: 16px;
 }
 
+/* Emoji tiles: iOS paints emoji larger than the font-size box; keep them
+   visually matched to photo tiles of the same outer size. */
+.emoji-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  line-height: 1;
+  font-size: 1.5rem;
+  transform: scale(0.88);
+  transform-origin: center;
+}
+.emoji-tile-sm {
+  font-size: 1.05rem;
+  transform: scale(0.9);
+}
+.emoji-tile-lg {
+  font-size: 2rem;
+  transform: scale(0.85);
+}
+.emoji-tile-xl {
+  font-size: 3.25rem;
+  transform: scale(0.82);
+}
+
 /* Semantic theme utilities — use these so the whole app follows theme.js. */
 @layer utilities {
   .bg-page {

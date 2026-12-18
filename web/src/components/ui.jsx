@@ -76,13 +76,17 @@ export const inputClass =
 
 // ---- Screen scaffold -------------------------------------------------------
 
-/** Full-height screen. `fit` keeps the page inside the viewport. */
+/** Full-height screen. `fit` keeps the page inside the viewport (no page scroll). */
 export function Screen({ children, footer, fit = false, wide = false }) {
   const width = wide
     ? "max-w-md sm:max-w-2xl lg:max-w-5xl"
     : "max-w-md sm:max-w-xl lg:max-w-2xl";
   return (
-    <div className={`flex flex-col bg-transparent text-primary ${fit ? "h-dvh overflow-hidden" : "min-h-dvh"}`}>
+    <div
+      className={`flex flex-col bg-transparent text-primary ${
+        fit ? "h-dvh max-h-dvh overflow-hidden overscroll-none" : "min-h-dvh"
+      }`}
+    >
       <div className={`safe-top mx-auto flex w-full ${width} min-h-0 flex-1 flex-col px-4 sm:px-6`}>
         {children}
       </div>
@@ -202,21 +206,51 @@ export function Avatar({ name, id, size = "md" }) {
 
 // ---- Card faces ------------------------------------------------------------
 
-export function CardFace({ card, rank, compact, onZoom, tone }) {
+/** Photo or emoji in a fixed square so iOS emoji and images match. */
+export function CardMedia({ card, size = "md", className = "", imgClassName = "" }) {
   if (!card) return null;
-  const media =
-    card.type === "image" ? (
+  const box =
+    size === "sm"
+      ? "h-8 w-8 rounded-md"
+      : size === "compact"
+        ? "h-10 w-10 rounded-xl"
+        : size === "lg"
+          ? "h-16 w-16 rounded-xl"
+          : size === "fill"
+            ? "h-full w-full min-h-0 min-w-0 rounded-xl"
+            : "h-14 w-14 rounded-xl";
+  const emojiClass =
+    size === "sm"
+      ? "emoji-tile emoji-tile-sm"
+      : size === "lg" || size === "fill"
+        ? "emoji-tile emoji-tile-lg"
+        : "emoji-tile";
+  if (card.type === "image") {
+    return (
       <SafeImage
         src={resolveSrc(card.src)}
         alt={card.label || ""}
-        className={
-          (compact ? "h-10 w-10" : "h-14 w-14") +
-          " shrink-0 rounded-xl ring-1 ring-border"
-        }
+        className={`shrink-0 overflow-hidden ring-1 ring-border ${box} ${className}`}
+        imgClassName={`h-full w-full object-cover ${imgClassName}`}
       />
-    ) : card.emoji ? (
-      <span className={compact ? "text-3xl" : "text-4xl"}>{card.emoji}</span>
-    ) : null;
+    );
+  }
+  if (card.emoji) {
+    return (
+      <span
+        className={`flex shrink-0 items-center justify-center overflow-hidden bg-surface-muted ring-1 ring-border ${box} ${className}`}
+        aria-hidden
+      >
+        <span className={emojiClass}>{card.emoji}</span>
+      </span>
+    );
+  }
+  return null;
+}
+
+export function CardFace({ card, rank, compact, onZoom, tone }) {
+  if (!card) return null;
+  const media = <CardMedia card={card} size={compact ? "compact" : "md"} />;
   return (
     <div className="flex items-center gap-3">
       {rank != null && (
@@ -371,7 +405,11 @@ export function Lightbox({ card, onClose }) {
               <ZoomableImage src={resolveSrc(card.src)} alt={card.label || ""} />
             ) : (
               <div className="flex aspect-square w-full flex-col items-center justify-center gap-4 bg-surface-muted">
-                {card.emoji && <span className="text-8xl">{card.emoji}</span>}
+                {card.emoji && (
+                  <span className="flex h-28 w-28 items-center justify-center overflow-hidden" aria-hidden>
+                    <span className="emoji-tile emoji-tile-xl">{card.emoji}</span>
+                  </span>
+                )}
                 {card.label && (
                   <span className="px-4 text-center text-3xl font-bold text-primary">
                     {card.label}

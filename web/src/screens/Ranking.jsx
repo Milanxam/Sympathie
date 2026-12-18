@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Reorder } from "framer-motion";
 import { Check, Eye, GripVertical, Lock } from "lucide-react";
-import { Screen, Brand, Button, Avatar, Lightbox, SafeImage, useCardTones } from "../components/ui.jsx";
+import { Screen, Brand, Button, Avatar, Lightbox, CardMedia, useCardTones } from "../components/ui.jsx";
 import { useI18n } from "../i18n.js";
-import { resolveSrc } from "../net.js";
 import { swatchInk } from "../theme.js";
 
 // One draggable row. The whole row is the drag handle, except the card picture:
@@ -33,20 +32,9 @@ function RankRow({ card, index, onZoom, color }) {
             type="button"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={() => onZoom(card)}
-            className="flex h-full max-h-28 min-h-0 shrink-0 cursor-zoom-in items-center"
+            className="h-14 w-14 shrink-0 cursor-zoom-in"
           >
-            {card.type === "image" ? (
-              <SafeImage
-                src={resolveSrc(card.src)}
-                alt={card.label || ""}
-                className="aspect-square h-full max-h-full w-auto rounded-xl ring-1 ring-border"
-                imgClassName="h-full w-full object-cover"
-              />
-            ) : (
-              <span className="flex aspect-square h-full max-h-full items-center justify-center text-5xl">
-                {card.emoji}
-              </span>
-            )}
+            <CardMedia card={card} size="md" />
           </button>
         )}
         <span
@@ -155,15 +143,7 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
                       onClick={() => setEnlarged(cardById[id])}
                       className="shrink-0 cursor-zoom-in"
                     >
-                      {cardById[id]?.type === "image" ? (
-                        <SafeImage
-                          src={resolveSrc(cardById[id]?.src)}
-                          alt=""
-                          className="h-9 w-9 rounded-lg"
-                        />
-                      ) : (
-                        <span className="text-2xl">{cardById[id]?.emoji}</span>
-                      )}
+                      <CardMedia card={cardById[id]} size="compact" />
                     </button>
                   )}
                   <span className="truncate text-sm font-semibold text-primary">
