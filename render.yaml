@@ -9,8 +9,8 @@
 #   DATA_DIR=/var/data          only after a disk is mounted at /var/data
 #
 # Vercel (Root Directory = web), set before building:
-#   VITE_WS_BASE=wss://sympathie-api.onrender.com
-#   VITE_HTTP_BASE=https://sympathie-api.onrender.com
+#   VITE_WS_BASE=wss://sympathie.onrender.com
+#   VITE_HTTP_BASE=https://sympathie.onrender.com
 
 services:
   - type: web

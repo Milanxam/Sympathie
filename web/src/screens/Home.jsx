@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Plus, LogIn, UserRound, X } from "lucide-react";
-import { Screen, Button } from "../components/ui.jsx";
+import { Screen, Button, Spinner } from "../components/ui.jsx";
 import AccountBox from "../components/AccountBox.jsx";
 import { useAuth } from "../auth.js";
 import { useI18n } from "../i18n.js";
+import { wakeBackend } from "../net.js";
 
 const fieldClass =
   "w-full rounded-2xl bg-surface-muted px-4 py-2.5 text-left text-[15px] font-medium text-primary outline-none ring-1 ring-border placeholder:text-left placeholder:font-normal placeholder:text-faint focus:ring-2 focus:ring-[var(--color-accent)] short:py-2";
@@ -76,27 +77,50 @@ export default function Home({
   const [name, setName] = useState(initialName || previousRoom?.name || "");
   const [code, setCode] = useState(initialCode || "");
   const [artReady, setArtReady] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState("");
   const artRef = useRef(null);
+  const wakeAbortRef = useRef(null);
 
   // The page and its illustration appear together: nothing shows until the
   // picture has loaded, with a short fallback so a slow image never blocks it.
   useEffect(() => {
     if (artRef.current?.complete) setArtReady(true);
     const timer = setTimeout(() => setArtReady(true), 1500);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      wakeAbortRef.current?.abort();
+    };
   }, []);
 
   const trimmedName = name.trim();
 
+  async function beginGame(next) {
+    if (starting) return;
+    setStartError("");
+    setStarting(true);
+    const ctrl = new AbortController();
+    wakeAbortRef.current?.abort();
+    wakeAbortRef.current = ctrl;
+    const ok = await wakeBackend({ timeoutMs: 90000, signal: ctrl.signal });
+    if (ctrl.signal.aborted) return;
+    if (!ok) {
+      setStarting(false);
+      setStartError(t("home.serverUnavailable"));
+      return;
+    }
+    onStart(next);
+  }
+
   function handleHost() {
-    if (!trimmedName) return;
-    onStart({ code: randomCode(), name: trimmedName, fresh: true });
+    if (!trimmedName || starting) return;
+    beginGame({ code: randomCode(), name: trimmedName, fresh: true });
   }
 
   function handleJoin() {
     const c = code.trim();
-    if (!trimmedName || !/^[0-9]{4}$/.test(c)) return;
-    onStart({ code: c, name: trimmedName });
+    if (!trimmedName || starting || !/^[0-9]{4}$/.test(c)) return;
+    beginGame({ code: c, name: trimmedName });
   }
 
   return (
@@ -201,17 +225,33 @@ export default function Home({
                 </Button>
                 <Button
                   onClick={handleJoin}
-                  disabled={!trimmedName || code.trim().length !== 4}
+                  disabled={!trimmedName || starting || code.trim().length !== 4}
                   className={compactButton}
                 >
-                  {t("home.joinSubmit")} <ArrowRight className="h-5 w-5" />
+                  {starting ? (
+                    <>
+                      <Spinner /> {t("home.wakingServer")}
+                    </>
+                  ) : (
+                    <>
+                      {t("home.joinSubmit")} <ArrowRight className="h-5 w-5" />
+                    </>
+                  )}
                 </Button>
               </div>
+              {startError && (
+                <p className="text-center text-sm font-medium text-muted">{startError}</p>
+              )}
             </>
           ) : (
             <>
-              <Button onClick={handleHost} disabled={!trimmedName} className={compactButton}>
-                <Plus className="h-5 w-5" /> {t("home.host")}
+              <Button
+                onClick={handleHost}
+                disabled={!trimmedName || starting}
+                className={compactButton}
+              >
+                {starting ? <Spinner /> : <Plus className="h-5 w-5" />}{" "}
+                {starting ? t("home.wakingServer") : t("home.host")}
               </Button>
               <Button
                 variant="secondary"
@@ -219,10 +259,14 @@ export default function Home({
                   setCode(previousRoom?.code || "");
                   setMode("join");
                 }}
+                disabled={starting}
                 className={compactButton}
               >
                 <LogIn className="h-5 w-5" /> {t("home.join")}
               </Button>
+              {startError && (
+                <p className="text-center text-sm font-medium text-muted">{startError}</p>
+              )}
               <AccountEntry />
             </>
           )}
