@@ -76,7 +76,8 @@ export const inputClass =
 
 // ---- Screen scaffold -------------------------------------------------------
 
-/** Full-height screen. `fit` keeps the page inside the viewport (no page scroll). */
+/** Full-height screen. `fit` keeps the page inside the viewport (no page scroll)
+ *  and uses balanced safe-area padding so content can sit truly centered. */
 export function Screen({ children, footer, fit = false, wide = false }) {
   const width = wide
     ? "max-w-md sm:max-w-2xl lg:max-w-5xl"
@@ -87,7 +88,13 @@ export function Screen({ children, footer, fit = false, wide = false }) {
         fit ? "h-dvh max-h-dvh overflow-hidden overscroll-none" : "min-h-dvh"
       }`}
     >
-      <div className={`safe-top mx-auto flex w-full ${width} min-h-0 flex-1 flex-col px-4 sm:px-6`}>
+      <div
+        className={`mx-auto flex w-full ${width} min-h-0 flex-1 flex-col px-4 sm:px-6 ${
+          fit
+            ? "pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+            : "safe-top"
+        }`}
+      >
         {children}
       </div>
       {footer && (
