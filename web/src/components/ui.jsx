@@ -18,8 +18,17 @@ export function SafeImage({
   ...rest
 }) {
   const [status, setStatus] = useState("loading");
+  const imgRef = useRef(null);
+
+  // Reset when src changes, and pick up cache hits (onLoad may not fire again).
   useEffect(() => {
     setStatus("loading");
+    const img = imgRef.current;
+    if (!src) return undefined;
+    if (img?.complete) {
+      setStatus(img.naturalWidth > 0 ? "ok" : "err");
+    }
+    return undefined;
   }, [src]);
 
   const showPlaceholder = !src || status !== "ok";
@@ -36,8 +45,13 @@ export function SafeImage({
       {src ? (
         <img
           {...rest}
+          key={src}
+          ref={imgRef}
           src={src}
           alt={alt}
+          loading="eager"
+          decoding="async"
+          referrerPolicy="no-referrer"
           draggable={draggable}
           onLoad={(e) => {
             setStatus("ok");

@@ -12,7 +12,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { deckIcon, newCardId, newId } from "../decks.js";
+import { newCardId, newId } from "../decks.js";
 import { assignTones, deckToneOrder } from "../theme.js";
 import { useI18n } from "../i18n.js";
 import { uploadImage, resolveSrc, importSearchedImage, searchBoard } from "../net.js";
@@ -370,8 +370,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
                 >
                   {active && <Check className="h-3.5 w-3.5" />}
                 </span>
-                <span className="shrink-0 text-lg" aria-hidden>{deckIcon(d)}</span>
-                <span className="flex-1 truncate font-semibold text-primary">{d.name}</span>
+                <span className="min-w-0 flex-1 truncate font-semibold text-primary">{d.name}</span>
                 <span className="text-xs text-muted">{d.cards.length}</span>
                 <button
                   onClick={(e) => {
@@ -402,7 +401,12 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
                       className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface ring-1 ring-border"
                     >
                       {c.type === "image" ? (
-                        <SafeImage src={resolveSrc(c.src)} alt="" className="h-full w-full" />
+                        <SafeImage
+                          src={resolveSrc(c.src)}
+                          alt=""
+                          className="h-8 w-8"
+                          imgClassName="h-full w-full object-cover"
+                        />
                       ) : (
                         <span className="text-lg">{c.emoji}</span>
                       )}
