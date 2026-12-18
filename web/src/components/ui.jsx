@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Image as ImageIcon, X } from "lucide-react";
 import { resolveSrc } from "../net.js";
@@ -303,24 +304,35 @@ function ZoomableImage({ src, alt }) {
   const [t, setT] = useState({ scale: 1, x: 0, y: 0 });
   const pointers = useRef(new Map());
   const gesture = useRef(null);
+  const transformRef = useRef(t);
+  transformRef.current = t;
+
+  // Fresh gesture state whenever the enlarged image changes (iOS reuses the overlay).
+  useEffect(() => {
+    setT({ scale: 1, x: 0, y: 0 });
+    pointers.current.clear();
+    gesture.current = null;
+  }, [src]);
 
   function onPointerDown(e) {
+    e.preventDefault();
     e.currentTarget.setPointerCapture?.(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const cur = transformRef.current;
     if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()];
       gesture.current = {
         type: "pinch",
         startDist: dist(a, b) || 1,
-        startScale: t.scale,
+        startScale: cur.scale,
       };
     } else {
       gesture.current = {
         type: "pan",
         px: e.clientX,
         py: e.clientY,
-        startX: t.x,
-        startY: t.y,
+        startX: cur.x,
+        startY: cur.y,
       };
     }
   }
@@ -334,12 +346,12 @@ function ZoomableImage({ src, alt }) {
       const [a, b] = [...pointers.current.values()];
       const scale = clamp(g.startScale * (dist(a, b) / g.startDist), 1, 5);
       setT((p) => ({ ...p, scale }));
-    } else if (g.type === "pan" && t.scale > 1) {
-      setT((p) => ({
-        ...p,
+    } else if (g.type === "pan" && transformRef.current.scale > 1) {
+      setT({
+        scale: transformRef.current.scale,
         x: g.startX + (e.clientX - g.px),
         y: g.startY + (e.clientY - g.py),
-      }));
+      });
     }
   }
 
@@ -350,19 +362,21 @@ function ZoomableImage({ src, alt }) {
       setT((p) => (p.scale <= 1.03 ? { scale: 1, x: 0, y: 0 } : p));
     } else {
       const [pt] = [...pointers.current.values()];
+      const cur = transformRef.current;
       gesture.current = {
         type: "pan",
         px: pt.x,
         py: pt.y,
-        startX: t.x,
-        startY: t.y,
+        startX: cur.x,
+        startY: cur.y,
       };
     }
   }
 
   return (
     <div
-      className="flex max-h-96 w-full touch-none items-center justify-center overflow-hidden"
+      className="flex max-h-[min(80dvh,720px)] w-full touch-none items-center justify-center overflow-hidden"
+      style={{ touchAction: "none", WebkitUserSelect: "none" }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -372,8 +386,8 @@ function ZoomableImage({ src, alt }) {
       <SafeImage
         src={src}
         alt={alt}
-        className="max-h-96 w-full bg-transparent"
-        imgClassName="max-h-96 w-full select-none object-contain"
+        className="max-h-[min(80dvh,720px)] w-full bg-transparent"
+        imgClassName="max-h-[min(80dvh,720px)] w-full select-none object-contain"
         style={{
           transform: `translate(${t.x}px, ${t.y}px) scale(${t.scale})`,
           touchAction: "none",
@@ -385,33 +399,56 @@ function ZoomableImage({ src, alt }) {
 
 export function Lightbox({ card, onClose }) {
   const { t } = useI18n();
-  return (
+
+  useEffect(() => {
+    if (!card) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function onKey(e) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [card, onClose]);
+
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <AnimatePresence>
       {card && (
         <motion.div
+          key="lightbox"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-overlay p-5"
+          className="fixed inset-0 z-[120] flex flex-col items-center justify-center bg-overlay p-4 safe-top"
+          style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}
         >
           <button
-            onClick={onClose}
-            className="absolute right-4 top-4 flex min-h-11 items-center gap-1 rounded-full bg-surface px-4 py-2 text-sm font-bold text-primary"
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClose();
+            }}
+            className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-10 flex min-h-11 items-center gap-1 rounded-full bg-surface px-4 py-2 text-sm font-bold text-primary ring-1 ring-border"
           >
             <X className="h-5 w-5" /> {t("light.close")}
           </button>
           <motion.div
-            initial={{ scale: 0.85 }}
+            initial={{ scale: 0.92 }}
             animate={{ scale: 1 }}
-            exit={{ scale: 0.85 }}
+            exit={{ scale: 0.92 }}
             onClick={(e) => e.stopPropagation()}
-            className="flex w-full max-w-sm items-center justify-center overflow-hidden rounded-3xl bg-surface-muted"
+            className="flex w-full max-w-lg items-center justify-center overflow-hidden rounded-3xl bg-surface-muted ring-1 ring-border"
           >
             {card.type === "image" ? (
               <ZoomableImage src={resolveSrc(card.src)} alt={card.label || ""} />
             ) : (
-              <div className="flex aspect-square w-full flex-col items-center justify-center gap-4 bg-surface-muted">
+              <div className="flex aspect-square w-full max-h-[min(80dvh,720px)] flex-col items-center justify-center gap-4 bg-surface-muted">
                 {card.emoji && (
                   <span className="flex h-28 w-28 items-center justify-center overflow-hidden" aria-hidden>
                     <span className="emoji-tile emoji-tile-xl">{card.emoji}</span>
@@ -426,16 +463,15 @@ export function Lightbox({ card, onClose }) {
             )}
           </motion.div>
           {card.label && card.type === "image" && (
-            <p className="mt-3 text-base font-semibold text-on-dark">
-              {card.label}
-            </p>
+            <p className="mt-3 text-base font-semibold text-on-dark">{card.label}</p>
           )}
           <p className="mt-2 text-sm text-on-dark opacity-80">
             {card.type === "image" ? t("light.zoomHint") : t("light.tapClose")}
           </p>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }
 

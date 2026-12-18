@@ -156,29 +156,36 @@ export default function PinterestPicker({ onAdd, onSave, disabled, addLabel, emb
       )}
 
       {items.length > 0 && (
-        <div className="mt-3 grid grid-cols-3 gap-2">
+        <div className="mt-3 grid grid-cols-3 gap-2.5">
           {items.map((item) => {
             const on = !!picked[item.id];
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => toggle(item.id)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  toggle(item.id);
+                }}
                 aria-pressed={on}
-                className={`relative aspect-square overflow-hidden rounded-xl ring-2 ${
-                  on ? "ring-[var(--color-accent)]" : "ring-transparent"
+                className={`relative aspect-square touch-manipulation overflow-hidden rounded-xl ring-2 transition ${
+                  on ? "ring-[var(--color-accent-text)] ring-offset-2 ring-offset-[var(--color-bg)]" : "ring-border"
                 }`}
               >
                 <SafeImage
                   src={item.image}
                   alt={item.title || ""}
                   className="h-full w-full"
+                  imgClassName="h-full w-full object-cover"
                 />
-                {on && (
-                  <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-xs font-black text-on-accent">
-                    ✓
-                  </span>
-                )}
+                <span
+                  className={`absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full text-sm font-black shadow ${
+                    on ? "bg-accent text-on-accent" : "bg-surface/90 text-soft ring-1 ring-border"
+                  }`}
+                >
+                  {on ? "✓" : ""}
+                </span>
               </button>
             );
           })}
