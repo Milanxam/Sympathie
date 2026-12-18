@@ -119,12 +119,15 @@ export default function App() {
   const [boot] = useState(bootstrap);
   const [session, setSession] = useState(boot.session);
   const [initialCode] = useState(boot.initialCode);
-  const [previousRoom] = useState(boot.previousRoom);
+  const [previousRoom, setPreviousRoom] = useState(boot.previousRoom);
   const [initialName] = useState(boot.initialName);
   const [playerId, setPlayerId] = useState(boot.playerId);
 
   function start(next) {
-    const id = /^[a-z0-9]{8,32}$/.test(playerId) ? playerId : createPlayerId();
+    // Hosting a new table gets a fresh player id so we never reuse a stale
+    // identity from a dead lobby that the client still thinks is "ours".
+    const reuse = !next.fresh && /^[a-z0-9]{8,32}$/.test(playerId);
+    const id = reuse ? playerId : createPlayerId();
     const saved = {
       code: next.code,
       name: next.name.trim().slice(0, 16),
@@ -136,6 +139,7 @@ export default function App() {
     } catch {
       /* ignore */
     }
+    setPreviousRoom(null);
     setPlayerId(id);
     setSession(saved);
   }
@@ -148,13 +152,14 @@ export default function App() {
     } catch {
       /* ignore */
     }
+    setPreviousRoom(null);
     setSession(null);
   }
 
   if (!session) {
     return (
       <Home
-        key={initialCode || "home"}
+        key={previousRoom?.code || initialCode || "home"}
         onStart={start}
         initialCode={initialCode}
         initialName={initialName}
