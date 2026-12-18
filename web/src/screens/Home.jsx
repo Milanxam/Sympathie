@@ -8,7 +8,7 @@ import { useI18n } from "../i18n.js";
 const fieldClass =
   "w-full rounded-2xl bg-surface-muted px-4 py-2.5 text-center text-[15px] font-medium text-primary outline-none ring-1 ring-border placeholder:text-center placeholder:font-normal placeholder:text-faint focus:ring-2 focus:ring-[var(--color-accent)] short:py-2";
 
-const labelClass = "mb-1 block text-center text-sm font-semibold text-primary short:mb-0.5";
+const labelClass = "mb-1.5 block text-center text-base font-semibold text-primary short:mb-1";
 
 const compactButton = "!min-h-11 !py-2 !text-sm";
 
@@ -61,8 +61,8 @@ function AccountEntry() {
   );
 }
 
-// One centered column: language, art, title, form. Fixed text boxes so DE/EN
-// swaps do not reflow the layout; fit viewport with no scroll on phones.
+// Centered column with roomy spacing; hero art grows into leftover height.
+// Slight upward bias (extra bottom padding) so it sits a bit higher than dead center.
 export default function Home({
   onStart,
   initialCode = "",
@@ -98,65 +98,63 @@ export default function Home({
   return (
     <Screen fit wide>
       <div
-        className={`mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col items-center justify-center overflow-hidden px-1 transition-opacity duration-300 sm:max-w-lg ${
+        className={`mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col items-center justify-center overflow-hidden px-1 pb-8 transition-opacity duration-300 short:pb-4 sm:max-w-lg lg:max-w-xl ${
           artReady ? "opacity-100" : "opacity-0"
         }`}
       >
-        <div className="flex w-full flex-col items-center justify-center">
-          <section className="flex w-full shrink-0 flex-col items-center text-center">
-            <div
-              className="mb-1.5 flex shrink-0 justify-center gap-2 short:mb-1"
-              role="group"
-              aria-label={t("home.langLabel")}
-            >
-              {[
-                ["de", "Deutsch"],
-                ["en", "English"],
-              ].map(([key, label]) => {
-                const active = lang === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setLang(key)}
-                    className={`flex min-h-9 w-[5.75rem] items-center justify-center rounded-full px-3 py-1 text-sm font-bold ring-1 ${
-                      active
-                        ? "bg-surface text-primary ring-[var(--color-accent-text)]"
-                        : "bg-surface-muted text-soft ring-border"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
+        <div className="flex w-full min-h-0 max-h-full flex-col items-center">
+          <div
+            className="mb-2 flex shrink-0 justify-center gap-2 short:mb-1.5"
+            role="group"
+            aria-label={t("home.langLabel")}
+          >
+            {[
+              ["de", "Deutsch"],
+              ["en", "English"],
+            ].map(([key, label]) => {
+              const active = lang === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setLang(key)}
+                  className={`flex min-h-10 w-[5.75rem] items-center justify-center rounded-full px-3 py-1.5 text-sm font-bold ring-1 ${
+                    active
+                      ? "bg-surface text-primary ring-[var(--color-accent-text)]"
+                      : "bg-surface-muted text-soft ring-border"
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
 
-            <div className="flex h-[min(22dvh,9.5rem)] w-full shrink-0 items-center justify-center short:h-[min(18dvh,7.5rem)]">
-              <img
-                ref={artRef}
-                src="/home-mark.webp"
-                alt=""
-                onLoad={() => setArtReady(true)}
-                onError={() => setArtReady(true)}
-                decoding="async"
-                className="h-full w-auto max-w-full object-contain"
-              />
-            </div>
+          {/* Fill leftover viewport with the illustration; keep side padding. */}
+          <div className="flex min-h-[9rem] w-full min-w-0 flex-1 items-center justify-center px-2 py-2 short:min-h-[6.5rem] short:py-1 sm:px-4">
+            <img
+              ref={artRef}
+              src="/home-mark.webp"
+              alt=""
+              onLoad={() => setArtReady(true)}
+              onError={() => setArtReady(true)}
+              decoding="async"
+              className="h-full max-h-full w-full max-w-md object-contain sm:max-w-lg"
+            />
+          </div>
 
-            <h1 className="mt-1 shrink-0 text-3xl font-bold tracking-tight text-primary short:mt-0.5 short:text-2xl">
-              Sympathie
-            </h1>
-            {/* Fixed height so DE/EN taglines do not shift the form below. */}
-            <p className="mx-auto mt-1.5 flex min-h-[3.6rem] max-w-[17rem] shrink-0 items-center justify-center text-balance text-center text-[14px] leading-snug text-muted short:mt-1 short:min-h-[3.2rem] short:text-[13px]">
-              {t("home.tagline")}
-            </p>
-            <p className="mt-0.5 flex h-5 shrink-0 items-center justify-center text-sm font-semibold text-soft tiny:hidden">
-              {t("home.taglineAccent")}
-            </p>
-          </section>
+          <h1 className="mt-2 shrink-0 text-3xl font-bold tracking-tight text-primary short:mt-1 short:text-2xl">
+            Sympathie
+          </h1>
+          <p className="mx-auto mt-2 flex min-h-[3.75rem] max-w-[18rem] shrink-0 items-center justify-center text-balance text-center text-[15px] leading-snug text-muted short:mt-1.5 short:min-h-[3.25rem] short:text-[13px]">
+            {t("home.tagline")}
+          </p>
+          <p className="mt-1.5 flex h-5 shrink-0 items-center justify-center text-sm font-semibold text-soft tiny:hidden">
+            {t("home.taglineAccent")}
+          </p>
 
-          <section className="mt-3 flex w-full shrink-0 flex-col items-stretch gap-2 px-2 short:mt-2 short:gap-1.5 sm:max-w-md sm:px-0">
+          <section className="mt-4 flex w-full shrink-0 flex-col gap-2.5 px-2 short:mt-3 short:gap-2 sm:max-w-md sm:px-0">
             <label className="block w-full">
               <span className={labelClass}>{t("home.name")}</span>
               <input
