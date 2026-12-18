@@ -63,7 +63,7 @@ function AccountEntry() {
 
 // One centered column on every size: language, art, title, then the form
 // stacked underneath — no side-by-side layout on tablet or desktop.
-// `previousRoom` offers Host + join-previous on the same screen (no auto-connect).
+// `previousRoom` keeps Host on the home screen and prefills Join with that code.
 // Only a ?join= invite opens the code form immediately.
 export default function Home({
   onStart,
@@ -93,11 +93,6 @@ export default function Home({
   function handleHost() {
     if (!trimmedName) return;
     onStart({ code: randomCode(), name: trimmedName, fresh: true });
-  }
-
-  function handleJoinPrevious() {
-    if (!trimmedName || !previousRoom?.code) return;
-    onStart({ code: previousRoom.code, name: trimmedName });
   }
 
   function handleJoin() {
@@ -225,21 +220,10 @@ export default function Home({
               <Button onClick={handleHost} disabled={!trimmedName} className={compactButton}>
                 <Plus className="h-5 w-5" /> {t("home.host")}
               </Button>
-              {previousRoom?.code && (
-                <Button
-                  variant="secondary"
-                  onClick={handleJoinPrevious}
-                  disabled={!trimmedName}
-                  className={compactButton}
-                >
-                  <LogIn className="h-5 w-5" />
-                  {t("home.joinPreviousCode", { code: previousRoom.code })}
-                </Button>
-              )}
               <Button
                 variant="secondary"
                 onClick={() => {
-                  setCode("");
+                  setCode(previousRoom?.code || "");
                   setMode("join");
                 }}
                 className={compactButton}

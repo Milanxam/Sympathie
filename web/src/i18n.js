@@ -13,7 +13,6 @@ const messages = {
     "home.code": "Room code",
     "home.joinSubmit": "Join",
     "home.joinPrevious": "Join previous room",
-    "home.joinPreviousCode": "Join previous room {code}",
     "home.back": "Back",
     "home.langLabel": "Language",
 
@@ -274,7 +273,6 @@ const messages = {
     "home.code": "Raum-Code",
     "home.joinSubmit": "Beitreten",
     "home.joinPrevious": "Vorherigem Raum beitreten",
-    "home.joinPreviousCode": "Vorherigem Raum {code} beitreten",
     "home.back": "Zurück",
     "home.langLabel": "Sprache",
 
