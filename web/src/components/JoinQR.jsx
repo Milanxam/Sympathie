@@ -16,11 +16,16 @@ export default function JoinQR({ url, code }) {
   const [fg, setFg] = useState("");
 
   useEffect(() => {
-    setFg(getCssColor("--color-text"));
+    setFg(getCssColor("--color-text") || "#2b271b");
   }, []);
 
-  // A see-through background lets the code take the color of the sheet around it.
-  const qrProps = { bgColor: "transparent", ...(fg ? { fgColor: fg } : {}) };
+  // Fully clear fill so the paper / sheet behind the QR shows through
+  // (rgba is more reliable than the keyword "transparent" in SVG).
+  const qrProps = {
+    bgColor: "rgba(0,0,0,0)",
+    fgColor: fg || "#2b271b",
+    style: { background: "transparent" },
+  };
 
   const overlay =
     typeof document !== "undefined"
