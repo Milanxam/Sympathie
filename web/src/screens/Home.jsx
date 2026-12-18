@@ -154,8 +154,8 @@ export default function Home({
             {t("home.taglineAccent")}
           </p>
 
-          <section className="mt-6 flex w-full shrink-0 flex-col gap-3.5 short:mt-4 short:gap-2.5 sm:max-w-md">
-            <label className="block w-full">
+          <section className="mt-6 flex w-full shrink-0 flex-col items-center gap-3.5 short:mt-4 short:gap-2.5">
+            <label className="block w-full max-w-sm">
               <span className={labelClass}>{t("home.name")}</span>
               <input
                 value={name}
@@ -170,7 +170,7 @@ export default function Home({
 
             {mode === "join" ? (
               <>
-                <label className="block w-full">
+                <label className="block w-full max-w-sm">
                   <span className={labelClass}>{t("home.code")}</span>
                   <input
                     value={code}
@@ -183,7 +183,7 @@ export default function Home({
                     className={`${fieldClass} text-2xl font-black tracking-[0.35em]`}
                   />
                 </label>
-                <div className="flex w-full gap-2">
+                <div className="flex w-full max-w-[15.5rem] gap-2">
                   <Button
                     variant="secondary"
                     onClick={() => {
@@ -205,7 +205,7 @@ export default function Home({
                 </div>
               </>
             ) : (
-              <>
+              <div className="flex w-full max-w-[15.5rem] flex-col gap-3.5 short:gap-2.5">
                 <Button onClick={handleHost} disabled={!trimmedName} className={compactButton}>
                   <Plus className="h-5 w-5 shrink-0" /> {t("home.host")}
                 </Button>
@@ -220,7 +220,7 @@ export default function Home({
                   <LogIn className="h-5 w-5 shrink-0" /> {t("home.join")}
                 </Button>
                 <AccountEntry />
-              </>
+              </div>
             )}
           </section>
         </div>
