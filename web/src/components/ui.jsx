@@ -419,7 +419,6 @@ export function ConnectionBadge({ status }) {
   const labels = {
     connecting: t("net.connecting"),
     reconnecting: t("net.reconnecting"),
-    failed: t("net.failed"),
     closed: t("net.closed"),
   };
   return (

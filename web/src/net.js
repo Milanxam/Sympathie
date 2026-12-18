@@ -30,43 +30,6 @@ function httpBase() {
   return import.meta.env.VITE_HTTP_BASE || "";
 }
 
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-// Free-tier Render sleeps and rate-limits. Hit /healthz with a calm poll so the
-// first Host/Join does not open a WebSocket storm against a cold or 429 API.
-export async function wakeBackend({ timeoutMs = 90000, signal } = {}) {
-  const base = httpBase();
-  if (!base) return true;
-
-  const deadline = Date.now() + timeoutMs;
-  let delay = 2000;
-
-  while (Date.now() < deadline) {
-    if (signal?.aborted) return false;
-    try {
-      const res = await fetch(`${base}/healthz`, {
-        cache: "no-store",
-        signal,
-      });
-      if (res.ok) return true;
-      if (res.status === 429) {
-        delay = Math.min(20000, Math.max(delay * 1.6, 8000));
-      } else if (res.status >= 500) {
-        delay = Math.min(12000, delay * 1.3);
-      }
-    } catch {
-      if (signal?.aborted) return false;
-      delay = Math.min(12000, delay * 1.2);
-    }
-    const wait = Math.min(delay, Math.max(0, deadline - Date.now()));
-    if (wait <= 0) break;
-    await sleep(wait);
-  }
-  return false;
-}
-
 // downscaleImage shrinks a (possibly huge) phone photo to at most `max` px on
 // its longest side and re-encodes as JPEG. This makes uploads fast on mobile
 // data and respects EXIF orientation so iOS photos aren't rotated. Falls back
