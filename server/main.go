@@ -167,10 +167,11 @@ func main() {
 	http.HandleFunc("/uploads/", withCORS(allowed, handleUploadedFile))
 
 	// ----- Health check ------------------------------------------------------
-	http.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
+	// CORS so the Vercel frontend can probe/wake this free-tier instance.
+	http.HandleFunc("/healthz", withCORS(allowed, func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
-	})
+	}))
 
 	// ----- Static frontend ---------------------------------------------------
 	// In production the built React app is copied into ./static and served from

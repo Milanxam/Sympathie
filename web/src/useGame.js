@@ -5,15 +5,11 @@ import { wsUrl } from "./net.js";
 // latest server state plus typed senders. The UI is a pure function of `state`
 // and `myId`; this hook never computes scores or consensus.
 //
-// Connection states: "connecting" | "open" | "reconnecting" | "failed" | "closed".
+// Connection states: "connecting" | "open" | "reconnecting" | "closed".
 // The player id is stable across reconnects so a dropped socket (locked phone,
 // switched app) does not look like a brand-new person.
 const HEARTBEAT_MS = 6000;
 const STALE_MS = 20000;
-const MAX_BACKOFF_MS = 20000;
-// Stop hammering a sleeping/rate-limited API after this many closes without a
-// successful state snapshot; the UI can offer an explicit Retry.
-const MAX_CONNECT_ATTEMPTS = 8;
 
 export function useGame(code, name, playerId) {
   const [state, setState] = useState(null);
@@ -27,8 +23,6 @@ export function useGame(code, name, playerId) {
   const reconnectTimer = useRef(null);
   const genRef = useRef(0);
   const lastMsgRef = useRef(0);
-  const gotStateRef = useRef(false);
-  const failedRef = useRef(false);
 
   const connect = useCallback(() => {
     if (!code || !name || !playerId) return;
@@ -67,21 +61,14 @@ export function useGame(code, name, playerId) {
         setMyId(msg.you);
         setHostId(msg.hostId);
       } else if (msg.type === "state") {
-        gotStateRef.current = true;
         setState(msg.state);
       }
     };
 
     ws.onclose = () => {
-      if (closedRef.current || gen !== genRef.current || failedRef.current) return;
+      if (closedRef.current || gen !== genRef.current) return;
       const attempt = attemptRef.current++;
-      if (!gotStateRef.current && attempt + 1 >= MAX_CONNECT_ATTEMPTS) {
-        failedRef.current = true;
-        setStatus("failed");
-        return;
-      }
-      // Slow backoff so free-tier rate limits and cold starts can recover.
-      const delay = Math.min(MAX_BACKOFF_MS, 1000 * 2 ** Math.min(attempt, 4)) + Math.random() * 400;
+      const delay = Math.min(5000, 500 * 2 ** attempt) + Math.random() * 250;
       setStatus("reconnecting");
       reconnectTimer.current = setTimeout(connect, delay);
     };
@@ -95,29 +82,12 @@ export function useGame(code, name, playerId) {
     };
   }, [code, name, playerId]);
 
-  const retry = useCallback(() => {
-    attemptRef.current = 0;
-    gotStateRef.current = false;
-    failedRef.current = false;
-    setStatus("connecting");
-    genRef.current += 1;
-    const stale = wsRef.current;
-    wsRef.current = null;
-    try {
-      stale?.close();
-    } catch {
-      /* noop */
-    }
-    connect();
-  }, [connect]);
-
   useEffect(() => {
     connect();
     // A phone that slept can hold a socket that looks open but is dead, which
     // is how a result would only appear after a manual refresh. Ask for the
     // state regularly and rebuild the connection when nothing comes back.
     function forceReconnect() {
-      if (failedRef.current) return;
       genRef.current += 1;
       const stale = wsRef.current;
       wsRef.current = null;
@@ -129,7 +99,6 @@ export function useGame(code, name, playerId) {
       connect();
     }
     function checkAlive() {
-      if (failedRef.current) return;
       const ws = wsRef.current;
       if (!ws || ws.readyState !== WebSocket.OPEN) return;
       if (Date.now() - lastMsgRef.current > STALE_MS) {
@@ -143,7 +112,7 @@ export function useGame(code, name, playerId) {
       }
     }
     function wake() {
-      if (closedRef.current || failedRef.current || document.visibilityState === "hidden") return;
+      if (closedRef.current || document.visibilityState === "hidden") return;
       const ws = wsRef.current;
       if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
         if (ws.readyState === WebSocket.OPEN) checkAlive();
@@ -155,7 +124,7 @@ export function useGame(code, name, playerId) {
       if (document.visibilityState === "visible") wake();
     }
     const beat = setInterval(() => {
-      if (closedRef.current || failedRef.current || document.visibilityState === "hidden") return;
+      if (closedRef.current || document.visibilityState === "hidden") return;
       checkAlive();
     }, HEARTBEAT_MS);
     document.addEventListener("visibilitychange", onVisible);
@@ -237,7 +206,6 @@ export function useGame(code, name, playerId) {
     rankerId,
     isRanker,
     status,
-    retry,
     startRound,
     lockIn,
     nextRound,
