@@ -266,23 +266,20 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
 
         {isPhoto && (
           <>
-            <button
-              onClick={() => fileRef.current?.click()}
-              className="mb-3 flex w-full min-h-11 items-center justify-center gap-2 rounded-xl bg-accent py-2.5 font-bold text-on-accent"
-            >
+            <label className="mb-3 flex w-full min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent py-3 font-bold text-on-accent active:opacity-90">
               <Camera className="h-5 w-5" /> {t("deck.addPhotos")}
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              onChange={(e) => {
-                onFiles(editing.id, e.target.files);
-                e.target.value = "";
-              }}
-            />
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*,image/heic,image/heif,.heic,.heif"
+                multiple
+                className="sr-only"
+                onChange={(e) => {
+                  onFiles(editing.id, e.target.files);
+                  e.target.value = "";
+                }}
+              />
+            </label>
             {uploading && (
               <div className="mb-3 rounded-xl bg-surface-muted px-4 py-2.5 text-center text-sm font-semibold text-primary ring-1 ring-border">
                 {t("deck.uploading", uploading)}
@@ -297,13 +294,13 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
             <span className="text-[var(--color-warning)]">{t("deck.needFiveInline")}</span>
           )}
         </p>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-3">
           {editing.cards.map((c) => (
             <div key={c.id} className="relative">
               <button
                 type="button"
                 onClick={() => onZoom?.(c)}
-                className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-surface-muted ring-1 ring-border"
+                className="flex aspect-square w-full touch-manipulation items-center justify-center overflow-hidden rounded-xl bg-surface-muted ring-1 ring-border"
               >
                 {c.type === "image" ? (
                   <SafeImage
@@ -323,17 +320,23 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
                 )}
               </button>
               <button
-                onClick={() => removeCard(editing.id, c.id)}
-                className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--color-danger)] text-on-dark shadow"
+                type="button"
+                aria-label={t("account.delete")}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  removeCard(editing.id, c.id);
+                }}
+                className="absolute -right-1.5 -top-1.5 z-10 flex h-9 w-9 touch-manipulation items-center justify-center rounded-full bg-[var(--color-danger)] text-on-dark shadow-md ring-2 ring-surface"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" />
               </button>
               {c.type === "image" && (
                 <input
                   value={c.label || ""}
                   onChange={(e) => setCardLabel(editing.id, c.id, e.target.value)}
                   placeholder={t("deck.label")}
-                  className="mt-1 w-full rounded-md bg-surface-muted px-2 py-1 text-xs text-primary outline-none ring-1 ring-border"
+                  className="mt-1.5 w-full rounded-md bg-surface-muted px-2 py-2 text-base text-primary outline-none ring-1 ring-border"
                 />
               )}
             </div>
@@ -363,61 +366,66 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
           return (
             <li
               key={d.id}
-              onClick={() => commit(decks, d.id)}
               style={{ "--paper": active ? deckTones[d.id] : "var(--color-bg)" }}
-              className={`paper cursor-pointer rounded-xl p-3 ${
+              className={`paper rounded-xl p-3 ${
                 active ? "ring-2 ring-[var(--color-accent-text)]" : ""
               }`}
             >
-              <div className="flex items-center gap-2">
-                <span
-                  className={`flex h-5 w-5 items-center justify-center rounded-full ${
-                    active ? "bg-accent text-on-accent" : "ring-1 ring-border"
-                  }`}
-                >
-                  {active && <Check className="h-3.5 w-3.5" />}
-                </span>
-                <span className="min-w-0 flex-1 truncate font-semibold text-primary">{d.name}</span>
-                <span className="text-xs text-muted">{d.cards.length}</span>
+              <div className="flex items-center gap-1">
                 <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setEditingId(d.id);
-                  }}
-                  className="rounded-lg p-1.5 text-soft hover:bg-surface-muted"
+                  type="button"
+                  onClick={() => commit(decks, d.id)}
+                  className="flex min-h-11 min-w-0 flex-1 touch-manipulation items-center gap-2 rounded-lg text-left"
+                >
+                  <span
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                      active ? "bg-accent text-on-accent" : "ring-1 ring-border"
+                    }`}
+                  >
+                    {active && <Check className="h-3.5 w-3.5" />}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-semibold text-primary">{d.name}</span>
+                  <span className="shrink-0 text-xs text-muted">{d.cards.length}</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label={t("deck.edit")}
+                  onClick={() => setEditingId(d.id)}
+                  className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg text-soft active:bg-surface-muted"
                 >
                   <Pencil className="h-4 w-4" />
                 </button>
                 {decks.length > 1 && (
                   <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      deleteDeck(d.id);
-                    }}
-                    className="rounded-lg p-1.5 text-[var(--color-danger)] hover:bg-surface-muted"
+                    type="button"
+                    aria-label={t("account.delete")}
+                    onClick={() => deleteDeck(d.id)}
+                    className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg text-[var(--color-danger)] active:bg-surface-muted"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
                 )}
               </div>
               {d.cards.some((c) => c.type === "image" || c.emoji) && (
-                <div className="mt-2 flex gap-1 overflow-hidden">
+                <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5">
                   {d.cards.slice(0, 7).map((c) => (
-                    <span
+                    <button
                       key={c.id}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface ring-1 ring-border"
+                      type="button"
+                      onClick={() => onZoom?.(c)}
+                      className="flex h-11 w-11 shrink-0 touch-manipulation items-center justify-center overflow-hidden rounded-md bg-surface ring-1 ring-border"
                     >
                       {c.type === "image" ? (
                         <SafeImage
                           src={resolveSrc(c.src)}
                           alt=""
-                          className="h-8 w-8"
+                          className="h-11 w-11"
                           imgClassName="h-full w-full object-cover"
                         />
                       ) : (
                         <span className="emoji-tile emoji-tile-sm">{c.emoji}</span>
                       )}
-                    </span>
+                    </button>
                   ))}
                 </div>
               )}
@@ -557,38 +565,60 @@ function PhotoCreate({ disabled, onCreate, t }) {
     <div>
       <p className="mb-3 text-xs leading-relaxed text-muted">{t("deck.photosHint")}</p>
       {files.length === 0 ? (
-        <button
-          type="button"
-          onClick={() => fileRef.current?.click()}
-          disabled={disabled}
-          className="flex min-h-24 w-full flex-col items-center justify-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--color-accent)_22%,var(--color-bg))] px-4 py-4 text-sm font-bold text-primary disabled:opacity-50"
+        <label
+          className={`flex min-h-28 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--color-accent)_22%,var(--color-bg))] px-4 py-5 text-sm font-bold text-primary active:opacity-90 ${
+            disabled ? "pointer-events-none opacity-50" : ""
+          }`}
         >
           <Camera className="h-6 w-6" />
           {t("deck.fromGallery")}
-        </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*,image/heic,image/heif,.heic,.heif"
+            multiple
+            disabled={disabled}
+            className="sr-only"
+            onChange={(e) => {
+              pick(e.target.files);
+              e.target.value = "";
+            }}
+          />
+        </label>
       ) : (
         <div className="flex flex-col gap-3">
-          <div className="flex gap-1 overflow-x-auto">
+          <div className="flex gap-2 overflow-x-auto pb-1">
             {previews.slice(0, 8).map((src) => (
               <SafeImage
                 key={src}
                 src={src}
                 alt=""
-                className="h-12 w-12 shrink-0 rounded-md ring-1 ring-border"
+                className="h-16 w-16 shrink-0 rounded-lg ring-1 ring-border"
+                imgClassName="h-full w-full object-cover"
               />
             ))}
           </div>
           <p className="text-sm font-bold text-primary">
             {t("deck.photoChosen", { count: files.length })}
           </p>
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            disabled={disabled}
-            className="text-left text-sm font-bold text-soft underline disabled:opacity-50"
+          <label
+            className={`inline-flex min-h-11 cursor-pointer items-center text-sm font-bold text-soft underline ${
+              disabled ? "pointer-events-none opacity-50" : ""
+            }`}
           >
             {t("deck.photoMore")}
-          </button>
+            <input
+              type="file"
+              accept="image/*,image/heic,image/heif,.heic,.heif"
+              multiple
+              disabled={disabled}
+              className="sr-only"
+              onChange={(e) => {
+                pick(e.target.files);
+                e.target.value = "";
+              }}
+            />
+          </label>
           <label className="block">
             <span className="mb-1.5 block text-sm font-bold text-primary">
               {t("deck.customName")}
@@ -598,30 +628,19 @@ function PhotoCreate({ disabled, onCreate, t }) {
               onChange={(e) => setName(e.target.value)}
               maxLength={40}
               placeholder={t("deck.customNamePlaceholder")}
-              className="w-full rounded-xl bg-surface-muted px-3 py-3 text-sm font-bold text-primary outline-none placeholder:font-bold placeholder:text-faint"
+              className="w-full rounded-xl bg-surface-muted px-3 py-3 text-base font-bold text-primary outline-none placeholder:font-bold placeholder:text-faint"
             />
           </label>
           <button
             type="button"
             onClick={submit}
             disabled={disabled || !name.trim() || files.length === 0}
-            className="min-h-11 rounded-xl bg-accent py-2 text-sm font-bold text-on-accent disabled:opacity-40"
+            className="min-h-12 touch-manipulation rounded-xl bg-accent py-3 text-sm font-bold text-on-accent disabled:opacity-40"
           >
             {t("deck.photoCreate")}
           </button>
         </div>
       )}
-      <input
-        ref={fileRef}
-        type="file"
-        accept="image/*"
-        multiple
-        className="hidden"
-        onChange={(e) => {
-          pick(e.target.files);
-          e.target.value = "";
-        }}
-      />
     </div>
   );
 }
