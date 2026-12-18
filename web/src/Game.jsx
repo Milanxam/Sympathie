@@ -99,12 +99,19 @@ export default function Game({ code, name, playerId, onLeave }) {
       <>
         <ConnectionBadge status={status} />
         <Screen>
-          <div className="flex flex-1 flex-col items-center justify-center gap-4">
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 px-4">
             <Brand />
             <p className="flex items-center gap-2 text-muted">
               <Spinner />
               {t("game.joining", { code })}
             </p>
+            <button
+              type="button"
+              onClick={handleLeave}
+              className="mt-2 min-h-11 rounded-2xl px-5 text-sm font-bold text-soft ring-1 ring-border"
+            >
+              {t("game.cancelJoin")}
+            </button>
           </div>
         </Screen>
       </>

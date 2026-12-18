@@ -63,8 +63,8 @@ function AccountEntry() {
 
 // One centered column on every size: language, art, title, then the form
 // stacked underneath — no side-by-side layout on tablet or desktop.
-// `previousRoom` means we came back after a saved session: open Join with that
-// code filled and a quiet "join previous room" hint (no auto-connect).
+// `previousRoom` offers Host + join-previous on the same screen (no auto-connect).
+// Only a ?join= invite opens the code form immediately.
 export default function Home({
   onStart,
   initialCode = "",
@@ -72,9 +72,9 @@ export default function Home({
   previousRoom = null,
 }) {
   const { t, lang, setLang } = useI18n();
-  const [mode, setMode] = useState(initialCode || previousRoom ? "join" : null);
+  const [mode, setMode] = useState(initialCode ? "join" : null);
   const [name, setName] = useState(initialName || previousRoom?.name || "");
-  const [code, setCode] = useState(initialCode || previousRoom?.code || "");
+  const [code, setCode] = useState(initialCode || "");
   const [artReady, setArtReady] = useState(false);
   const artRef = useRef(null);
   const showPreviousHint =
@@ -92,7 +92,12 @@ export default function Home({
 
   function handleHost() {
     if (!trimmedName) return;
-    onStart({ code: randomCode(), name: trimmedName });
+    onStart({ code: randomCode(), name: trimmedName, fresh: true });
+  }
+
+  function handleJoinPrevious() {
+    if (!trimmedName || !previousRoom?.code) return;
+    onStart({ code: previousRoom.code, name: trimmedName });
   }
 
   function handleJoin() {
@@ -197,7 +202,10 @@ export default function Home({
               <div className="flex gap-2">
                 <Button
                   variant="secondary"
-                  onClick={() => setMode(null)}
+                  onClick={() => {
+                    setMode(null);
+                    setCode("");
+                  }}
                   aria-label={t("home.back")}
                   className={`!w-auto shrink-0 !px-5 ${compactButton}`}
                 >
@@ -217,7 +225,25 @@ export default function Home({
               <Button onClick={handleHost} disabled={!trimmedName} className={compactButton}>
                 <Plus className="h-5 w-5" /> {t("home.host")}
               </Button>
-              <Button variant="secondary" onClick={() => setMode("join")} className={compactButton}>
+              {previousRoom?.code && (
+                <Button
+                  variant="secondary"
+                  onClick={handleJoinPrevious}
+                  disabled={!trimmedName}
+                  className={compactButton}
+                >
+                  <LogIn className="h-5 w-5" />
+                  {t("home.joinPreviousCode", { code: previousRoom.code })}
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setCode("");
+                  setMode("join");
+                }}
+                className={compactButton}
+              >
                 <LogIn className="h-5 w-5" /> {t("home.join")}
               </Button>
               <AccountEntry />

@@ -13,10 +13,12 @@ const messages = {
     "home.code": "Room code",
     "home.joinSubmit": "Join",
     "home.joinPrevious": "Join previous room",
+    "home.joinPreviousCode": "Join previous room {code}",
     "home.back": "Back",
     "home.langLabel": "Language",
 
     "game.joining": "Joining room {code}…",
+    "game.cancelJoin": "Back to home",
 
     "lobby.leave": "Leave",
     "lobby.code": "Room code",
@@ -272,10 +274,12 @@ const messages = {
     "home.code": "Raum-Code",
     "home.joinSubmit": "Beitreten",
     "home.joinPrevious": "Vorherigem Raum beitreten",
+    "home.joinPreviousCode": "Vorherigem Raum {code} beitreten",
     "home.back": "Zurück",
     "home.langLabel": "Sprache",
 
     "game.joining": "Trete Raum {code} bei…",
+    "game.cancelJoin": "Zurück zur Startseite",
 
     "lobby.leave": "Verlassen",
     "lobby.code": "Raum-Code",
