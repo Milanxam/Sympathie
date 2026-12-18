@@ -8,7 +8,7 @@ import { useI18n } from "../i18n.js";
 const fieldClass =
   "w-full rounded-2xl bg-surface-muted px-4 py-2.5 text-left text-[15px] font-medium text-primary outline-none ring-1 ring-border placeholder:text-left placeholder:font-normal placeholder:text-faint focus:ring-2 focus:ring-[var(--color-accent)] short:py-2";
 
-const labelClass = "mb-1.5 block text-left text-base font-semibold text-primary short:mb-1";
+const labelClass = "mb-1 block text-left text-sm font-semibold text-primary short:mb-0.5";
 
 const compactButton = "!min-h-11 !py-2 !text-sm";
 
@@ -61,10 +61,8 @@ function AccountEntry() {
   );
 }
 
-// One centered column on every size: language, art, title, then the form
-// stacked underneath — no side-by-side layout on tablet or desktop.
-// `previousRoom` keeps Host on the home screen and prefills Join with that code.
-// Only a ?join= invite opens the code form immediately.
+// One centered column: language, art, title, form. Fixed text boxes so DE/EN
+// swaps do not reflow the layout; fit viewport with no scroll on phones.
 export default function Home({
   onStart,
   initialCode = "",
@@ -78,8 +76,6 @@ export default function Home({
   const [artReady, setArtReady] = useState(false);
   const artRef = useRef(null);
 
-  // The page and its illustration appear together: nothing shows until the
-  // picture has loaded, with a short fallback so a slow image never blocks it.
   useEffect(() => {
     if (artRef.current?.complete) setArtReady(true);
     const timer = setTimeout(() => setArtReady(true), 1500);
@@ -102,13 +98,13 @@ export default function Home({
   return (
     <Screen fit wide>
       <div
-        className={`mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col items-center justify-center gap-4 pb-3 transition-opacity duration-300 short:gap-2 sm:max-w-lg lg:max-w-xl ${
+        className={`mx-auto flex h-full min-h-0 w-full max-w-md flex-1 flex-col items-center justify-center overflow-hidden px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] transition-opacity duration-300 short:gap-0 sm:max-w-lg ${
           artReady ? "opacity-100" : "opacity-0"
         }`}
       >
-        <section className="flex w-full min-h-0 shrink flex-col items-center justify-center text-center">
+        <section className="flex w-full shrink-0 flex-col items-center text-center">
           <div
-            className="mb-2 flex shrink-0 justify-center gap-2"
+            className="mb-1.5 flex shrink-0 justify-center gap-2 short:mb-1"
             role="group"
             aria-label={t("home.langLabel")}
           >
@@ -123,7 +119,7 @@ export default function Home({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setLang(key)}
-                  className={`min-h-10 rounded-full px-4 py-1.5 text-sm font-bold ring-1 ${
+                  className={`flex min-h-9 w-[5.75rem] items-center justify-center rounded-full px-3 py-1 text-sm font-bold ring-1 ${
                     active
                       ? "bg-surface text-primary ring-[var(--color-accent-text)]"
                       : "bg-surface-muted text-soft ring-border"
@@ -135,7 +131,7 @@ export default function Home({
             })}
           </div>
 
-          <div className="flex min-h-0 w-full shrink justify-center py-2 sm:py-3">
+          <div className="flex h-[min(26dvh,11rem)] w-full shrink-0 items-center justify-center short:h-[min(20dvh,8.5rem)]">
             <img
               ref={artRef}
               src="/home-mark.webp"
@@ -143,22 +139,23 @@ export default function Home({
               onLoad={() => setArtReady(true)}
               onError={() => setArtReady(true)}
               decoding="async"
-              className="h-auto min-h-0 w-full max-w-sm shrink object-contain max-h-[28dvh] sm:max-h-[32dvh] lg:max-h-[36dvh]"
+              className="h-full w-auto max-w-full object-contain"
             />
           </div>
 
-          <h1 className="mt-1 shrink-0 text-3xl font-bold tracking-tight text-primary short:text-2xl">
+          <h1 className="mt-1 shrink-0 text-3xl font-bold tracking-tight text-primary short:mt-0.5 short:text-2xl">
             Sympathie
           </h1>
-          <p className="mx-auto mt-1.5 max-w-xs shrink-0 text-balance text-[15px] leading-snug text-muted short:text-[13px]">
+          {/* Fixed height so DE/EN taglines do not shift the form below. */}
+          <p className="mx-auto mt-1.5 flex min-h-[3.6rem] max-w-[17rem] shrink-0 items-start justify-center text-balance text-center text-[14px] leading-snug text-muted short:mt-1 short:min-h-[3.2rem] short:text-[13px]">
             {t("home.tagline")}
           </p>
-          <p className="mt-1.5 shrink-0 text-sm font-semibold text-soft tiny:hidden">
+          <p className="mt-0.5 flex h-5 shrink-0 items-center justify-center text-sm font-semibold text-soft tiny:hidden">
             {t("home.taglineAccent")}
           </p>
         </section>
 
-        <section className="flex w-full shrink-0 flex-col gap-2.5 px-3 short:gap-2 sm:max-w-md sm:px-0">
+        <section className="mt-3 flex w-full shrink-0 flex-col gap-2 px-2 short:mt-2 short:gap-1.5 sm:max-w-md sm:px-0">
           <label className="block">
             <span className={labelClass}>{t("home.name")}</span>
             <input
@@ -211,7 +208,7 @@ export default function Home({
           ) : (
             <>
               <Button onClick={handleHost} disabled={!trimmedName} className={compactButton}>
-                <Plus className="h-5 w-5" /> {t("home.host")}
+                <Plus className="h-5 w-5 shrink-0" /> {t("home.host")}
               </Button>
               <Button
                 variant="secondary"
@@ -221,7 +218,7 @@ export default function Home({
                 }}
                 className={compactButton}
               >
-                <LogIn className="h-5 w-5" /> {t("home.join")}
+                <LogIn className="h-5 w-5 shrink-0" /> {t("home.join")}
               </Button>
               <AccountEntry />
             </>

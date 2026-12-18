@@ -13,11 +13,17 @@ const GUESS_MS = 1900;
 const PERFECT_MS = 3400;
 const WINNER_MS = 3000;
 
-function Face({ card, size = "text-2xl" }) {
+function Face({ card }) {
   if (card?.type === "image") {
-    return <SafeImage src={resolveSrc(card.src)} alt="" className="h-full w-full" />;
+    return <SafeImage src={resolveSrc(card.src)} alt="" className="h-full w-full" imgClassName="h-full w-full object-cover" />;
   }
-  if (card?.emoji) return <span className={size}>{card.emoji}</span>;
+  if (card?.emoji) {
+    return (
+      <span className="flex h-full w-full items-center justify-center overflow-hidden" aria-hidden>
+        <span className="emoji-tile emoji-tile-lg">{card.emoji}</span>
+      </span>
+    );
+  }
   return (
     <span className="line-clamp-3 break-words px-1 text-center text-[11px] font-semibold leading-tight text-primary [overflow-wrap:anywhere]">
       {card?.label}
@@ -230,7 +236,7 @@ export default function Reveal({
                 className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl ring-2 ring-[var(--color-danger)]"
                 style={{ backgroundColor: tones[prompt.cardId] }}
               >
-                <Face card={cardById[prompt.cardId]} size="text-4xl" />
+                <Face card={cardById[prompt.cardId]} />
               </div>
               <p className="min-w-0 flex-1 text-sm font-semibold leading-snug text-primary">
                 {t("reveal.explainBody", {
@@ -305,7 +311,7 @@ export default function Reveal({
                       photo ? "h-16 w-16" : "h-10 w-10"
                     }`}
                   >
-                    <Face card={card} size="text-3xl" />
+                    <Face card={card} />
                   </button>
                   {card.label ? (
                     <span className="min-w-0 flex-1 break-words text-base font-semibold leading-tight text-primary">
