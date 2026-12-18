@@ -14,9 +14,13 @@ const messages = {
     "home.joinSubmit": "Join",
     "home.back": "Back",
     "home.langLabel": "Language",
+    "home.wakingServer": "Starting server…",
+    "home.serverUnavailable": "Game server is busy or asleep. Wait a moment and try again.",
 
     "game.joining": "Joining room {code}…",
     "game.cancelJoin": "Back to home",
+    "game.joinFailed": "Could not reach the game server. It may be waking up — try again.",
+    "game.retryJoin": "Try again",
 
     "lobby.leave": "Leave",
     "lobby.code": "Room code",
@@ -170,6 +174,7 @@ const messages = {
 
     "net.connecting": "Connecting…",
     "net.reconnecting": "Reconnecting…",
+    "net.failed": "Server unreachable",
     "net.closed": "Disconnected",
 
     "deck.pizza.name": "Pizza toppings",
@@ -273,9 +278,13 @@ const messages = {
     "home.joinSubmit": "Beitreten",
     "home.back": "Zurück",
     "home.langLabel": "Sprache",
+    "home.wakingServer": "Server startet…",
+    "home.serverUnavailable": "Der Spielserver schläft oder ist überlastet. Warte kurz und versuche es erneut.",
 
     "game.joining": "Trete Raum {code} bei…",
     "game.cancelJoin": "Zurück zur Startseite",
+    "game.joinFailed": "Spielserver nicht erreichbar. Er wacht vielleicht gerade auf — versuche es erneut.",
+    "game.retryJoin": "Erneut versuchen",
 
     "lobby.leave": "Verlassen",
     "lobby.code": "Raum-Code",
@@ -430,6 +439,7 @@ const messages = {
 
     "net.connecting": "Verbinde…",
     "net.reconnecting": "Verbinde neu…",
+    "net.failed": "Server nicht erreichbar",
     "net.closed": "Getrennt",
 
     "deck.pizza.name": "Pizza-Beläge",

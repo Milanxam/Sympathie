@@ -87,7 +87,7 @@ function HostNotice({ state, myId, isHost, claimHost, skipRound }) {
 export default function Game({ code, name, playerId, onLeave }) {
   const { t } = useI18n();
   const game = useGame(code, name, playerId);
-  const { state, status } = game;
+  const { state, status, retry } = game;
 
   function handleLeave() {
     game.leave();
@@ -95,23 +95,41 @@ export default function Game({ code, name, playerId, onLeave }) {
   }
 
   if (!state) {
+    const failed = status === "failed";
     return (
       <>
         <ConnectionBadge status={status} />
         <Screen>
           <div className="flex flex-1 flex-col items-center justify-center gap-4 px-4">
             <Brand />
-            <p className="flex items-center gap-2 text-muted">
-              <Spinner />
-              {t("game.joining", { code })}
-            </p>
-            <button
-              type="button"
-              onClick={handleLeave}
-              className="mt-2 min-h-11 rounded-2xl px-5 text-sm font-bold text-soft ring-1 ring-border"
-            >
-              {t("game.cancelJoin")}
-            </button>
+            {failed ? (
+              <p className="max-w-xs text-center text-sm leading-snug text-muted">
+                {t("game.joinFailed")}
+              </p>
+            ) : (
+              <p className="flex items-center gap-2 text-muted">
+                <Spinner />
+                {t("game.joining", { code })}
+              </p>
+            )}
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+              {failed && (
+                <button
+                  type="button"
+                  onClick={retry}
+                  className="min-h-11 rounded-2xl bg-accent px-5 text-sm font-bold text-on-accent"
+                >
+                  {t("game.retryJoin")}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleLeave}
+                className="min-h-11 rounded-2xl px-5 text-sm font-bold text-soft ring-1 ring-border"
+              >
+                {t("game.cancelJoin")}
+              </button>
+            </div>
           </div>
         </Screen>
       </>
