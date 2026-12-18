@@ -21,9 +21,31 @@ import (
 const (
 	pinWebOrigin   = "https://www.pinterest.com"
 	pinWebUA       = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-	pinPageLimit   = 50
-	pinSearchPages = 5
-	pinPoolSize    = 130
+	pinPageLimit   = 80
+	pinLimitMin    = 10
+	pinLimitMax    = 100
+	pinSearchPages = 8
+	pinPoolSize    = 220
+	pinBoardPages  = 8
+)
+
+// Mobile share → Copy link hands out pin.it short URLs; expand them before parsing.
+var (
+	pinURLRe        = regexp.MustCompile(`(?i)https?://(?:(?:www|api)\.)?(?:pin\.it/[^\s<>"']+|[\w.-]*pinterest\.[^\s<>"']+)`)
+	pinBareRe       = regexp.MustCompile(`(?i)(?:(?:www\.)?pin\.it/[A-Za-z0-9_-]+|(?:[\w-]+\.)?pinterest\.[a-z.]{2,}/[^\s<>"']+)`)
+	pinExpandClient = &http.Client{
+		Timeout: 15 * time.Second,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 10 {
+				return http.ErrUseLastResponse
+			}
+			host := strings.ToLower(req.URL.Hostname())
+			if host != "pin.it" && !strings.HasSuffix(host, ".pin.it") && !strings.Contains(host, "pinterest.") {
+				return http.ErrUseLastResponse
+			}
+			return nil
+		},
+	}
 )
 
 type pinWeb struct {
@@ -111,7 +133,8 @@ func handleImageSearch(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate_limited"})
 		return
 	}
-	hits, err := publicPins.searchPins(r.Context(), q, pinPageLimit)
+	limit := parsePinLimit(r)
+	hits, err := publicPins.searchPins(r.Context(), q, limit)
 	if err != nil || len(hits) == 0 {
 		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "pinterest_failed"})
 		return
@@ -133,7 +156,8 @@ func handleImageBoard(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate_limited"})
 		return
 	}
-	name, hits, err := publicPins.boardPins(r.Context(), link, pinPageLimit)
+	limit := parsePinLimit(r)
+	name, hits, err := publicPins.boardPins(r.Context(), link, limit)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "bad_board"})
 		return
@@ -147,6 +171,27 @@ func handleImageBoard(w http.ResponseWriter, r *http.Request) {
 		"name":   name,
 		"items":  hits,
 	})
+}
+
+func parsePinLimit(r *http.Request) int {
+	raw := strings.TrimSpace(r.URL.Query().Get("limit"))
+	if raw == "" {
+		return pinPageLimit
+	}
+	n := 0
+	for _, c := range raw {
+		if c < '0' || c > '9' {
+			return pinPageLimit
+		}
+		n = n*10 + int(c-'0')
+		if n > pinLimitMax {
+			return pinLimitMax
+		}
+	}
+	if n < pinLimitMin {
+		return pinLimitMin
+	}
+	return n
 }
 
 func (p *pinWeb) searchPins(ctx context.Context, query string, limit int) ([]pinHit, error) {
@@ -176,7 +221,11 @@ func (p *pinWeb) searchPins(ctx context.Context, query string, limit int) ([]pin
 	return diversify(pool, query, limit), nil
 }
 func (p *pinWeb) boardPins(ctx context.Context, link string, limit int) (string, []pinHit, error) {
-	user, slug, err := parseBoardLink(link)
+	expanded, err := expandPinShareURL(ctx, link)
+	if err != nil {
+		return "", nil, err
+	}
+	user, slug, err := parseBoardLink(expanded)
 	if err != nil {
 		return "", nil, err
 	}
@@ -200,7 +249,7 @@ func (p *pinWeb) boardPins(ctx context.Context, link string, limit int) (string,
 	var bookmark string
 	var hits []pinHit
 	seen := map[string]bool{}
-	for page := 0; page < 4 && len(hits) < limit; page++ {
+	for page := 0; page < pinBoardPages && len(hits) < limit; page++ {
 		opts := map[string]any{
 			"board_id":      board.ID,
 			"board_url":     source,
@@ -467,8 +516,70 @@ func webPinImage(images map[string]webImage) string {
 	return ""
 }
 
-func parseBoardLink(raw string) (user, slug string, err error) {
+func extractPinterestURL(raw string) string {
 	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	if m := pinURLRe.FindString(raw); m != "" {
+		return trimURLJunk(m)
+	}
+	if m := pinBareRe.FindString(raw); m != "" {
+		return trimURLJunk(m)
+	}
+	return trimURLJunk(raw)
+}
+
+func trimURLJunk(s string) string {
+	return strings.TrimRight(s, ".,);]!?'\"")
+}
+
+func isPinShortHost(host string) bool {
+	host = strings.ToLower(host)
+	return host == "pin.it" || strings.HasSuffix(host, ".pin.it")
+}
+
+func expandPinShareURL(ctx context.Context, raw string) (string, error) {
+	link := extractPinterestURL(raw)
+	if link == "" {
+		return "", errPinImage
+	}
+	if !strings.Contains(link, "://") {
+		link = "https://" + link
+	}
+	u, err := url.Parse(link)
+	if err != nil || u.Host == "" {
+		return "", errPinImage
+	}
+	if !isPinShortHost(u.Hostname()) {
+		return link, nil
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, link, nil)
+	if err != nil {
+		return "", errPinImage
+	}
+	req.Header.Set("User-Agent", pinWebUA)
+	req.Header.Set("Accept", "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8")
+	res, err := pinExpandClient.Do(req)
+	if err != nil {
+		return "", errPinImage
+	}
+	defer res.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 8192))
+	if res.Request == nil || res.Request.URL == nil {
+		return "", errPinImage
+	}
+	final := res.Request.URL.String()
+	host := strings.ToLower(res.Request.URL.Hostname())
+	if isPinShortHost(host) || !strings.Contains(host, "pinterest.") {
+		return "", errPinImage
+	}
+	// Short links for a single pin still expand to /pin/... — callers reject those.
+	return final, nil
+}
+
+func parseBoardLink(raw string) (user, slug string, err error) {
+	raw = extractPinterestURL(raw)
 	if raw == "" {
 		return "", "", errPinImage
 	}
@@ -480,7 +591,11 @@ func parseBoardLink(raw string) (user, slug string, err error) {
 		return "", "", errPinImage
 	}
 	host := strings.ToLower(u.Hostname())
-	if host != "pin.it" && !strings.Contains(host, "pinterest.") {
+	if isPinShortHost(host) {
+		// Unexpanded short link — boardPins should call expandPinShareURL first.
+		return "", "", errPinImage
+	}
+	if !strings.Contains(host, "pinterest.") {
 		return "", "", errPinImage
 	}
 	parts := strings.Split(strings.Trim(u.Path, "/"), "/")
@@ -488,7 +603,7 @@ func parseBoardLink(raw string) (user, slug string, err error) {
 		return "", "", errPinImage
 	}
 	switch strings.ToLower(parts[0]) {
-	case "pin", "search", "ideas", "today", "shopping":
+	case "pin", "search", "ideas", "today", "shopping", "url_shortener":
 		return "", "", errPinImage
 	}
 	if !boardToken(parts[0]) || !boardToken(parts[1]) {

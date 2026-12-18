@@ -1,6 +1,8 @@
 package main
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -14,11 +16,56 @@ func TestParseBoardLink(t *testing.T) {
 	if err != nil || user != "simplystacie" || slug != "pizza" {
 		t.Fatalf("bare host: %s %s %v", user, slug, err)
 	}
+	user, slug, err = parseBoardLink("https://www.pinterest.com/simplystacie/pizza/?invite_code=abc")
+	if err != nil || user != "simplystacie" || slug != "pizza" {
+		t.Fatalf("invite query: %s %s %v", user, slug, err)
+	}
+	user, slug, err = parseBoardLink("Check this board https://www.pinterest.de/simplystacie/pizza/ thanks")
+	if err != nil || user != "simplystacie" || slug != "pizza" {
+		t.Fatalf("pasted prose: %s %s %v", user, slug, err)
+	}
+	user, slug, err = parseBoardLink("https://www.pinterest.com/simplystacie/pizza/section-one/")
+	if err != nil || user != "simplystacie" || slug != "pizza" {
+		t.Fatalf("section url: %s %s %v", user, slug, err)
+	}
 	if _, _, err := parseBoardLink("https://www.pinterest.com/pin/12345/"); err == nil {
 		t.Fatal("pin url accepted as a board")
 	}
+	if _, _, err := parseBoardLink("https://pin.it/AbC12dE"); err == nil {
+		t.Fatal("unexpanded pin.it accepted as a board")
+	}
 	if _, _, err := parseBoardLink("https://example.com/a/b"); err == nil {
 		t.Fatal("other site accepted")
+	}
+}
+
+func TestExtractPinterestURL(t *testing.T) {
+	got := extractPinterestURL("Look: https://pin.it/AbC12dE!")
+	if got != "https://pin.it/AbC12dE" {
+		t.Fatalf("short link extract: %q", got)
+	}
+	got = extractPinterestURL("board https://www.pinterest.com/u/b/")
+	if !strings.Contains(got, "pinterest.com/u/b") {
+		t.Fatalf("board extract: %q", got)
+	}
+}
+
+func TestParsePinLimit(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/images/search?q=a", nil)
+	if parsePinLimit(req) != pinPageLimit {
+		t.Fatalf("default want %d got %d", pinPageLimit, parsePinLimit(req))
+	}
+	req = httptest.NewRequest(http.MethodGet, "/images/search?q=a&limit=80", nil)
+	if parsePinLimit(req) != 80 {
+		t.Fatal("80")
+	}
+	req = httptest.NewRequest(http.MethodGet, "/images/search?q=a&limit=5", nil)
+	if parsePinLimit(req) != pinLimitMin {
+		t.Fatalf("min clamp want %d", pinLimitMin)
+	}
+	req = httptest.NewRequest(http.MethodGet, "/images/search?q=a&limit=999", nil)
+	if parsePinLimit(req) != pinLimitMax {
+		t.Fatalf("max clamp want %d", pinLimitMax)
 	}
 }
 

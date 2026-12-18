@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CheckCheck, Plus, Search, X } from "lucide-react";
 import { SafeImage, Spinner } from "./ui.jsx";
+import PinCountSlider, { PIN_COUNT_DEFAULT } from "./PinCountSlider.jsx";
 import { useI18n } from "../i18n.js";
 import { searchImages } from "../net.js";
 
@@ -25,6 +26,7 @@ export default function PinterestPicker({ onAdd, onSave, disabled, addLabel, emb
   const [loading, setLoading] = useState(false);
   const [adding, setAdding] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [count, setCount] = useState(PIN_COUNT_DEFAULT);
 
   const selected = items.filter((item) => picked[item.id]);
 
@@ -36,7 +38,7 @@ export default function PinterestPicker({ onAdd, onSave, disabled, addLabel, emb
     setError("");
     setPicked({});
     try {
-      const data = await searchImages(q);
+      const data = await searchImages(q, count);
       setItems(Array.isArray(data.items) ? data.items : []);
       setSource(data.source || "");
       setSearched(true);
@@ -107,6 +109,7 @@ export default function PinterestPicker({ onAdd, onSave, disabled, addLabel, emb
           className="mt-1 w-full rounded-xl bg-surface px-3 py-2 text-base font-normal text-soft outline-none ring-1 ring-border placeholder:font-normal placeholder:text-faint focus:ring-2 focus:ring-[var(--color-accent)]"
         />
       </label>
+      <PinCountSlider value={count} onChange={setCount} disabled={disabled || loading || adding} />
       <button
         type="submit"
         disabled={disabled || loading || adding || !query.trim()}

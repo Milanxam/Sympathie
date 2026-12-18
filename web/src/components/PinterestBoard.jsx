@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link2 } from "lucide-react";
+import PinCountSlider, { PIN_COUNT_DEFAULT } from "./PinCountSlider.jsx";
 import { useI18n } from "../i18n.js";
 
 const ERRORS = {
@@ -9,13 +10,14 @@ const ERRORS = {
   rate_limited: "pin.limited",
 };
 
-// Separate from keyword search: paste a public board link and make a deck
-// from that board's pictures.
+// Separate from keyword search: paste a public board link (full URL or pin.it
+// from the mobile share sheet) and make a deck from that board's pictures.
 export default function PinterestBoard({ onCreate, disabled, embedded }) {
   const { t } = useI18n();
   const [link, setLink] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [count, setCount] = useState(PIN_COUNT_DEFAULT);
 
   async function submit(event) {
     event?.preventDefault();
@@ -24,7 +26,7 @@ export default function PinterestBoard({ onCreate, disabled, embedded }) {
     setBusy(true);
     setError("");
     try {
-      await onCreate(url);
+      await onCreate(url, count);
       setLink("");
     } catch (err) {
       setError(t(ERRORS[err.code] || "pin.boardEmpty"));
@@ -41,8 +43,13 @@ export default function PinterestBoard({ onCreate, disabled, embedded }) {
         value={link}
         onChange={(e) => setLink(e.target.value)}
         placeholder={t("pin.boardPlaceholder")}
+        inputMode="url"
+        autoCapitalize="off"
+        autoCorrect="off"
+        spellCheck={false}
         className="mb-2 w-full rounded-xl bg-surface px-3 py-2 text-sm font-semibold text-primary outline-none ring-1 ring-border focus:ring-2 focus:ring-[var(--color-accent)]"
       />
+      <PinCountSlider value={count} onChange={setCount} disabled={disabled || busy} />
       <button
         type="submit"
         disabled={disabled || busy || !link.trim()}
