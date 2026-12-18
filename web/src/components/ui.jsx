@@ -92,7 +92,7 @@ export function Screen({ children, footer, fit = false, wide = false }) {
       <div
         className={`mx-auto flex w-full ${width} min-h-0 flex-1 flex-col px-4 sm:px-6 ${
           fit
-            ? "pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+            ? "pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]"
             : "safe-top"
         }`}
       >
