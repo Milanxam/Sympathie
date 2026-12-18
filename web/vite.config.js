@@ -15,6 +15,7 @@ export default defineConfig({
         "paper-texture.jpg",
         "favicon-32.png",
         "apple-touch-icon.png",
+        "og-banner.png",
       ],
       manifest: {
         name: "Sympathie",

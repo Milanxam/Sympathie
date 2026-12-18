@@ -86,6 +86,12 @@ const messages = {
     "qr.scanHint": "Scan to join · tap to enlarge",
     "qr.scan": "Scan to join",
     "qr.close": "Tap anywhere to close",
+    "qr.shareWhatsApp": "WhatsApp",
+    "qr.shareMore": "Share",
+    "qr.copyLink": "Copy link",
+    "qr.linkCopied": "Link copied",
+    "qr.shareTitle": "Join my Sympathie game",
+    "qr.shareText": "Join my Sympathie lobby — code {code}",
 
     "prompt.waitTitle": "Get ready…",
     "prompt.waitBody":
@@ -338,6 +344,12 @@ const messages = {
     "qr.scanHint": "Zum Beitreten scannen · zum Vergrößern tippen",
     "qr.scan": "Zum Beitreten scannen",
     "qr.close": "Irgendwo tippen zum Schließen",
+    "qr.shareWhatsApp": "WhatsApp",
+    "qr.shareMore": "Teilen",
+    "qr.copyLink": "Link kopieren",
+    "qr.linkCopied": "Link kopiert",
+    "qr.shareTitle": "Komm in mein Sympathie-Spiel",
+    "qr.shareText": "Komm in meine Sympathie-Lobby — Code {code}",
 
     "prompt.waitTitle": "Mach dich bereit…",
     "prompt.waitBody":

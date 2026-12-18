@@ -2,8 +2,13 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { AnimatePresence, motion } from "framer-motion";
+import { Check, Link2, MessageCircle, Share2 } from "lucide-react";
 import { getCssColor } from "../theme.js";
 import { useI18n } from "../i18n.js";
+
+function shareText(t, code, url) {
+  return t("qr.shareText", { code, url });
+}
 
 // JoinQR shows a small QR encoding the room's join URL. Tapping it opens a large
 // version that's easy for others to scan across a table. Scanning opens the app
@@ -14,6 +19,8 @@ export default function JoinQR({ url, code }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [fg, setFg] = useState("");
+  const [linkCopied, setLinkCopied] = useState(false);
+  const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   useEffect(() => {
     setFg(getCssColor("--color-text") || "#2b271b");
@@ -26,6 +33,45 @@ export default function JoinQR({ url, code }) {
     fgColor: fg || "#2b271b",
     style: { background: "transparent" },
   };
+
+  async function copyLink() {
+    const text = shareText(t, code, url);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(`${text}\n${url}`);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = `${text}\n${url}`;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 1500);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  async function shareNative() {
+    try {
+      await navigator.share({
+        title: t("qr.shareTitle"),
+        text: shareText(t, code, url),
+        url,
+      });
+    } catch (err) {
+      if (err?.name !== "AbortError") await copyLink();
+    }
+  }
+
+  function shareWhatsApp() {
+    const text = `${shareText(t, code, url)}\n${url}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+  }
 
   const overlay =
     typeof document !== "undefined"
@@ -59,6 +105,9 @@ export default function JoinQR({ url, code }) {
         )
       : null;
 
+  const shareBtn =
+    "flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-surface-muted px-3 py-2 text-xs font-bold text-primary ring-1 ring-border transition active:scale-95";
+
   return (
     <>
       <button
@@ -73,6 +122,28 @@ export default function JoinQR({ url, code }) {
           {t("qr.scanHint")}
         </span>
       </button>
+
+      <div className="mt-3 flex w-full flex-wrap items-stretch justify-center gap-2">
+        <button type="button" onClick={shareWhatsApp} className={shareBtn}>
+          <MessageCircle className="h-4 w-4" /> {t("qr.shareWhatsApp")}
+        </button>
+        {canNativeShare && (
+          <button type="button" onClick={shareNative} className={shareBtn}>
+            <Share2 className="h-4 w-4" /> {t("qr.shareMore")}
+          </button>
+        )}
+        <button type="button" onClick={copyLink} className={shareBtn}>
+          {linkCopied ? (
+            <>
+              <Check className="h-4 w-4 text-success" /> {t("qr.linkCopied")}
+            </>
+          ) : (
+            <>
+              <Link2 className="h-4 w-4" /> {t("qr.copyLink")}
+            </>
+          )}
+        </button>
+      </div>
       {overlay}
     </>
   );
