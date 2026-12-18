@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Link2, MessageCircle, Share2 } from "lucide-react";
+import { Check, Link2, Share2 } from "lucide-react";
 import { getCssColor } from "../theme.js";
 import { useI18n } from "../i18n.js";
 
@@ -68,11 +68,6 @@ export default function JoinQR({ url, code }) {
     }
   }
 
-  function shareWhatsApp() {
-    const text = `${shareText(t, code, url)}\n${url}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
-  }
-
   const overlay =
     typeof document !== "undefined"
       ? createPortal(
@@ -124,9 +119,6 @@ export default function JoinQR({ url, code }) {
       </button>
 
       <div className="mt-3 flex w-full flex-wrap items-stretch justify-center gap-2">
-        <button type="button" onClick={shareWhatsApp} className={shareBtn}>
-          <MessageCircle className="h-4 w-4" /> {t("qr.shareWhatsApp")}
-        </button>
         {canNativeShare && (
           <button type="button" onClick={shareNative} className={shareBtn}>
             <Share2 className="h-4 w-4" /> {t("qr.shareMore")}
