@@ -98,13 +98,13 @@ export default function Home({
   return (
     <Screen fit wide>
       <div
-        className={`mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col items-center justify-center overflow-hidden px-1 pb-8 transition-opacity duration-300 short:pb-4 sm:max-w-lg lg:max-w-xl ${
+        className={`mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col items-center justify-center overflow-hidden px-3 pb-10 pt-2 transition-opacity duration-300 short:px-2 short:pb-6 short:pt-1 sm:max-w-lg sm:px-5 lg:max-w-xl ${
           artReady ? "opacity-100" : "opacity-0"
         }`}
       >
-        <div className="flex w-full min-h-0 max-h-full flex-col items-center">
+        <div className="flex w-full min-h-0 max-h-full flex-col items-center gap-0">
           <div
-            className="mb-2 flex shrink-0 justify-center gap-2 short:mb-1.5"
+            className="mb-3 flex shrink-0 justify-center gap-2 short:mb-2"
             role="group"
             aria-label={t("home.langLabel")}
           >
@@ -132,7 +132,7 @@ export default function Home({
           </div>
 
           {/* Fill leftover viewport with the illustration; keep side padding. */}
-          <div className="flex min-h-[9rem] w-full min-w-0 flex-1 items-center justify-center px-2 py-2 short:min-h-[6.5rem] short:py-1 sm:px-4">
+          <div className="flex min-h-[9rem] w-full min-w-0 flex-1 items-center justify-center px-3 py-3 short:min-h-[6.5rem] short:px-2 short:py-2 sm:px-6">
             <img
               ref={artRef}
               src="/home-mark.webp"
@@ -144,17 +144,17 @@ export default function Home({
             />
           </div>
 
-          <h1 className="mt-2 shrink-0 text-3xl font-bold tracking-tight text-primary short:mt-1 short:text-2xl">
+          <h1 className="mt-3 shrink-0 text-3xl font-bold tracking-tight text-primary short:mt-2 short:text-2xl">
             Sympathie
           </h1>
-          <p className="mx-auto mt-2 flex min-h-[3.75rem] max-w-[18rem] shrink-0 items-center justify-center text-balance text-center text-[15px] leading-snug text-muted short:mt-1.5 short:min-h-[3.25rem] short:text-[13px]">
+          <p className="mx-auto mt-2.5 flex min-h-[3.75rem] max-w-[18rem] shrink-0 items-center justify-center px-2 text-balance text-center text-[15px] leading-snug text-muted short:mt-2 short:min-h-[3.25rem] short:text-[13px]">
             {t("home.tagline")}
           </p>
-          <p className="mt-1.5 flex h-5 shrink-0 items-center justify-center text-sm font-semibold text-soft tiny:hidden">
+          <p className="mt-2 flex h-5 shrink-0 items-center justify-center text-sm font-semibold text-soft tiny:hidden">
             {t("home.taglineAccent")}
           </p>
 
-          <section className="mt-4 flex w-full shrink-0 flex-col gap-2.5 px-2 short:mt-3 short:gap-2 sm:max-w-md sm:px-0">
+          <section className="mt-5 flex w-full shrink-0 flex-col gap-3 px-1 short:mt-4 short:gap-2.5 sm:max-w-md sm:px-0">
             <label className="block w-full">
               <span className={labelClass}>{t("home.name")}</span>
               <input
