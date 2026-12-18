@@ -77,8 +77,8 @@ export const inputClass =
 
 // ---- Screen scaffold -------------------------------------------------------
 
-/** Full-height screen. `fit` keeps the page inside the viewport (no page scroll)
- *  and uses balanced safe-area padding so content can sit truly centered. */
+/** Full-height screen. `fit` tracks the visible viewport (iOS browser chrome)
+ *  via --app-height and can scroll slightly instead of crushing content. */
 export function Screen({ children, footer, fit = false, wide = false }) {
   const width = wide
     ? "max-w-md sm:max-w-2xl lg:max-w-5xl"
@@ -86,13 +86,13 @@ export function Screen({ children, footer, fit = false, wide = false }) {
   return (
     <div
       className={`flex flex-col bg-transparent text-primary ${
-        fit ? "h-dvh max-h-dvh overflow-hidden overscroll-none" : "min-h-dvh"
+        fit ? "app-screen-fit" : "min-h-[100svh] min-h-[var(--app-height,100svh)]"
       }`}
     >
       <div
         className={`mx-auto flex w-full ${width} min-h-0 flex-1 flex-col px-4 sm:px-6 ${
           fit
-            ? "pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+            ? "pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
             : "safe-top"
         }`}
       >
@@ -164,7 +164,7 @@ export function Button({
   ...props
 }) {
   const base =
-    "inline-flex w-full min-h-14 items-center justify-center gap-2 rounded-2xl px-5 py-4 text-base font-bold transition active:scale-95 disabled:cursor-not-allowed";
+    "inline-flex w-full min-h-11 items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-[15px] font-bold transition active:scale-95 disabled:cursor-not-allowed";
   const variants = {
     primary:
       "bg-accent text-on-accent shadow-md ring-1 ring-border hover:bg-[var(--color-accent-hover)] disabled:opacity-60",

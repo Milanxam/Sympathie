@@ -8,6 +8,18 @@ import "./index.css";
 
 applyTheme();
 
+// iOS Safari's URL/tool chrome changes the visible height; pin the app shell
+// to visualViewport so fit screens do not get crushed or clipped.
+function syncAppHeight() {
+  const h = Math.round(window.visualViewport?.height ?? window.innerHeight);
+  document.documentElement.style.setProperty("--app-height", `${h}px`);
+}
+syncAppHeight();
+window.visualViewport?.addEventListener("resize", syncAppHeight);
+window.visualViewport?.addEventListener("scroll", syncAppHeight);
+window.addEventListener("resize", syncAppHeight);
+window.addEventListener("orientationchange", syncAppHeight);
+
 // Keep the installed PWA on the latest build without a hard refresh.
 registerSW({ immediate: true });
 

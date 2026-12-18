@@ -55,18 +55,23 @@
 }
 
 html {
+  height: 100%;
   min-height: 100%;
+  min-height: 100svh;
   background-color: var(--color-bg);
   background-image: var(--tex-surface);
   background-size: var(--tex-surface-size);
   background-blend-mode: multiply;
   background-repeat: repeat;
-  background-attachment: fixed;
+  /* fixed attachment fights iOS browser chrome and can jitter the page. */
+  background-attachment: scroll;
   color: var(--color-text);
 }
 body,
 #root {
   min-height: 100%;
+  min-height: 100svh;
+  min-height: var(--app-height, 100svh);
   background: transparent;
   color: var(--color-text);
 }
@@ -78,6 +83,15 @@ body {
   -webkit-text-size-adjust: 100%;
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     Helvetica, Arial, sans-serif;
+}
+
+/* Full-viewport shell that tracks the visible browser height on iOS. */
+.app-screen-fit {
+  height: var(--app-height, 100svh);
+  max-height: var(--app-height, 100svh);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: none;
 }
 
 /* Respect notches / home indicator on iOS and Android. */

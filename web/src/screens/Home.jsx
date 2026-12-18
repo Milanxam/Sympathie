@@ -10,7 +10,8 @@ const fieldClass =
 
 const labelClass = "mb-1.5 block text-center text-base font-semibold text-primary short:mb-1";
 
-const compactButton = "!min-h-11 !py-2 !text-sm";
+// Match the name field's width, height, and radius.
+const homeButton = "!min-h-0 !rounded-2xl !px-4 !py-2.5 !text-[15px]";
 
 function randomCode() {
   let out = "";
@@ -34,8 +35,8 @@ function AccountEntry() {
   if (email) return <AccountBox quiet />;
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)} className={compactButton}>
-        <UserRound className="h-5 w-5" /> {t("account.open")}
+      <Button variant="secondary" onClick={() => setOpen(true)} className={homeButton}>
+        <UserRound className="h-4 w-4" /> {t("account.open")}
       </Button>
       {open && (
         <div
@@ -61,8 +62,8 @@ function AccountEntry() {
   );
 }
 
-// Language switch stays pinned to the top; hero + form sit below with roomy
-// edge padding. Same shell covers host and join-via-code.
+// Language switch stays pinned to the top; hero flexes into leftover height
+// without fighting the iOS browser chrome. Same shell for host and join.
 export default function Home({
   onStart,
   initialCode = "",
@@ -98,12 +99,12 @@ export default function Home({
   return (
     <Screen fit wide>
       <div
-        className={`mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col overflow-hidden px-5 pb-8 pt-1 transition-opacity duration-300 short:px-4 short:pb-5 sm:max-w-xl sm:px-8 lg:max-w-2xl ${
+        className={`mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col px-5 pb-6 pt-1 transition-opacity duration-300 short:px-4 short:pb-4 sm:max-w-xl sm:px-8 lg:max-w-2xl ${
           artReady ? "opacity-100" : "opacity-0"
         }`}
       >
         <div
-          className="mb-3 flex shrink-0 justify-center gap-2 short:mb-2"
+          className="mb-2 flex shrink-0 justify-center gap-2 short:mb-1.5"
           role="group"
           aria-label={t("home.langLabel")}
         >
@@ -118,7 +119,7 @@ export default function Home({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setLang(key)}
-                className={`flex min-h-10 w-[5.75rem] items-center justify-center rounded-full px-3 py-1.5 text-sm font-bold ring-1 ${
+                className={`flex min-h-9 w-[5.5rem] items-center justify-center rounded-full px-3 py-1.5 text-sm font-bold ring-1 ${
                   active
                     ? "bg-surface text-primary ring-[var(--color-accent-text)]"
                     : "bg-surface-muted text-soft ring-border"
@@ -130,9 +131,9 @@ export default function Home({
           })}
         </div>
 
-        <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center">
-          {/* Hero takes leftover height; full column width for a larger mark. */}
-          <div className="flex min-h-[11rem] w-full min-w-0 flex-[1.35] items-center justify-center short:min-h-[8rem]">
+        <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-0">
+          {/* Hero shrinks freely when the browser chrome eats height. */}
+          <div className="flex min-h-0 w-full min-w-0 flex-1 basis-0 items-center justify-center py-1 short:py-0">
             <img
               ref={artRef}
               src="/home-mark.webp"
@@ -140,22 +141,22 @@ export default function Home({
               onLoad={() => setArtReady(true)}
               onError={() => setArtReady(true)}
               decoding="async"
-              className="h-full max-h-full w-full object-contain"
+              className="max-h-full w-full object-contain"
             />
           </div>
 
-          <h1 className="mt-4 shrink-0 text-3xl font-bold tracking-tight text-primary short:mt-2.5 short:text-2xl">
+          <h1 className="mt-3 shrink-0 text-3xl font-bold tracking-tight text-primary short:mt-2 short:text-2xl">
             Sympathie
           </h1>
-          <p className="mx-auto mt-3 flex min-h-[3.75rem] max-w-[20rem] shrink-0 items-center justify-center px-1 text-balance text-center text-[15px] leading-snug text-muted short:mt-2 short:min-h-[3.25rem] short:text-[13px]">
+          <p className="mx-auto mt-2 max-w-[20rem] shrink-0 px-1 text-balance text-center text-[15px] leading-snug text-muted short:mt-1.5 short:text-[13px]">
             {t("home.tagline")}
           </p>
-          <p className="mt-2.5 flex h-5 shrink-0 items-center justify-center text-sm font-semibold text-soft tiny:hidden">
+          <p className="mt-2 shrink-0 text-center text-sm font-semibold text-soft tiny:hidden">
             {t("home.taglineAccent")}
           </p>
 
-          <section className="mt-6 flex w-full shrink-0 flex-col items-center gap-3.5 short:mt-4 short:gap-2.5">
-            <label className="block w-full max-w-sm">
+          <section className="mt-5 flex w-full max-w-sm shrink-0 flex-col gap-3 px-0 short:mt-3 short:gap-2.5">
+            <label className="block w-full">
               <span className={labelClass}>{t("home.name")}</span>
               <input
                 value={name}
@@ -170,7 +171,7 @@ export default function Home({
 
             {mode === "join" ? (
               <>
-                <label className="block w-full max-w-sm">
+                <label className="block w-full">
                   <span className={labelClass}>{t("home.code")}</span>
                   <input
                     value={code}
@@ -183,7 +184,7 @@ export default function Home({
                     className={`${fieldClass} text-2xl font-black tracking-[0.35em]`}
                   />
                 </label>
-                <div className="flex w-full max-w-[15.5rem] gap-2">
+                <div className="flex w-full gap-2">
                   <Button
                     variant="secondary"
                     onClick={() => {
@@ -191,23 +192,23 @@ export default function Home({
                       setCode("");
                     }}
                     aria-label={t("home.back")}
-                    className={`!w-auto shrink-0 !px-5 ${compactButton}`}
+                    className={`!w-auto shrink-0 !px-4 ${homeButton}`}
                   >
-                    <ArrowLeft className="h-5 w-5" />
+                    <ArrowLeft className="h-4 w-4" />
                   </Button>
                   <Button
                     onClick={handleJoin}
                     disabled={!trimmedName || code.trim().length !== 4}
-                    className={compactButton}
+                    className={homeButton}
                   >
-                    {t("home.joinSubmit")} <ArrowRight className="h-5 w-5" />
+                    {t("home.joinSubmit")} <ArrowRight className="h-4 w-4" />
                   </Button>
                 </div>
               </>
             ) : (
-              <div className="flex w-full max-w-[15.5rem] flex-col gap-3.5 short:gap-2.5">
-                <Button onClick={handleHost} disabled={!trimmedName} className={compactButton}>
-                  <Plus className="h-5 w-5 shrink-0" /> {t("home.host")}
+              <div className="flex w-full flex-col gap-3 short:gap-2.5">
+                <Button onClick={handleHost} disabled={!trimmedName} className={homeButton}>
+                  <Plus className="h-4 w-4 shrink-0" /> {t("home.host")}
                 </Button>
                 <Button
                   variant="secondary"
@@ -215,9 +216,9 @@ export default function Home({
                     setCode(previousRoom?.code || "");
                     setMode("join");
                   }}
-                  className={compactButton}
+                  className={homeButton}
                 >
-                  <LogIn className="h-5 w-5 shrink-0" /> {t("home.join")}
+                  <LogIn className="h-4 w-4 shrink-0" /> {t("home.join")}
                 </Button>
                 <AccountEntry />
               </div>
