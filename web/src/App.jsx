@@ -61,9 +61,9 @@ function stripJoinParam() {
   }
 }
 
-// A stored session lets the same phone rejoin after the app was backgrounded.
-// A ?join= code for a different room wins, and is remembered if the page reloads
-// before the player actually enters.
+// Cold open never auto-enters a game (that showed a stuck "Joining room…" screen
+// when the lobby was already gone). A ?join= invite still opens Home with the
+// code filled. A saved session becomes a "previous room" offer on Home.
 function bootstrap() {
   let join = peekJoinCode();
   if (join.length === 4) {
@@ -81,24 +81,46 @@ function bootstrap() {
     }
     if (!/^[0-9]{4}$/.test(join)) join = "";
   }
+
   const stored = readStoredSession();
-  if (join && (!stored || stored.code !== join)) {
-    return { session: null, initialCode: join, playerId: stored?.playerId || "" };
-  }
-  if (join && stored && stored.code === join) {
-    try {
-      sessionStorage.removeItem(PENDING_JOIN);
-    } catch {
-      /* ignore */
+  const playerId = stored?.playerId || "";
+
+  if (join) {
+    if (stored && stored.code === join) {
+      try {
+        sessionStorage.removeItem(PENDING_JOIN);
+      } catch {
+        /* ignore */
+      }
     }
+    return {
+      session: null,
+      initialCode: join,
+      previousRoom: null,
+      initialName: stored?.name || "",
+      playerId,
+    };
   }
-  return { session: stored, initialCode: "", playerId: stored?.playerId || "" };
+
+  if (stored) {
+    return {
+      session: null,
+      initialCode: stored.code,
+      previousRoom: { code: stored.code, name: stored.name },
+      initialName: stored.name,
+      playerId,
+    };
+  }
+
+  return { session: null, initialCode: "", previousRoom: null, initialName: "", playerId: "" };
 }
 
 export default function App() {
   const [boot] = useState(bootstrap);
   const [session, setSession] = useState(boot.session);
-  const [initialCode, setInitialCode] = useState(boot.initialCode);
+  const [initialCode] = useState(boot.initialCode);
+  const [previousRoom] = useState(boot.previousRoom);
+  const [initialName] = useState(boot.initialName);
   const [playerId, setPlayerId] = useState(boot.playerId);
 
   function start(next) {
@@ -126,12 +148,19 @@ export default function App() {
     } catch {
       /* ignore */
     }
-    setInitialCode("");
     setSession(null);
   }
 
   if (!session) {
-    return <Home key={initialCode || "home"} onStart={start} initialCode={initialCode} />;
+    return (
+      <Home
+        key={initialCode || "home"}
+        onStart={start}
+        initialCode={initialCode}
+        initialName={initialName}
+        previousRoom={previousRoom}
+      />
+    );
   }
   return (
     <Game

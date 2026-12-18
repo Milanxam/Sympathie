@@ -63,13 +63,22 @@ function AccountEntry() {
 
 // One centered column on every size: language, art, title, then the form
 // stacked underneath — no side-by-side layout on tablet or desktop.
-export default function Home({ onStart, initialCode = "" }) {
+// `previousRoom` means we came back after a saved session: open Join with that
+// code filled and a quiet "join previous room" hint (no auto-connect).
+export default function Home({
+  onStart,
+  initialCode = "",
+  initialName = "",
+  previousRoom = null,
+}) {
   const { t, lang, setLang } = useI18n();
-  const [mode, setMode] = useState(initialCode ? "join" : null);
-  const [name, setName] = useState("");
-  const [code, setCode] = useState(initialCode);
+  const [mode, setMode] = useState(initialCode || previousRoom ? "join" : null);
+  const [name, setName] = useState(initialName || previousRoom?.name || "");
+  const [code, setCode] = useState(initialCode || previousRoom?.code || "");
   const [artReady, setArtReady] = useState(false);
   const artRef = useRef(null);
+  const showPreviousHint =
+    Boolean(previousRoom?.code) && code.trim() === previousRoom.code;
 
   // The page and its illustration appear together: nothing shows until the
   // picture has loaded, with a short fallback so a slow image never blocks it.
@@ -180,6 +189,11 @@ export default function Home({ onStart, initialCode = "" }) {
                   className={`${fieldClass} text-center text-2xl font-black tracking-[0.35em] placeholder:text-center`}
                 />
               </label>
+              {showPreviousHint && (
+                <p className="-mt-1 text-center text-xs font-medium text-faint">
+                  {t("home.joinPrevious")}
+                </p>
+              )}
               <div className="flex gap-2">
                 <Button
                   variant="secondary"
