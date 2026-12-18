@@ -12,7 +12,6 @@ const messages = {
     "home.join": "Join a game",
     "home.code": "Room code",
     "home.joinSubmit": "Join",
-    "home.joinPrevious": "Join previous room",
     "home.back": "Back",
     "home.langLabel": "Language",
 
@@ -272,7 +271,6 @@ const messages = {
     "home.join": "Spiel beitreten",
     "home.code": "Raum-Code",
     "home.joinSubmit": "Beitreten",
-    "home.joinPrevious": "Vorherigem Raum beitreten",
     "home.back": "Zurück",
     "home.langLabel": "Sprache",
 

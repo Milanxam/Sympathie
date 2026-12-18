@@ -77,8 +77,6 @@ export default function Home({
   const [code, setCode] = useState(initialCode || "");
   const [artReady, setArtReady] = useState(false);
   const artRef = useRef(null);
-  const showPreviousHint =
-    Boolean(previousRoom?.code) && code.trim() === previousRoom.code;
 
   // The page and its illustration appear together: nothing shows until the
   // picture has loaded, with a short fallback so a slow image never blocks it.
@@ -189,11 +187,6 @@ export default function Home({
                   className={`${fieldClass} text-center text-2xl font-black tracking-[0.35em] placeholder:text-center`}
                 />
               </label>
-              {showPreviousHint && (
-                <p className="-mt-1 text-center text-xs font-medium text-faint">
-                  {t("home.joinPrevious")}
-                </p>
-              )}
               <div className="flex gap-2">
                 <Button
                   variant="secondary"
