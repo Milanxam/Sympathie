@@ -106,14 +106,16 @@ async function readJSON(res) {
   return data;
 }
 
-export async function searchImages(query) {
+export async function searchImages(query, limit = 80) {
   const q = encodeURIComponent(query);
-  return readJSON(await fetch(`${httpBase()}/images/search?q=${q}`));
+  const n = encodeURIComponent(String(limit));
+  return readJSON(await fetch(`${httpBase()}/images/search?q=${q}&limit=${n}`));
 }
 
-export async function searchBoard(link) {
+export async function searchBoard(link, limit = 80) {
   const url = encodeURIComponent(link);
-  return readJSON(await fetch(`${httpBase()}/images/board?url=${url}`));
+  const n = encodeURIComponent(String(limit));
+  return readJSON(await fetch(`${httpBase()}/images/board?url=${url}&limit=${n}`));
 }
 
 export function pinterestPreview(imageUrl) {

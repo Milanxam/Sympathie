@@ -180,8 +180,8 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
     setAddOpen(null);
   }
 
-  async function addBoardDeck(link) {
-    const data = await searchBoard(link);
+  async function addBoardDeck(link, limit = 80) {
+    const data = await searchBoard(link, limit);
     if (!data.items?.length) {
       const err = new Error("empty");
       err.code = "board_empty";
