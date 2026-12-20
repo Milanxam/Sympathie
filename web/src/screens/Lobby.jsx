@@ -15,9 +15,9 @@ import {
   PEOPLE_DECK_ID,
   deckPlayable,
   loadDeckLibrary,
+  localizeLibrary,
   peopleDeckFromPlayers,
   saveDeckLibrary,
-  withAnimalsOnly,
 } from "../decks.js";
 import { useI18n } from "../i18n.js";
 import { joinUrl } from "../net.js";
@@ -47,7 +47,7 @@ export default function Lobby({
     seeded.current = true;
     const existing = state.decks && state.decks.length ? state.decks : null;
     const saved = loadDeckLibrary();
-    const lib = withAnimalsOnly(existing || saved?.decks, lang);
+    const lib = localizeLibrary(existing || saved?.decks, lang);
     const preferred = existing ? state.activeDeckId : saved?.activeDeckId;
     const active = preferred && lib.some((d) => d.id === preferred) ? preferred : lib[0]?.id || "";
     setLocalDecks(lib);

@@ -1,45 +1,52 @@
-// Catalog of every shipped language. To add one: create <code>.js, import it
-// here, and list it in languages.js.
+// English stays in the first load. Every other language is fetched when it is
+// chosen, so a new visit does not download all twenty catalogs.
+// To add a language: create <code>.js, add a loader here, and list it in languages.js.
 import en from "./en.js";
-import de from "./de.js";
-import ko from "./ko.js";
-import es from "./es.js";
-import fr from "./fr.js";
-import it from "./it.js";
-import pt from "./pt.js";
-import nl from "./nl.js";
-import pl from "./pl.js";
-import ru from "./ru.js";
-import ja from "./ja.js";
-import zh from "./zh.js";
-import ar from "./ar.js";
-import tr from "./tr.js";
-import sv from "./sv.js";
-import hi from "./hi.js";
-import id from "./id.js";
-import vi from "./vi.js";
-import th from "./th.js";
-import uk from "./uk.js";
 
-export const messages = {
-  en,
-  de,
-  ko,
-  es,
-  fr,
-  it,
-  pt,
-  nl,
-  pl,
-  ru,
-  ja,
-  zh,
-  ar,
-  tr,
-  sv,
-  hi,
-  id,
-  vi,
-  th,
-  uk,
+export const messages = { en };
+
+const loaders = {
+  de: () => import("./de.js"),
+  ko: () => import("./ko.js"),
+  es: () => import("./es.js"),
+  fr: () => import("./fr.js"),
+  it: () => import("./it.js"),
+  pt: () => import("./pt.js"),
+  nl: () => import("./nl.js"),
+  pl: () => import("./pl.js"),
+  ru: () => import("./ru.js"),
+  ja: () => import("./ja.js"),
+  zh: () => import("./zh.js"),
+  ar: () => import("./ar.js"),
+  tr: () => import("./tr.js"),
+  sv: () => import("./sv.js"),
+  hi: () => import("./hi.js"),
+  id: () => import("./id.js"),
+  vi: () => import("./vi.js"),
+  th: () => import("./th.js"),
+  uk: () => import("./uk.js"),
 };
+
+const pending = new Map();
+
+/** Load one catalog. English is already present. Failed loads fall back later. */
+export function loadCatalog(lang) {
+  if (!lang || lang === "en" || messages[lang]) return Promise.resolve(messages[lang] || messages.en);
+  const loader = loaders[lang];
+  if (!loader) return Promise.resolve(messages.en);
+  if (!pending.has(lang)) {
+    pending.set(
+      lang,
+      loader()
+        .then((mod) => {
+          messages[lang] = mod.default;
+          return mod.default;
+        })
+        .catch((err) => {
+          pending.delete(lang);
+          throw err;
+        })
+    );
+  }
+  return pending.get(lang);
+}

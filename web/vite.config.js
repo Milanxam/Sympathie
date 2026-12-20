@@ -12,10 +12,9 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: [
         "home-mark.webp",
-        "paper-texture.jpg",
+        "paper-texture.webp",
         "favicon-32.png",
         "apple-touch-icon.png",
-        "og-banner.png",
       ],
       manifest: {
         name: "Sympathie",
@@ -53,7 +52,9 @@ export default defineConfig({
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//, /^\/ws/, /^\/uploads\//, /^\/auth\//, /^\/library\//],
         // Never put API / uploads / websockets in the precache.
-        globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,jpg,jpeg,woff2}"],
+        globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff2}"],
+        // Link-preview art and the unused paper sheet are not part of play.
+        globIgnores: ["**/og-banner.png", "**/paper-background.png", "**/paper-texture.jpg"],
         runtimeCaching: [
           {
             urlPattern: ({ url }) =>

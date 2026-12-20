@@ -12,7 +12,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { PEOPLE_DECK_ID, deckPlayable, emojiDeckPresets, isPeopleDeck, newCardId, newId, peopleDeckFromPlayers, scenarioDeckPresets } from "../decks.js";
+import { PEOPLE_DECK_ID, deckPlayable, emojiDeckPresets, isPeopleDeck, newCardId, newId, peopleDeckFromPlayers, scenarioDeckPresets, scenarioIdForDeck } from "../decks.js";
 import { assignTones, deckToneOrder, swatches } from "../theme.js";
 import { useI18n } from "../i18n.js";
 import { uploadImage, resolveSrc, importSearchedImage, searchBoard } from "../net.js";
@@ -126,11 +126,22 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     requestAnimationFrame(restore);
   }
 
+  function presetAlreadyAdded(preset) {
+    return decks.some(
+      (deck) =>
+        deck.id === preset.id ||
+        deck.presetId === preset.id ||
+        scenarioIdForDeck(deck) === preset.id ||
+        deck.name === preset.name
+    );
+  }
+
   function addEmojiDeck(preset, anchor) {
-    if (decks.some((d) => d.name === preset.name)) return;
+    if (presetAlreadyAdded(preset)) return;
     keepScroll(() => {
       const deck = {
         id: newId("deck"),
+        presetId: preset.id,
         icon: preset.icon,
         name: preset.name,
         prompt: preset.prompt,
@@ -385,7 +396,9 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     );
   }
 
-  const usedPresetIds = new Set(decks.map((d) => d.name));
+  const usedPresetIds = new Set(
+    decks.flatMap((deck) => [deck.name, deck.id, deck.presetId, scenarioIdForDeck(deck)].filter(Boolean))
+  );
   const deckTones = assignTones(decks.map((d) => d.id), deckToneOrder);
   return (
     <>
@@ -514,7 +527,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
         <p className="px-1 text-xs leading-relaxed text-muted">{t("deck.peopleHint")}</p>
         <div className="flex flex-wrap justify-center gap-2">
           {[...emojiDeckPresets(lang), ...scenarioDeckPresets(lang)].map((preset, index) => {
-            const added = usedPresetIds.has(preset.name);
+            const added = usedPresetIds.has(preset.id) || usedPresetIds.has(preset.name);
             const tone = swatches[index % swatches.length];
             return (
               <button
