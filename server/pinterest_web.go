@@ -23,8 +23,9 @@ const (
 	pinWebUA       = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 	pinPageLimit   = 80
 	pinLimitMin    = 10
-	pinLimitMax    = 100
-	pinSearchPages = 8
+	pinFreeLimit   = 100
+	pinLimitMax    = 200
+	pinSearchPages = 12
 	pinPoolSize    = 220
 	pinBoardPages  = 8
 )
@@ -133,7 +134,7 @@ func handleImageSearch(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate_limited"})
 		return
 	}
-	limit := parsePinLimit(r)
+	limit := cappedPinLimit(r)
 	hits, err := publicPins.searchPins(r.Context(), q, limit)
 	if err != nil || len(hits) == 0 {
 		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "pinterest_failed"})
@@ -156,7 +157,7 @@ func handleImageBoard(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate_limited"})
 		return
 	}
-	limit := parsePinLimit(r)
+	limit := cappedPinLimit(r)
 	name, hits, err := publicPins.boardPins(r.Context(), link, limit)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "bad_board"})
@@ -192,6 +193,20 @@ func parsePinLimit(r *http.Request) int {
 		return pinLimitMin
 	}
 	return n
+}
+
+// cappedPinLimit lets a free or signed-out player fetch up to 100 pictures.
+// 101 to 200 needs an active premium subscription.
+func cappedPinLimit(r *http.Request) int {
+	n := parsePinLimit(r)
+	if n <= pinFreeLimit {
+		return n
+	}
+	user, ok := accountFromRequest(r)
+	if ok && refreshPremium(user) {
+		return n
+	}
+	return pinFreeLimit
 }
 
 func (p *pinWeb) searchPins(ctx context.Context, query string, limit int) ([]pinHit, error) {

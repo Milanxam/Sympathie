@@ -108,8 +108,12 @@ export function AuthProvider({ children }) {
     applyAccount(null);
   }, [applyAccount]);
 
-  const startCheckout = useCallback(async () => {
-    return authFetch("/billing/checkout", { method: "POST", body: "{}" });
+  const startCheckout = useCallback(async (interval = "month") => {
+    const plan = interval === "year" ? "year" : "month";
+    return authFetch("/billing/checkout", {
+      method: "POST",
+      body: JSON.stringify({ interval: plan }),
+    });
   }, []);
 
   const openPortal = useCallback(async () => {

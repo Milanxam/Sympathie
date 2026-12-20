@@ -1,6 +1,7 @@
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import { AuthProvider } from "./auth.js";
+import { PremiumProvider } from "./premium.jsx";
 import { detectLang, I18nProvider, loadCatalog } from "./i18n.js";
 import { applyTheme } from "./theme.js";
 import { registerSW } from "virtual:pwa-register";
@@ -32,7 +33,9 @@ function renderApp() {
   ReactDOM.createRoot(document.getElementById("root")).render(
     <I18nProvider>
       <AuthProvider>
-        <App />
+        <PremiumProvider>
+          <App />
+        </PremiumProvider>
       </AuthProvider>
     </I18nProvider>
   );

@@ -33,6 +33,16 @@ func handleBillingCheckout(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "billing_unconfigured"})
 		return
 	}
+	var body struct {
+		Interval string `json:"interval"`
+	}
+	_ = json.NewDecoder(io.LimitReader(r.Body, 512)).Decode(&body)
+	interval := "month"
+	amount := "499"
+	if body.Interval == "year" {
+		interval = "year"
+		amount = "4990"
+	}
 	origin := checkoutOrigin(r)
 	form := url.Values{}
 	form.Set("mode", "subscription")
@@ -47,8 +57,8 @@ func handleBillingCheckout(w http.ResponseWriter, r *http.Request) {
 	}
 	form.Set("line_items[0][quantity]", "1")
 	form.Set("line_items[0][price_data][currency]", "eur")
-	form.Set("line_items[0][price_data][unit_amount]", "499")
-	form.Set("line_items[0][price_data][recurring][interval]", "month")
+	form.Set("line_items[0][price_data][unit_amount]", amount)
+	form.Set("line_items[0][price_data][recurring][interval]", interval)
 	form.Set("line_items[0][price_data][product_data][name]", "Sympathie Premium")
 	session, err := stripeForm(secret, http.MethodPost, "https://api.stripe.com/v1/checkout/sessions", form)
 	if err != nil {

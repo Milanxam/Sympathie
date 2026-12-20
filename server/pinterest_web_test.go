@@ -67,6 +67,10 @@ func TestParsePinLimit(t *testing.T) {
 	if parsePinLimit(req) != pinLimitMax {
 		t.Fatalf("max clamp want %d", pinLimitMax)
 	}
+	req = httptest.NewRequest(http.MethodGet, "/images/search?q=a&limit=180", nil)
+	if cappedPinLimit(req) != pinFreeLimit {
+		t.Fatalf("free cap want %d got %d", pinFreeLimit, cappedPinLimit(req))
+	}
 }
 
 func TestIsAIPin(t *testing.T) {

@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { CheckCheck, Plus, Search, X } from "lucide-react";
 import { SafeImage, Spinner } from "./ui.jsx";
-import PinCountSlider, { PIN_COUNT_DEFAULT } from "./PinCountSlider.jsx";
+import PinCountSlider, { PIN_COUNT_DEFAULT, PIN_COUNT_FREE } from "./PinCountSlider.jsx";
 import { useI18n } from "../i18n.js";
 import { searchImages } from "../net.js";
+import { useAuth } from "../auth.js";
+import { usePremiumSheet } from "../premium.jsx";
 
 const ERROR_KEYS = {
   pinterest_auth: "pin.auth",
@@ -18,6 +20,8 @@ const ERROR_KEYS = {
 // handed back so the deck editor can copy them into /uploads.
 export default function PinterestPicker({ onAdd, onSave, disabled, addLabel, embedded }) {
   const { t } = useI18n();
+  const { premium } = useAuth();
+  const { openPremium } = usePremiumSheet();
   const [query, setQuery] = useState("");
   const [items, setItems] = useState([]);
   const [picked, setPicked] = useState({});
@@ -34,6 +38,10 @@ export default function PinterestPicker({ onAdd, onSave, disabled, addLabel, emb
     event?.preventDefault();
     const q = query.trim();
     if (!q || loading || disabled) return;
+    if (!premium && count > PIN_COUNT_FREE) {
+      openPremium();
+      return;
+    }
     setLoading(true);
     setError("");
     setPicked({});
