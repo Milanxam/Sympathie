@@ -85,7 +85,10 @@ export function Screen({ children, footer, fit = false, wide = false }) {
     : "max-w-md sm:max-w-xl lg:max-w-2xl";
   return (
     <div
-      className={`flex flex-col bg-transparent text-primary ${
+      id="main"
+      role="main"
+      tabIndex={-1}
+      className={`flex flex-col bg-transparent text-primary outline-none ${
         fit ? "app-screen-fit" : "min-h-[100svh] min-h-[var(--app-height,100svh)]"
       }`}
     >
@@ -175,7 +178,7 @@ export function Button({
       "bg-[var(--color-danger)] text-on-dark hover:opacity-90",
   };
   return (
-    <button className={`${base} ${variants[variant]} ${className}`} {...props}>
+    <button type="button" className={`${base} ${variants[variant]} ${className}`} {...props}>
       {children}
     </button>
   );
@@ -206,6 +209,7 @@ export function Avatar({ name, id, size = "md" }) {
     <div
       style={{ backgroundColor: color, color: ink }}
       className={`flex shrink-0 items-center justify-center rounded-full font-bold ${sizes[size]}`}
+      aria-hidden="true"
     >
       {initials || "?"}
     </div>
@@ -277,6 +281,7 @@ export function CardFace({ card, rank, compact, onZoom, tone }) {
               e.stopPropagation();
               onZoom(card);
             }}
+            aria-label={card.label || undefined}
             className="shrink-0 cursor-zoom-in"
           >
             {media}
@@ -421,6 +426,9 @@ export function Lightbox({ card, onClose }) {
       {card && (
         <motion.div
           key="lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={card.label || t("light.close")}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -430,6 +438,7 @@ export function Lightbox({ card, onClose }) {
         >
           <button
             type="button"
+            autoFocus
             onClick={(e) => {
               e.stopPropagation();
               onClose();
@@ -503,7 +512,11 @@ export function ConnectionBadge({ status }) {
     closed: t("net.closed"),
   };
   return (
-    <div className="fixed inset-x-0 top-0 z-50 bg-accent py-1.5 text-center text-xs font-bold text-on-accent">
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed inset-x-0 top-0 z-50 bg-accent py-1.5 text-center text-xs font-bold text-on-accent"
+    >
       {labels[status] || status}
     </div>
   );

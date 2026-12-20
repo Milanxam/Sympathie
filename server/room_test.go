@@ -379,8 +379,88 @@ func TestSanitizeCards(t *testing.T) {
 	if _, ok := sanitizeCards(dup); ok {
 		t.Fatal("duplicate ids accepted")
 	}
-	if _, ok := sanitizeCards(good[:4]); ok {
-		t.Fatal("wrong card count accepted")
+	if _, ok := sanitizeCards(good[:4]); !ok {
+		t.Fatal("four cards rejected")
+	}
+	if _, ok := sanitizeCards(good[:1]); ok {
+		t.Fatal("one card accepted")
+	}
+	tooMany := make([]Card, 13)
+	for i := range tooMany {
+		tooMany[i] = Card{ID: "c" + strings.Repeat("x", i+1)}
+	}
+	if _, ok := sanitizeCards(tooMany); ok {
+		t.Fatal("thirteen cards accepted")
+	}
+}
+
+func TestPersonalModeHostChoosesAndEveryoneScores(t *testing.T) {
+	r := NewRoom("1234", func() {})
+	host := addOnline(r, "aaaaaaa1", "A")
+	guest := addOnline(r, "bbbbbbb2", "B")
+	r.hostID = host.id
+	r.phase = "lobby"
+
+	r.handle(envelope{client: guest, msg: Incoming{Type: "setMode", Mode: "personal"}})
+	if r.mode != "classic" {
+		t.Fatal("guest changed the mode")
+	}
+	r.handle(envelope{client: host, msg: Incoming{Type: "setMode", Mode: "personal"}})
+	if r.mode != "personal" {
+		t.Fatal("host could not set personal mode")
+	}
+
+	r.advanceRound()
+	if r.rankerID != host.id || r.phase != "prompt" {
+		t.Fatalf("chooser %s phase %s", r.rankerID, r.phase)
+	}
+	r.handle(envelope{client: guest, msg: Incoming{Type: "startRound", Prompt: "Who?", Cards: []Card{{ID: "a"}, {ID: "b"}}}})
+	if r.phase != "prompt" {
+		t.Fatal("guest started a personal round")
+	}
+	r.handle(envelope{client: host, msg: Incoming{Type: "startRound", Prompt: "Who?", Cards: []Card{{ID: "a"}, {ID: "b"}}}})
+	if r.phase != "ranking" {
+		t.Fatal("host could not start a two-card round")
+	}
+
+	r.handle(envelope{client: host, msg: Incoming{Type: "lockIn", Order: []string{"a", "b"}}})
+	r.handle(envelope{client: guest, msg: Incoming{Type: "lockIn", Order: []string{"b", "a"}}})
+	if r.phase != "reveal" {
+		t.Fatal("personal round did not reveal")
+	}
+	if r.players[host.id].Score != 0 || r.players[guest.id].Score != 0 {
+		t.Fatalf("opposite orders scored host=%d guest=%d", r.players[host.id].Score, r.players[guest.id].Score)
+	}
+	if r.result == nil || len(r.result.Answer) != 0 {
+		t.Fatalf("personal result should not treat one order as the answer: %#v", r.result)
+	}
+
+	r.phase = "reveal"
+	r.advanceRound()
+	if r.rankerID != host.id {
+		t.Fatalf("personal chooser rotated to %s", r.rankerID)
+	}
+}
+
+func TestPersonalModeMatchingOrdersScoreTogether(t *testing.T) {
+	r := NewRoom("1234", func() {})
+	r.mode = "personal"
+	r.phase = "ranking"
+	r.hostID = "aaaaaaa1"
+	r.rankerID = "aaaaaaa1"
+	addOnline(r, "aaaaaaa1", "A")
+	addOnline(r, "bbbbbbb2", "B")
+	addOnline(r, "ccccccc3", "C")
+	r.cards = []Card{{ID: "c1"}, {ID: "c2"}}
+	r.lockedIn["aaaaaaa1"] = []string{"c1", "c2"}
+	r.lockedIn["bbbbbbb2"] = []string{"c1", "c2"}
+	r.lockedIn["ccccccc3"] = []string{"c2", "c1"}
+	r.maybeFinalize()
+	if r.phase != "reveal" {
+		t.Fatal("expected reveal")
+	}
+	if r.players["aaaaaaa1"].Score != 2 || r.players["bbbbbbb2"].Score != 2 || r.players["ccccccc3"].Score != 0 {
+		t.Fatalf("scores A=%d B=%d C=%d", r.players["aaaaaaa1"].Score, r.players["bbbbbbb2"].Score, r.players["ccccccc3"].Score)
 	}
 }
 

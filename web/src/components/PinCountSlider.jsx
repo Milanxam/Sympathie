@@ -21,6 +21,10 @@ export default function PinCountSlider({ value, onChange, disabled }) {
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(Number(e.target.value))}
+        aria-valuemin={PIN_COUNT_MIN}
+        aria-valuemax={PIN_COUNT_MAX}
+        aria-valuenow={value}
+        aria-label={t("pin.countLabel")}
         className="mt-1 w-full accent-[var(--color-accent)]"
       />
     </label>

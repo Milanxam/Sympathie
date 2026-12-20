@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Home from "./screens/Home.jsx";
 import Game from "./Game.jsx";
+import { useI18n } from "./i18n.js";
 
 const STORAGE_KEY = "sympathie.session";
 const PENDING_JOIN = "sympathie.pendingJoin";
@@ -116,6 +117,7 @@ function bootstrap() {
 }
 
 export default function App() {
+  const { t } = useI18n();
   const [boot] = useState(bootstrap);
   const [session, setSession] = useState(boot.session);
   const [initialCode] = useState(boot.initialCode);
@@ -156,24 +158,36 @@ export default function App() {
     setSession(null);
   }
 
+  const skip = (
+    <a href="#main" className="skip-link">
+      {t("a11y.skip")}
+    </a>
+  );
+
   if (!session) {
     return (
-      <Home
-        key={previousRoom?.code || initialCode || "home"}
-        onStart={start}
-        initialCode={initialCode}
-        initialName={initialName}
-        previousRoom={previousRoom}
-      />
+      <>
+        {skip}
+        <Home
+          key={previousRoom?.code || initialCode || "home"}
+          onStart={start}
+          initialCode={initialCode}
+          initialName={initialName}
+          previousRoom={previousRoom}
+        />
+      </>
     );
   }
   return (
-    <Game
-      key={session.code + session.playerId}
-      code={session.code}
-      name={session.name}
-      playerId={session.playerId}
-      onLeave={leave}
-    />
+    <>
+      {skip}
+      <Game
+        key={session.code + session.playerId}
+        code={session.code}
+        name={session.name}
+        playerId={session.playerId}
+        onLeave={leave}
+      />
+    </>
   );
 }

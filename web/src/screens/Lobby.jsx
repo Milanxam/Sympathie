@@ -11,7 +11,14 @@ import {
 } from "../components/ui.jsx";
 import DeckManager from "../components/DeckManager.jsx";
 import JoinQR from "../components/JoinQR.jsx";
-import { loadDeckLibrary, saveDeckLibrary, withAnimalsOnly } from "../decks.js";
+import {
+  PEOPLE_DECK_ID,
+  deckPlayable,
+  loadDeckLibrary,
+  peopleDeckFromPlayers,
+  saveDeckLibrary,
+  withAnimalsOnly,
+} from "../decks.js";
 import { useI18n } from "../i18n.js";
 import { joinUrl } from "../net.js";
 
@@ -22,6 +29,7 @@ export default function Lobby({
   code,
   nextRound,
   setDecks,
+  setMode,
   onLeave,
 }) {
   const { t, lang } = useI18n();
@@ -55,6 +63,24 @@ export default function Lobby({
     setDecks(nextDecks, nextActive);
   }
 
+  useEffect(() => {
+    if (!isHost || !decks) return;
+    const idx = decks.findIndex((d) => d.id === PEOPLE_DECK_ID);
+    if (idx < 0) return;
+    const nextDeck = peopleDeckFromPlayers(players, lang);
+    const current = decks[idx];
+    const same =
+      current.name === nextDeck.name &&
+      current.prompt === nextDeck.prompt &&
+      current.cards.length === nextDeck.cards.length &&
+      current.cards.every((c, i) => c.id === nextDeck.cards[i].id && c.label === nextDeck.cards[i].label);
+    if (same) return;
+    const next = decks.map((d, i) => (i === idx ? nextDeck : d));
+    handleDecksChange(next, activeDeckId);
+    // Refresh the optional people deck whenever someone joins, leaves, or renames.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, decks, players, lang, activeDeckId]);
+
   function copyCode() {
     const done = () => {
       setCopied(true);
@@ -82,11 +108,17 @@ export default function Lobby({
     }
   }
 
-  const playableDecks = (decks || []).filter((d) => d.cards.length >= 5);
-  const canStart = isHost && players.length >= 2 && playableDecks.length > 0;
+  const personal = state.mode === "personal";
+  const playableDecks = (decks || []).filter((d) => deckPlayable(d));
+  const peopleReady = players.length >= 2;
+  const canStart = isHost && peopleReady && playableDecks.length > 0;
 
   const startHint =
-    players.length < 2 ? t("lobby.needPlayers") : t("lobby.needDeck");
+    players.length < 2
+      ? personal
+        ? t("lobby.needPlayersPersonal")
+        : t("lobby.needPlayers")
+      : t("lobby.needDeck");
 
   const footer = isHost ? (
     <div>
@@ -108,6 +140,7 @@ export default function Lobby({
       <div className="mb-4 flex shrink-0 items-center justify-between">
         <Brand small />
         <button
+          type="button"
           onClick={onLeave}
           className="flex min-h-11 items-center gap-1 rounded-full bg-surface-muted px-3 py-2 text-xs font-semibold text-soft ring-1 ring-border"
         >
@@ -121,11 +154,13 @@ export default function Lobby({
         <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted">
           {t("lobby.code")}
         </p>
-        <p className="text-4xl font-black tracking-[0.25em] text-accent sm:text-5xl">
+        <p className="text-4xl font-black tracking-[0.25em] text-accent sm:text-5xl" aria-label={`${t("lobby.code")} ${code}`}>
           {code}
         </p>
         <button
+          type="button"
           onClick={copyCode}
+          aria-live="polite"
           className="mx-auto mt-3 flex min-h-11 items-center gap-2 rounded-full bg-surface-muted px-4 py-2 text-sm font-semibold text-primary ring-1 ring-border"
         >
           {copied ? (
@@ -183,10 +218,49 @@ export default function Lobby({
       </div>
       </div>
       <div className="min-w-0 pb-2">
+        <div className="paper mb-4 rounded-2xl p-4">
+          <p className="mb-2 text-center text-sm font-bold text-primary">{t("lobby.mode")}</p>
+          {isHost ? (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                aria-pressed={!personal}
+                onClick={() => setMode("classic")}
+                className={`min-h-11 rounded-xl px-3 py-2 text-sm font-bold ring-1 ${
+                  !personal
+                    ? "bg-accent text-on-accent ring-[var(--color-accent-text)]"
+                    : "bg-surface-muted text-soft ring-border"
+                }`}
+              >
+                {t("lobby.modeClassic")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={personal}
+                onClick={() => setMode("personal")}
+                className={`min-h-11 rounded-xl px-3 py-2 text-sm font-bold ring-1 ${
+                  personal
+                    ? "bg-accent text-on-accent ring-[var(--color-accent-text)]"
+                    : "bg-surface-muted text-soft ring-border"
+                }`}
+              >
+                {t("lobby.modePersonal")}
+              </button>
+            </div>
+          ) : (
+            <p className="text-center text-sm font-semibold text-primary">
+              {personal ? t("lobby.modePersonal") : t("lobby.modeClassic")}
+            </p>
+          )}
+          <p className="mt-2 text-center text-xs leading-relaxed text-muted">
+            {personal ? t("lobby.modePersonalHint") : t("lobby.modeClassicHint")}
+          </p>
+        </div>
         {isHost && decks && (
           <DeckManager
             decks={decks}
             activeDeckId={activeDeckId}
+            players={players}
             onChange={handleDecksChange}
             onZoom={setEnlarged}
           />

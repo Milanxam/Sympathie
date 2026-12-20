@@ -12,7 +12,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { newCardId, newId } from "../decks.js";
+import { PEOPLE_DECK_ID, deckPlayable, isPeopleDeck, newCardId, newId, peopleDeckFromPlayers } from "../decks.js";
 import { assignTones, deckToneOrder } from "../theme.js";
 import { useI18n } from "../i18n.js";
 import { uploadImage, resolveSrc, importSearchedImage, searchBoard } from "../net.js";
@@ -26,8 +26,9 @@ import PinterestPicker from "./PinterestPicker.jsx";
 // DeckManager is the host's lobby deck library editor. It manages a working
 // copy of the decks and calls onChange(decks, activeDeckId) after every change
 // so the lobby can sync the library to the server.
-export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
-  const { t } = useI18n();
+export default function DeckManager({ decks, activeDeckId, players, onChange, onZoom }) {
+  const { t, lang } = useI18n();
+  const peopleOn = decks.some((d) => d.id === PEOPLE_DECK_ID);
   const { email, saveDeck, listDecks } = useAuth();
   const [editingId, setEditingId] = useState(null);
   const [addOpen, setAddOpen] = useState(null);
@@ -74,7 +75,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
 
   useEffect(() => {
     if (!email) return undefined;
-    const pending = decks.filter((deck) => deck?.name && deck.cards?.length);
+    const pending = decks.filter((deck) => deck?.name && deck.cards?.length && deck.id !== PEOPLE_DECK_ID);
     if (!pending.length) return undefined;
     const timer = setTimeout(() => {
       for (const deck of pending) {
@@ -253,6 +254,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
     return (
       <div className="rounded-2xl bg-surface p-4 ring-1 ring-border">
         <button
+          type="button"
           onClick={() => setEditingId(null)}
           className="mb-3 flex items-center gap-1 text-sm font-semibold text-soft"
         >
@@ -261,6 +263,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
         <input
           value={editing.name}
           onChange={(e) => renameDeck(editing.id, e.target.value)}
+          aria-label={t("deck.customName")}
           className="mb-3 w-full rounded-xl bg-surface-muted px-3 py-2 text-lg font-bold text-primary outline-none ring-1 ring-border focus:ring-2 focus:ring-[var(--color-accent)]"
         />
 
@@ -274,6 +277,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
                 accept="image/*,image/heic,image/heif,.heic,.heif"
                 multiple
                 className="sr-only"
+                aria-label={t("deck.addPhotos")}
                 onChange={(e) => {
                   onFiles(editing.id, e.target.files);
                   e.target.value = "";
@@ -290,7 +294,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
 
         <p className="mb-2 mt-3 text-xs font-semibold text-muted">
           {t("deck.cardCount", { count: editing.cards.length })}{" "}
-          {editing.cards.length < 5 && (
+          {!deckPlayable(editing) && (
             <span className="text-[var(--color-warning)]">{t("deck.needFiveInline")}</span>
           )}
         </p>
@@ -300,12 +304,13 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
               <button
                 type="button"
                 onClick={() => onZoom?.(c)}
+                aria-label={t("a11y.enlarge", { label: c.label || t("reveal.aPhoto") })}
                 className="flex aspect-square w-full touch-manipulation items-center justify-center overflow-hidden rounded-xl bg-surface-muted ring-1 ring-border"
               >
                 {c.type === "image" ? (
                   <SafeImage
                     src={resolveSrc(c.src)}
-                    alt=""
+                    alt={c.label || ""}
                     className="h-full w-full"
                     imgClassName="h-full w-full object-cover"
                   />
@@ -336,6 +341,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
                   value={c.label || ""}
                   onChange={(e) => setCardLabel(editing.id, c.id, e.target.value)}
                   placeholder={t("deck.label")}
+                  aria-label={t("deck.label")}
                   className="mt-1.5 w-full rounded-md bg-surface-muted px-2 py-2 text-base text-primary outline-none ring-1 ring-border"
                 />
               )}
@@ -387,6 +393,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
                   <span className="min-w-0 flex-1 truncate font-semibold text-primary">{d.name}</span>
                   <span className="shrink-0 text-xs text-muted">{d.cards.length}</span>
                 </button>
+                {!isPeopleDeck(d) && (
                 <button
                   type="button"
                   aria-label={t("deck.edit")}
@@ -395,6 +402,7 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
                 >
                   <Pencil className="h-4 w-4" />
                 </button>
+                )}
                 {decks.length > 1 && (
                   <button
                     type="button"
@@ -429,8 +437,10 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
                   ))}
                 </div>
               )}
-              {d.cards.length < 5 && (
-                <p className="mt-2 text-xs text-[var(--color-warning)]">{t("deck.needFive")}</p>
+              {!deckPlayable(d) && (
+                <p className="mt-2 text-xs text-[var(--color-warning)]">
+                  {isPeopleDeck(d) ? t("deck.peopleNeed") : t("deck.needFive")}
+                </p>
               )}
             </li>
           );
@@ -444,6 +454,29 @@ export default function DeckManager({ decks, activeDeckId, onChange, onZoom }) {
         <h2 className="text-base font-bold">{t("deck.createTitle")}</h2>
       </div>
       <div className="mt-3 flex flex-col gap-2">
+        <button
+          type="button"
+          aria-pressed={peopleOn}
+          onClick={() => {
+            if (peopleOn) {
+              const next = decks.filter((d) => d.id !== PEOPLE_DECK_ID);
+              commit(next, activeDeckId === PEOPLE_DECK_ID ? next[0]?.id || "" : activeDeckId);
+              return;
+            }
+            const deck = peopleDeckFromPlayers(players, lang);
+            commit([...decks, deck], activeDeckId || deck.id);
+          }}
+          className={`flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold ring-1 ${
+            peopleOn
+              ? "bg-accent text-on-accent ring-[var(--color-accent-text)]"
+              : "bg-surface-muted text-primary ring-border"
+          }`}
+        >
+          <UserRound className="h-4 w-4 shrink-0" />
+          <span className="min-w-0 flex-1">{t("deck.people")}</span>
+          <span className="text-xs font-semibold opacity-80">{peopleOn ? t("deck.peopleOn") : t("deck.peopleOff")}</span>
+        </button>
+        <p className="px-1 text-xs leading-relaxed text-muted">{t("deck.peopleHint")}</p>
         <AddPanel
           id="photos"
           tone="var(--tone-blush)"
@@ -579,6 +612,7 @@ function PhotoCreate({ disabled, onCreate, t }) {
             multiple
             disabled={disabled}
             className="sr-only"
+            aria-label={t("deck.fromGallery")}
             onChange={(e) => {
               pick(e.target.files);
               e.target.value = "";
@@ -613,6 +647,7 @@ function PhotoCreate({ disabled, onCreate, t }) {
               multiple
               disabled={disabled}
               className="sr-only"
+              aria-label={t("deck.photoMore")}
               onChange={(e) => {
                 pick(e.target.files);
                 e.target.value = "";

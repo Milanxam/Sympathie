@@ -7,13 +7,28 @@ import { swatchInk } from "../theme.js";
 
 // One draggable row. The whole row is the drag handle, except the card picture:
 // tapping that opens the lightbox instead.
-function RankRow({ card, index, onZoom, color }) {
+function RankRow({ card, index, total, onZoom, onMove, color }) {
   const { t } = useI18n();
   if (!card) return null;
   const hasMedia = card.type === "image" || Boolean(card.emoji);
+  const label = card.label || t("reveal.aPhoto");
+  function onKeyDown(e) {
+    if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      onMove(index, index - 1);
+    } else if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+      e.preventDefault();
+      onMove(index, index + 1);
+    }
+  }
   return (
     <Reorder.Item
       value={card.id}
+      tabIndex={0}
+      role="listitem"
+      data-rank-id={card.id}
+      aria-label={t("a11y.position", { label, n: index + 1, total })}
+      onKeyDown={onKeyDown}
       className="flex min-h-0 min-w-0 flex-1 cursor-grab touch-none select-none active:cursor-grabbing"
       whileDrag={{ scale: 1.02 }}
     >
@@ -32,6 +47,7 @@ function RankRow({ card, index, onZoom, color }) {
             type="button"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={() => onZoom(card)}
+            aria-label={t("a11y.enlarge", { label })}
             className="h-14 w-14 shrink-0 cursor-zoom-in"
           >
             <CardMedia card={card} size="md" />
@@ -44,7 +60,7 @@ function RankRow({ card, index, onZoom, color }) {
         >
           {card.label}
         </span>
-        <span className="shrink-0 p-2 text-soft" aria-label={t("rank.drag")}>
+        <span className="shrink-0 p-2 text-soft" aria-hidden="true" title={t("rank.drag")}>
           <GripVertical className="h-5 w-5" />
         </span>
       </div>
@@ -81,11 +97,26 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
     lockIn(order);
   }
 
+  function moveCard(from, to) {
+    if (to < 0 || to >= order.length || from === to) return;
+    const id = order[from];
+    setOrder((prev) => {
+      const next = [...prev];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      return next;
+    });
+    requestAnimationFrame(() => {
+      document.querySelector(`[data-rank-id="${id}"]`)?.focus();
+    });
+  }
+
   useEffect(() => {
     setOrder((state.cards || []).map((c) => c.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature]);
 
+  const personal = state.mode === "personal";
   const rankerName =
     (state.players || []).find((p) => p.id === rankerId)?.name || t("prompt.someone");
 
@@ -122,8 +153,8 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
 
         <div className="mt-5">
           <p className="mb-2 text-sm font-semibold text-muted">
-            {isRanker
-              ? t("rank.yourOrder")
+            {personal || isRanker
+              ? t(personal ? "rank.personalOrder" : "rank.yourOrder")
               : t("rank.yourGuess", { name: rankerName })}
           </p>
           <ul className="flex flex-col gap-2 opacity-80">
@@ -141,6 +172,7 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
                     <button
                       type="button"
                       onClick={() => setEnlarged(cardById[id])}
+                      aria-label={t("a11y.enlarge", { label: cardById[id]?.label || t("reveal.aPhoto") })}
                       className="shrink-0 cursor-zoom-in"
                     >
                       <CardMedia card={cardById[id]} size="compact" />
@@ -188,13 +220,13 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
       <div className="flex shrink-0 flex-col land:w-[42%] land:justify-center">
       <div
         className={`paper mb-3 shrink-0 rounded-2xl p-3 ${
-          isRanker ? "[--paper:var(--color-accent-soft)]" : ""
+          personal || isRanker ? "[--paper:var(--color-accent-soft)]" : ""
         }`}
       >
         <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-accent">
-          {isRanker ? (
+          {personal || isRanker ? (
             <>
-              <Eye className="h-3.5 w-3.5" /> {t("rank.youRank", { round: state.round })}
+              <Eye className="h-3.5 w-3.5" /> {personal ? t("rank.personalYou", { round: state.round }) : t("rank.youRank", { round: state.round })}
             </>
           ) : (
             <>{t("rank.round", { round: state.round })}</>
@@ -202,15 +234,17 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
         </p>
         <p className="mt-1 line-clamp-2 text-base font-bold leading-snug text-primary">{state.prompt}</p>
         <p className="mt-1 text-sm text-muted">
-          {isRanker
-            ? t("rank.youHint")
-            : t("rank.guessHint", { name: rankerName })}
+          {personal
+            ? t("rank.personalHint")
+            : isRanker
+              ? t("rank.youHint")
+              : t("rank.guessHint", { name: rankerName })}
         </p>
       </div>
       <div className="mt-2 hidden shrink-0 land:block">
         <Button onClick={submit}>
           <Lock className="h-5 w-5" />{" "}
-          {isRanker ? t("rank.lock") : t("rank.guess")}
+          {personal || isRanker ? t("rank.lock") : t("rank.guess")}
         </Button>
         <p className="mt-2 text-center text-xs text-faint">
           {t("rank.ready", { done: lockedCount, total })}
@@ -227,6 +261,8 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
         axis="y"
         values={order}
         onReorder={setOrder}
+        role="list"
+        aria-label={t("rank.dragHint")}
         className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5"
       >
         {order.map((id, index) => (
@@ -234,7 +270,9 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
             key={id}
             card={cardById[id]}
             index={index}
+            total={order.length}
             onZoom={setEnlarged}
+            onMove={moveCard}
             color={tones[id]}
           />
         ))}
@@ -243,7 +281,7 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
       <div className="mt-2 shrink-0 pb-3 land:hidden">
         <Button onClick={submit}>
           <Lock className="h-5 w-5" />{" "}
-          {isRanker ? t("rank.lock") : t("rank.guess")}
+          {personal || isRanker ? t("rank.lock") : t("rank.guess")}
         </Button>
         <p className="mt-2 text-center text-xs text-faint">
           {t("rank.ready", { done: lockedCount, total })}

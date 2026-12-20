@@ -80,6 +80,7 @@ type GameState struct {
 	LockedIn     map[string][]string `json:"lockedIn"`
 	Result       *Result             `json:"result"`
 	Callouts     []Callout           `json:"callouts"`
+	Mode         string              `json:"mode"` // "classic" | "personal"
 }
 
 // Incoming message from a client.
@@ -93,6 +94,7 @@ type Incoming struct {
 	DeckID string   `json:"deckId,omitempty"`
 	CardID string   `json:"cardId,omitempty"`
 	CallID string   `json:"callId,omitempty"`
+	Mode   string   `json:"mode,omitempty"`
 }
 
 // envelope pairs a parsed message with its sender.
@@ -125,6 +127,7 @@ type Room struct {
 	callouts     []Callout
 	calloutSeq   int
 	phase        string
+	mode         string // "classic" (guess the ranker) or "personal" (everyone ranks for themselves)
 	closing      bool
 	closed       chan struct{}
 	shutOnce     sync.Once
@@ -153,6 +156,7 @@ func NewRoom(code string, onEmpty func()) *Room {
 		graceGen:   make(map[string]int),
 		lockedIn:   make(map[string][]string),
 		phase:      "lobby",
+		mode:       "classic",
 		register:   make(chan *Client),
 		unregister: make(chan *Client),
 		inbound:    make(chan envelope, 64),
@@ -391,8 +395,18 @@ func (r *Room) handle(e envelope) {
 		r.decks = decks
 		r.activeDeckID = e.msg.DeckID
 
-	case "startRound": // ranker only, and only while they are choosing a deck
-		if r.phase != "prompt" || e.client.id != r.rankerID {
+	case "setMode": // host only, and only in the lobby
+		if !isHost || r.phase != "lobby" {
+			return
+		}
+		if e.msg.Mode == "personal" {
+			r.mode = "personal"
+		} else {
+			r.mode = "classic"
+		}
+
+	case "startRound": // chooser only, and only while they are choosing a deck
+		if r.phase != "prompt" || e.client.id != r.chooserID() {
 			return
 		}
 		prompt := strings.TrimSpace(e.msg.Prompt)
@@ -439,7 +453,7 @@ func (r *Room) handle(e envelope) {
 		return
 
 	case "callOut": // a guesser challenges one of the chooser's picks during the reveal
-		if _, ok := r.players[e.client.id]; !ok || r.phase != "reveal" || e.client.id == r.rankerID {
+		if r.personal() || r.players[e.client.id] == nil || r.phase != "reveal" || e.client.id == r.rankerID {
 			return
 		}
 		if !r.hasCard(e.msg.CardID) || len(r.callouts) >= maxCallouts {
@@ -467,7 +481,8 @@ func (r *Room) handle(e envelope) {
 			}
 		}
 	case "skipRound": // host only — the chooser is away and the table is stuck
-		if !isHost || (r.phase != "prompt" && r.phase != "ranking") || r.conns[r.rankerID] != nil {
+		chooser := r.chooserID()
+		if !isHost || (r.phase != "prompt" && r.phase != "ranking") || r.conns[chooser] != nil {
 			return
 		}
 		r.advanceRound()
@@ -491,7 +506,7 @@ func (r *Room) handle(e envelope) {
 // The caller must already have cleared conns for this id when the socket is gone.
 func (r *Room) forgetPlayer(id string) {
 	r.graceGen[id]++
-	wasRanker := id == r.rankerID && r.phase == "ranking"
+	wasRanker := !r.personal() && id == r.rankerID && r.phase == "ranking"
 	answer := append([]string(nil), r.lockedIn[id]...)
 	delete(r.players, id)
 	if wasRanker && len(answer) > 0 {
@@ -515,10 +530,11 @@ func sanitizeName(name string) string {
 	return clipRunes(name, 16)
 }
 
-// sanitizeCards validates the five cards a chooser proposes: unique ids, known
-// types, bounded text, and image sources that are plain http(s) or local paths.
+// sanitizeCards validates the cards a chooser proposes: 2 to 12 unique ids,
+// known types, bounded text, and image sources that are plain http(s) or local paths.
+// Classic decks still draw 5; the lobby-people deck may use every seated player.
 func sanitizeCards(in []Card) ([]Card, bool) {
-	if len(in) != 5 {
+	if len(in) < 2 || len(in) > 12 {
 		return nil, false
 	}
 	out := make([]Card, 0, len(in))
@@ -642,10 +658,32 @@ func (r *Room) nextRanker() string {
 	return present[0]
 }
 
-// advanceRound moves into the next round's prompt phase and gives the chooser
-// role to the next person in the join order.
+func (r *Room) personal() bool {
+	return r.mode == "personal"
+}
+
+// chooserID is who sets the prompt this round: the rotating ranker in classic
+// mode, and always the host when everyone ranks for themselves.
+func (r *Room) chooserID() string {
+	if r.personal() && r.hostID != "" {
+		return r.hostID
+	}
+	return r.rankerID
+}
+
+// advanceRound moves into the next round's prompt phase. Classic mode gives the
+// chooser role to the next person in the join order. Personal mode keeps the
+// host as the one who picks the question.
 func (r *Room) advanceRound() {
-	next := r.nextRanker()
+	var next string
+	if r.personal() {
+		next = r.hostID
+		if next == "" {
+			next = r.nextRanker()
+		}
+	} else {
+		next = r.nextRanker()
+	}
 	if next == "" {
 		return
 	}
@@ -659,23 +697,45 @@ func (r *Room) advanceRound() {
 	r.phase = "prompt"
 }
 
-// maybeFinalize scores the round once every present player has locked in. The
-// ranker's locked order is the "answer"; every other player (a guesser) earns
-// one point per position where their guess matches the ranker's order. The
-// ranker scores 0 on their own round — everyone gets a turn as ranker.
+func matchCount(a, b []string) int {
+	n := len(a)
+	if len(b) < n {
+		n = len(b)
+	}
+	s := 0
+	for i := 0; i < n; i++ {
+		if a[i] == b[i] {
+			s++
+		}
+	}
+	return s
+}
+
+// maybeFinalize scores the round once every present player has locked in.
+// Classic: the ranker's locked order is the answer; every guesser earns one
+// point per matching position. Personal: every player ranked for themselves,
+// and each earns the matching positions they share with every other locked
+// order, so closer rankings score higher and the reveal can compare them.
 func (r *Room) maybeFinalize() {
 	if r.phase != "ranking" || len(r.players) == 0 {
 		return
 	}
+	chooser := r.chooserID()
 	for pid := range r.players {
 		if _, ok := r.lockedIn[pid]; ok {
 			continue
 		}
 		// Someone who lost their connection does not block the round, and they
-		// keep the points they already earned. The chooser still has to lock in.
-		if r.conns[pid] == nil && pid != r.rankerID {
+		// keep the points they already earned. In classic mode the chooser
+		// still has to lock in; in personal mode every connected player does.
+		if r.conns[pid] == nil && (r.personal() || pid != chooser) {
 			continue
 		}
+		return
+	}
+
+	if r.personal() {
+		r.finalizePersonal()
 		return
 	}
 
@@ -707,6 +767,36 @@ func (r *Room) maybeFinalize() {
 	r.phase = "reveal"
 }
 
+func (r *Room) finalizePersonal() {
+	roundScore := map[string]int{}
+	ids := make([]string, 0, len(r.players))
+	for pid := range r.players {
+		ids = append(ids, pid)
+		roundScore[pid] = 0
+	}
+	for i, a := range ids {
+		orderA := r.lockedIn[a]
+		if len(orderA) == 0 {
+			continue
+		}
+		for _, b := range ids[i+1:] {
+			orderB := r.lockedIn[b]
+			if len(orderB) == 0 {
+				continue
+			}
+			s := matchCount(orderA, orderB)
+			roundScore[a] += s
+			roundScore[b] += s
+		}
+	}
+	for pid, p := range r.players {
+		p.Score += roundScore[pid]
+	}
+	r.result = &Result{Answer: []string{}, RoundScore: roundScore}
+	r.callouts = nil
+	r.phase = "reveal"
+}
+
 // snapshot encodes the full public game state.
 func (r *Room) snapshot() []byte {
 	players := make([]Player, 0, len(r.players))
@@ -734,11 +824,15 @@ func (r *Room) snapshot() []byte {
 		callouts = []Callout{}
 	}
 
+	mode := r.mode
+	if mode != "personal" {
+		mode = "classic"
+	}
 	state := GameState{
-		Phase: r.phase, HostID: r.hostID, RankerID: r.rankerID, Round: r.round,
+		Phase: r.phase, HostID: r.hostID, RankerID: r.chooserID(), Round: r.round,
 		Prompt: r.prompt, Players: players, Cards: r.cards,
 		Decks: r.decks, ActiveDeckID: r.activeDeckID,
-		LockedIn: locked, Result: r.result, Callouts: callouts,
+		LockedIn: locked, Result: r.result, Callouts: callouts, Mode: mode,
 	}
 	data, err := json.Marshal(map[string]any{"type": "state", "state": state})
 	if err != nil {

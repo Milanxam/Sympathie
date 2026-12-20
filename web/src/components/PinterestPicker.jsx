@@ -119,7 +119,11 @@ export default function PinterestPicker({ onAdd, onSave, disabled, addLabel, emb
         {loading ? t("pin.searching") : t("pin.search")}
       </button>
 
-      {error && <p className="mt-2 text-sm text-[var(--color-danger)]">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-[var(--color-danger)]">
+          {error}
+        </p>
+      )}
       {source === "account" && items.length > 0 && (
         <p className="mt-2 text-xs leading-relaxed text-muted">{t("pin.account")}</p>
       )}
@@ -172,6 +176,7 @@ export default function PinterestPicker({ onAdd, onSave, disabled, addLabel, emb
                   toggle(item.id);
                 }}
                 aria-pressed={on}
+                aria-label={item.title || t("pin.title")}
                 className={`relative aspect-square touch-manipulation overflow-hidden rounded-xl ring-2 transition ${
                   on ? "ring-[var(--color-accent-text)] ring-offset-2 ring-offset-[var(--color-bg)]" : "ring-border"
                 }`}

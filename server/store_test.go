@@ -66,3 +66,47 @@ func TestSaveAndListDeck(t *testing.T) {
 		t.Fatalf("guest list: %+v", shared)
 	}
 }
+
+func TestDeleteUserRemovesAccountAndDecks(t *testing.T) {
+	dir := t.TempDir()
+	st, err := OpenStore(filepath.Join(dir, "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+
+	user, err := st.ensureUser("gone@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cards := []Card{
+		{ID: "card0001", Type: "emoji", Emoji: "🍕", Label: "Pizza"},
+		{ID: "card0002", Type: "emoji", Emoji: "🌮", Label: "Taco"},
+		{ID: "card0003", Type: "emoji", Emoji: "🍣", Label: "Sushi"},
+		{ID: "card0004", Type: "emoji", Emoji: "🥗", Label: "Salad"},
+		{ID: "card0005", Type: "emoji", Emoji: "🍜", Label: "Ramen"},
+	}
+	if _, err := st.saveDeck(user, "gone-client", "Gone", "", cards); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.deleteUser(user); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.ensureUser("gone@example.com"); err != nil {
+		t.Fatal(err)
+	}
+	again, err := st.ensureUser("gone@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.ID == user.ID {
+		t.Fatal("deleted user id was reused unexpectedly")
+	}
+	decks, err := st.listDecks(again)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(decks) != 0 {
+		t.Fatalf("deleted account still has decks: %+v", decks)
+	}
+}

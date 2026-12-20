@@ -3,6 +3,7 @@ import { ArrowRight, Check, Crown, Eye, FastForward, Flag, Megaphone, Star } fro
 import { Screen, Brand, Button, Avatar, Lightbox, SafeImage, useCardTones, usePlayerTones } from "../components/ui.jsx";
 import { useI18n } from "../i18n.js";
 import { resolveSrc } from "../net.js";
+import PersonalReveal from "./PersonalReveal.jsx";
 
 const INTRO_MS = 2400;
 const ANSWER_MS = 2000;
@@ -36,6 +37,7 @@ function Thumb({ card, tone, ok, delay, onZoom }) {
     <button
       type="button"
       onClick={() => onZoom(card)}
+      aria-label={card?.label || undefined}
       style={{ backgroundColor: tone, animationDelay: `${delay}ms` }}
       className={`anim-pop relative flex aspect-square min-w-0 items-center justify-center overflow-hidden rounded-lg ring-2 ${
         ok ? "ring-success" : "ring-border opacity-70"
@@ -65,7 +67,12 @@ function PerfectBadge({ label }) {
 // All numbers come from the server `result`. The show is driven by plain timers
 // and CSS animations, so the results can never stay hidden, and Skip jumps
 // straight to them.
-export default function Reveal({
+export default function Reveal(props) {
+  if (props.state?.mode === "personal") return <PersonalReveal {...props} />;
+  return <ClassicReveal {...props} />;
+}
+
+function ClassicReveal({
   state,
   myId,
   rankerId,

@@ -40,6 +40,7 @@ export default function PinterestBoard({ onCreate, disabled, embedded }) {
       {!embedded && <p className="mb-2 text-sm font-bold text-primary">{t("pin.boardTitle")}</p>}
       <p className="mb-2 text-xs leading-relaxed text-muted">{t("pin.boardHint")}</p>
       <input
+        aria-label={t("pin.boardTitle")}
         value={link}
         onChange={(e) => setLink(e.target.value)}
         placeholder={t("pin.boardPlaceholder")}
@@ -58,7 +59,11 @@ export default function PinterestBoard({ onCreate, disabled, embedded }) {
         <Link2 className="h-4 w-4" />
         {busy ? t("pin.boardWorking") : t("pin.boardAdd")}
       </button>
-      {error && <p className="mt-2 text-sm text-[var(--color-danger)]">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-[var(--color-danger)]">
+          {error}
+        </p>
+      )}
     </form>
   );
 }

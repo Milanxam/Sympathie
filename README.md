@@ -214,6 +214,26 @@ where their guess matches the ranker's order (0–5). The ranker scores 0 on the
 own round. Round scores add to running totals, and the ranker rotates each round
 so everyone gets a turn as the subject.
 
+## Languages
+
+The UI ships in 20 languages. The first visit follows the browser or phone
+language; the picker on the home screen can override it. To add a language,
+append it in `web/src/locales/languages.js`, add `web/src/locales/<code>.js`,
+and import that file from `web/src/locales/index.js`.
+
+## Native apps
+
+Capacitor wraps the same web app for iOS and Android. See `STORE.md` for the
+store checklist. From `web/`:
+
+```bash
+npm run cap:sync
+```
+
+The native build talks to `https://sympathie.onrender.com`. Privacy, support,
+and account-deletion pages live at `/privacy.html`, `/support.html`, and
+`/delete-account.html`.
+
 ## Production hardening (TODO)
 
 - Restrict `CheckOrigin` to your frontend origin.

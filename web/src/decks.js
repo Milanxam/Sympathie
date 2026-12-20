@@ -25,6 +25,48 @@ export function drawCards(deck, n = 5) {
   return shuffle(deck?.cards || []).slice(0, n).map(withEmoji);
 }
 
+export const PEOPLE_DECK_ID = "lobby-people";
+export const MAX_ROUND_CARDS = 12;
+
+const PERSON_EMOJIS = ["🧑", "👩", "👨", "🧒", "👵", "👴", "🧔", "👱", "🧕", "👲", "👸", "🤴"];
+
+export function isPeopleDeck(deck) {
+  return deck?.id === PEOPLE_DECK_ID;
+}
+
+export function deckPlayable(deck) {
+  const n = deck?.cards?.length || 0;
+  if (isPeopleDeck(deck)) return n >= 2 && n <= MAX_ROUND_CARDS;
+  return n >= 5;
+}
+
+export function cardsForRound(deck) {
+  if (isPeopleDeck(deck)) {
+    return shuffle(deck?.cards || []).slice(0, MAX_ROUND_CARDS).map(withEmoji);
+  }
+  return drawCards(deck, 5);
+}
+
+export function peopleDeckFromPlayers(players, lang) {
+  const list = (players || []).filter((p) => p && p.id).slice(0, MAX_ROUND_CARDS);
+  return {
+    id: PEOPLE_DECK_ID,
+    icon: "👥",
+    name: translate(lang, "deck.people"),
+    prompt: translate(lang, "deck.peoplePrompt"),
+    cards: list.map((p, i) => ({
+      id: `person_${p.id}`.slice(0, 80),
+      type: "emoji",
+      emoji: PERSON_EMOJIS[i % PERSON_EMOJIS.length],
+      label: p.name || translate(lang, "prompt.someone"),
+    })),
+  };
+}
+
+export function withoutPeopleDeck(decks) {
+  return (decks || []).filter((deck) => deck && deck.id !== PEOPLE_DECK_ID);
+}
+
 // One built-in deck: animal faces and creatures. Each round still draws 5.
 const ANIMALS = [
   ["animal-dog", "🐶", "Dog", "Hund"],
@@ -252,6 +294,44 @@ const SCENARIOS = [
       ["good-laugh", "😂", "Laughing together", "Zusammen lachen"],
       ["good-help", "🤝", "Someone helps you", "Jemand hilft dir"],
       ["good-plans", "✅", "Plans work out", "Pläne gehen auf"],
+      ["good-upgrade", "✈️", "A free upgrade", "Ein kostenloses Upgrade"],
+      ["good-sleep", "😴", "Waking up rested", "Ausgeschlafen aufwachen"],
+      ["good-weather", "☀️", "Perfect weather", "Perfektes Wetter"],
+      ["good-song", "🎶", "Your song comes on", "Dein Lied läuft"],
+      ["good-compliment", "💐", "A sincere compliment", "Ein ehrliches Kompliment"],
+      ["good-pet", "🐶", "Your pet is happy to see you", "Dein Haustier freut sich"],
+      ["good-package", "📦", "A package arrives", "Ein Paket kommt an"],
+      ["good-sale", "🏷️", "Finding a great deal", "Ein gutes Angebot finden"],
+      ["good-photo", "📸", "The perfect photo", "Das perfekte Foto"],
+      ["good-tickets", "🎤", "Last-minute tickets", "Tickets in letzter Minute"],
+      ["good-picnic", "🧺", "A picnic in the sun", "Picknick in der Sonne"],
+      ["good-hug", "🫂", "A long hug", "Eine lange Umarmung"],
+      ["good-message", "💌", "A kind message", "Eine liebe Nachricht"],
+      ["good-coffee", "☕", "Coffee made just right", "Kaffee genau richtig"],
+      ["good-snowday", "❄️", "A snow day", "Ein Schneetag"],
+      ["good-promo", "📈", "Good news at work", "Gute Nachricht bei der Arbeit"],
+      ["good-home", "🏡", "Coming home", "Nach Hause kommen"],
+      ["good-sunrise", "🌅", "Catching the sunrise", "Den Sonnenaufgang sehen"],
+      ["good-stars", "✨", "A clear night sky", "Ein klarer Sternenhimmel"],
+      ["good-dance", "💃", "Dancing with friends", "Mit Freunden tanzen"],
+      ["good-book", "📖", "Finishing a great book", "Ein gutes Buch zu Ende lesen"],
+      ["good-goal", "🎯", "Reaching a goal", "Ein Ziel erreichen"],
+      ["good-bloom", "🌻", "Something you grew blooming", "Etwas Selbstgezogenes blüht"],
+      ["good-bike", "🚲", "A breezy bike ride", "Eine luftige Radtour"],
+      ["good-bath", "🛁", "A long bath", "Ein langes Bad"],
+      ["good-movie", "🍿", "Movie night", "Filmabend"],
+      ["good-toast", "🥂", "A toast with friends", "Anstoßen mit Freunden"],
+      ["good-luck", "🍀", "A lucky break", "Eine glückliche Fügung"],
+      ["good-smile", "😊", "Making someone smile", "Jemanden zum Lächeln bringen"],
+      ["good-quiet", "🕯️", "A quiet evening", "Ein ruhiger Abend"],
+      ["good-trip", "🧳", "A trip finally booked", "Eine Reise endlich gebucht"],
+      ["good-first", "🥇", "Coming in first", "Erster werden"],
+      ["good-idea", "💡", "A brilliant idea", "Eine brillante Idee"],
+      ["good-better", "❤️‍🩹", "Feeling better", "Sich besser fühlen"],
+      ["good-karaoke", "🎙️", "Nailing karaoke", "Karaoke treffen"],
+      ["good-rainbow", "🌈", "Seeing a rainbow", "Einen Regenbogen sehen"],
+      ["good-fire", "🔥", "A cozy fire", "Ein gemütliches Feuer"],
+      ["good-game", "🎲", "Winning game night", "Den Spieleabend gewinnen"],
     ],
   },
   {
@@ -271,6 +351,44 @@ const SCENARIOS = [
       ["bad-locked", "🔒", "Locked out", "Ausgesperrt sein"],
       ["bad-cancel", "❌", "Plans get cancelled", "Pläne fallen aus"],
       ["bad-spill", "☕", "Spilling something", "Etwas verschütten"],
+      ["bad-wifi", "📶", "The wifi drops", "Das WLAN bricht ab"],
+      ["bad-alarm", "😴", "Sleeping through the alarm", "Den Wecker verschlafen"],
+      ["bad-queue", "🧍", "A long queue", "Eine lange Schlange"],
+      ["bad-jacket", "🥶", "Forgetting a jacket", "Die Jacke vergessen"],
+      ["bad-burn", "🫠", "Burning dinner", "Das Essen anbrennen"],
+      ["bad-bite", "🦟", "A mosquito bite", "Ein Mückenstich"],
+      ["bad-stain", "👔", "A stain on your shirt", "Ein Fleck auf dem Hemd"],
+      ["bad-wrongmsg", "📧", "Sending the wrong message", "Die falsche Nachricht schicken"],
+      ["bad-flat", "🚲", "A flat tire", "Ein platter Reifen"],
+      ["bad-noise", "📢", "Loud neighbors", "Laute Nachbarn"],
+      ["bad-wait", "⌛", "Waiting forever", "Ewig warten"],
+      ["bad-sick", "🤒", "Getting sick", "Krank werden"],
+      ["bad-name", "🧠", "Forgetting someone's name", "Einen Namen vergessen"],
+      ["bad-trip", "🤕", "Tripping in public", "In der Öffentlichkeit stolpern"],
+      ["bad-read", "👀", "Left on read", "Auf gelesen gelassen"],
+      ["bad-fly", "🪰", "A fly that will not leave", "Eine Fliege, die nicht geht"],
+      ["bad-coldfood", "🧊", "Food gone cold", "Kaltes Essen"],
+      ["bad-paper", "🧻", "No toilet paper", "Kein Toilettenpapier"],
+      ["bad-charger", "🔋", "No charger", "Kein Ladegerät"],
+      ["bad-crowd", "👥", "A packed train", "Ein voller Zug"],
+      ["bad-sunburn", "🥵", "Getting sunburned", "Einen Sonnenbrand bekommen"],
+      ["bad-keys", "🔑", "Losing your keys", "Die Schlüssel verlieren"],
+      ["bad-umbrella", "☔", "No umbrella", "Kein Schirm"],
+      ["bad-voice", "😬", "Your voice cracks", "Die Stimme bricht"],
+      ["bad-typo", "⌨️", "An embarrassing typo", "Ein peinlicher Tippfehler"],
+      ["bad-meeting", "📅", "A useless meeting", "Ein unnötiges Meeting"],
+      ["bad-hungry", "🍽️", "Hungry with nothing to eat", "Hungrig und nichts zu essen"],
+      ["bad-sneeze", "🤧", "Sneezing at the wrong moment", "Im falschen Moment niesen"],
+      ["bad-glass", "🥛", "Knocking over a glass", "Ein Glas umwerfen"],
+      ["bad-spoiler", "📺", "A spoiled ending", "Ein gespoilertes Ende"],
+      ["bad-password", "🔐", "Forgetting a password", "Ein Passwort vergessen"],
+      ["bad-delivery", "📭", "Missing a delivery", "Eine Lieferung verpassen"],
+      ["bad-room", "😳", "Walking into the wrong room", "In den falschen Raum gehen"],
+      ["bad-blink", "📷", "Blinking in the photo", "Auf dem Foto blinzeln"],
+      ["bad-ticket", "🎫", "Losing a ticket", "Ein Ticket verlieren"],
+      ["bad-slip", "⛸️", "Slipping on ice", "Auf Eis ausrutschen"],
+      ["bad-update", "💻", "A forced update", "Ein Zwangsupdate"],
+      ["bad-pocket", "📞", "An accidental pocket call", "Ein versehentlicher Hosentaschenanruf"],
     ],
   },
 ];
@@ -361,36 +479,32 @@ export function withEmoji(card) {
 }
 
 export function scenarioDeckPresets(lang) {
-  const german = lang === "de";
   return SCENARIOS.map((deck) => ({
     id: deck.id,
     icon: deck.icon,
-    name: german ? deck.name[1] : deck.name[0],
-    prompt: pickLang(DECK_PROMPTS[deck.id]?.[0] || GENERIC_PROMPTS[0], german),
-    cards: deck.cards.map(([id, emoji, en, de]) => ({
+    name: translate(lang, `scenario.${deck.id}`),
+    prompt: translate(lang, `prompt.${deck.id}.0`),
+    cards: deck.cards.map(([id, emoji, en]) => ({
       id,
       type: "emoji",
       emoji,
-      label: german ? de : en,
+      label: translate(lang, `card.${id}`) || en,
     })),
   }));
-}
-
-function pickLang(pair, german) {
-  return german ? pair[1] : pair[0];
 }
 
 /** Built-in animals + scenario packs (not host-made photo/emoji decks). */
 export function isPremadeDeck(deck) {
   if (!deck) return false;
-  if (deck.id === "animals" || DECK_PROMPTS[deck.id]) return true;
+  if (deck.id === "animals" || deck.id === PEOPLE_DECK_ID || DECK_PROMPTS[deck.id]) return true;
   const names = new Set(SCENARIOS.flatMap((s) => s.name));
-  return names.has(deck.name);
+  if (names.has(deck.name)) return true;
+  return SCENARIOS.some((s) => deck.id === s.id);
 }
 
 function premadeKey(deck) {
   if (!deck) return null;
-  if (deck.id === "animals" || DECK_PROMPTS[deck.id]) return deck.id;
+  if (deck.id === "animals" || deck.id === PEOPLE_DECK_ID || DECK_PROMPTS[deck.id]) return deck.id;
   const match = SCENARIOS.find((s) => s.name.includes(deck.name));
   return match?.id || null;
 }
@@ -403,23 +517,23 @@ export function deckIcon(deck) {
     if (scenario.name.includes(deck.name)) return scenario.icon;
   }
   if (deck.id === "animals") return "🐾";
+  if (deck.id === PEOPLE_DECK_ID) return "👥";
   if ((deck.cards || []).some((c) => c.type === "image")) return "🖼️";
   return "🃏";
 }
 
 export function emojiDeckPresets(lang) {
-  const german = lang === "de";
   return [
     {
       id: "animals",
       icon: "🐾",
       name: translate(lang, "deck.animals.name"),
       prompt: translate(lang, "deck.animals.prompt"),
-      cards: ANIMALS.map(([id, emoji, en, de]) => ({
+      cards: ANIMALS.map(([id, emoji, en]) => ({
         id,
         type: "emoji",
         emoji,
-        label: german ? de : en,
+        label: translate(lang, `card.${id}`) || en,
       })),
     },
   ];
@@ -517,6 +631,13 @@ const DECK_PROMPTS = {
     ["Rank by what would make the best story later", "Sortiere danach, was später die beste Geschichte abgeben würde"],
     ["Rank from most to least likely this year", "Sortiere von am wahrscheinlichsten bis am unwahrscheinlichsten dieses Jahr"],
   ],
+  "lobby-people": [
+    ["Rank the people here from who you know best to who you know least", "Sortiere die Leute hier von am besten bekannt bis am wenigsten bekannt"],
+    ["Rank who you would call first to who you would call last", "Sortiere, wen du zuerst anrufen würdest, bis zuletzt"],
+    ["Rank from most to least like you", "Sortiere von am meisten bis am wenigsten wie du"],
+    ["Rank who would survive a zombie night best to worst", "Sortiere, wer eine Zombie-Nacht am besten bis am schlechtesten überstehen würde"],
+    ["Rank from the funniest to the most serious person here", "Sortiere von der lustigsten bis zur ernstesten Person hier"],
+  ],
   "bad-situations": [
     ["Rank from worst to least bad", "Sortiere von am schlimmsten bis am erträglichsten"],
     ["Rank by how stressful it would feel", "Sortiere danach, wie stressig es sich anfühlen würde"],
@@ -526,19 +647,20 @@ const DECK_PROMPTS = {
   ],
 };
 
-function localizePairs(pairs, lang) {
-  const index = lang === "de" ? 1 : 0;
-  return pairs.map((entry) => entry[index]);
+function localizePromptKeys(prefix, count, lang) {
+  return Array.from({ length: count }, (_, i) => translate(lang, `${prefix}.${i}`));
 }
 
 export function promptSuggestions(lang, deck) {
   const key = premadeKey(deck);
-  if (key && DECK_PROMPTS[key]) return localizePairs(DECK_PROMPTS[key], lang);
+  if (key && DECK_PROMPTS[key]) {
+    return localizePromptKeys(`prompt.${key}`, DECK_PROMPTS[key].length, lang);
+  }
   if (isPremadeDeck(deck) && deck?.prompt) {
     // Premade with a stored prompt but no pool: still prefer generics + that prompt.
-    return [deck.prompt, ...localizePairs(GENERIC_PROMPTS, lang)];
+    return [deck.prompt, ...localizePromptKeys("prompt.generic", GENERIC_PROMPTS.length, lang)];
   }
-  return localizePairs(GENERIC_PROMPTS, lang);
+  return localizePromptKeys("prompt.generic", GENERIC_PROMPTS.length, lang);
 }
 
 /** Random prompt for the active deck: specific for premade, generic for custom. */
@@ -577,13 +699,13 @@ export function loadDeckLibrary() {
     const data = JSON.parse(raw);
     if (!Array.isArray(data?.decks)) return null;
     const decks = data.decks
-      .filter((deck) => deck && typeof deck.id === "string" && typeof deck.name === "string")
+      .filter((deck) => deck && typeof deck.id === "string" && typeof deck.name === "string" && deck.id !== PEOPLE_DECK_ID)
       .map((deck) => ({
         id: deck.id,
         name: String(deck.name).slice(0, 40),
         icon: typeof deck.icon === "string" ? deck.icon.slice(0, 8) : "",
         prompt: typeof deck.prompt === "string" ? deck.prompt.slice(0, 160) : "",
-        cards: (Array.isArray(deck.cards) ? deck.cards : []).filter(validCard).slice(0, 40),
+        cards: (Array.isArray(deck.cards) ? deck.cards : []).filter(validCard).slice(0, 120),
       }))
       .filter((deck) => deck.cards.length > 0 || deck.name);
     if (!decks.length) return null;
@@ -600,7 +722,7 @@ export function saveDeckLibrary(decks, activeDeckId) {
   try {
     localStorage.setItem(
       DECK_LIBRARY_KEY,
-      JSON.stringify({ decks, activeDeckId })
+      JSON.stringify({ decks: withoutPeopleDeck(decks), activeDeckId: activeDeckId === PEOPLE_DECK_ID ? withoutPeopleDeck(decks)[0]?.id || "" : activeDeckId })
     );
   } catch {
     /* storage full or blocked */

@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Plus, LogIn, UserRound, X } from "lucide-react";
 import { Screen, Button } from "../components/ui.jsx";
 import AccountBox from "../components/AccountBox.jsx";
 import { useAuth } from "../auth.js";
-import { useI18n } from "../i18n.js";
+import { LANGUAGES, useI18n } from "../i18n.js";
 
 const fieldClass =
   "w-full rounded-2xl bg-surface-muted px-4 py-2.5 text-center text-[15px] font-medium text-primary outline-none ring-1 ring-border placeholder:text-center placeholder:font-normal placeholder:text-faint focus:ring-2 focus:ring-[var(--color-accent)] short:py-2";
@@ -32,6 +32,15 @@ function AccountEntry() {
     if (email) setOpen(false);
   }, [email]);
 
+  useEffect(() => {
+    if (!open) return undefined;
+    function onKey(e) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
   if (email) return <AccountBox quiet />;
   return (
     <>
@@ -43,10 +52,20 @@ function AccountEntry() {
           className="fixed inset-0 z-50 flex items-end justify-center bg-overlay p-4 sm:items-center"
           onClick={() => setOpen(false)}
         >
-          <div className="w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="account-dialog-title"
+            className="w-full max-w-sm"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p id="account-dialog-title" className="sr-only">
+              {t("account.title")}
+            </p>
             <div className="mb-2 flex justify-end">
               <button
                 type="button"
+                autoFocus
                 onClick={() => setOpen(false)}
                 aria-label={t("account.close")}
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-surface text-primary ring-1 ring-border"
@@ -103,33 +122,21 @@ export default function Home({
           artReady ? "opacity-100" : "opacity-0"
         }`}
       >
-        <div
-          className="mb-2 flex shrink-0 justify-center gap-2 short:mb-1.5"
-          role="group"
-          aria-label={t("home.langLabel")}
-        >
-          {[
-            ["de", "Deutsch"],
-            ["en", "English"],
-          ].map(([key, label]) => {
-            const active = lang === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setLang(key)}
-                className={`flex min-h-9 w-[5.5rem] items-center justify-center rounded-full px-3 py-1.5 text-sm font-bold ring-1 ${
-                  active
-                    ? "bg-surface text-primary ring-[var(--color-accent-text)]"
-                    : "bg-surface-muted text-soft ring-border"
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
+        <label className="mb-2 flex shrink-0 items-center justify-center short:mb-1.5">
+          <span className="sr-only">{t("home.langLabel")}</span>
+          <select
+            value={lang}
+            onChange={(e) => setLang(e.target.value)}
+            aria-label={t("home.langLabel")}
+            className="min-h-9 max-w-[12rem] rounded-full bg-surface px-3 py-1.5 text-center text-sm font-bold text-primary ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
+          >
+            {LANGUAGES.map((item) => (
+              <option key={item.code} value={item.code}>
+                {item.native}
+              </option>
+            ))}
+          </select>
+        </label>
 
         <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-0">
           {/* Hero shrinks freely when the browser chrome eats height. */}
@@ -137,7 +144,7 @@ export default function Home({
             <img
               ref={artRef}
               src="/home-mark.webp"
-              alt=""
+              alt={t("home.artAlt")}
               onLoad={() => setArtReady(true)}
               onError={() => setArtReady(true)}
               decoding="async"
@@ -156,9 +163,18 @@ export default function Home({
           </p>
 
           <section className="mt-5 flex w-full max-w-sm shrink-0 flex-col gap-3 px-0 short:mt-3 short:gap-2.5">
-            <label className="block w-full">
+            <form
+              className="flex w-full flex-col gap-3 short:gap-2.5"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (mode === "join") handleJoin();
+                else handleHost();
+              }}
+            >
+            <label className="block w-full" htmlFor="home-name">
               <span className={labelClass}>{t("home.name")}</span>
               <input
+                id="home-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 maxLength={16}
@@ -171,9 +187,10 @@ export default function Home({
 
             {mode === "join" ? (
               <>
-                <label className="block w-full">
+                <label className="block w-full" htmlFor="home-code">
                   <span className={labelClass}>{t("home.code")}</span>
                   <input
+                    id="home-code"
                     value={code}
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 4))}
                     placeholder="0000"
@@ -197,6 +214,7 @@ export default function Home({
                     <ArrowLeft className="h-4 w-4" />
                   </Button>
                   <Button
+                    type="submit"
                     onClick={handleJoin}
                     disabled={!trimmedName || code.trim().length !== 4}
                     className={homeButton}
@@ -207,7 +225,7 @@ export default function Home({
               </>
             ) : (
               <div className="flex w-full flex-col gap-3 short:gap-2.5">
-                <Button onClick={handleHost} disabled={!trimmedName} className={homeButton}>
+                <Button type="submit" onClick={handleHost} disabled={!trimmedName} className={homeButton}>
                   <Plus className="h-4 w-4 shrink-0" /> {t("home.host")}
                 </Button>
                 <Button
@@ -220,9 +238,21 @@ export default function Home({
                 >
                   <LogIn className="h-4 w-4 shrink-0" /> {t("home.join")}
                 </Button>
-                <AccountEntry />
               </div>
             )}
+            </form>
+            {mode !== "join" && <AccountEntry />}
+            <p className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs text-faint">
+              <a className="underline" href="/privacy.html">
+                {t("legal.privacy")}
+              </a>
+              <a className="underline" href="/support.html">
+                {t("legal.support")}
+              </a>
+              <a className="underline" href="/delete-account.html">
+                {t("legal.delete")}
+              </a>
+            </p>
           </section>
         </div>
       </div>
