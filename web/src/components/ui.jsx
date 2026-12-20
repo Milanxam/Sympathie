@@ -231,23 +231,29 @@ export function CardMedia({ card, size = "md", className = "", imgClassName = ""
       ? "h-8 w-8 rounded-md"
       : size === "compact"
         ? "h-10 w-10 rounded-xl"
-        : size === "lg"
+          : size === "xl"
+            ? "h-24 w-24 rounded-xl"
+          : size === "lg"
           ? "h-16 w-16 rounded-xl"
-          : size === "fill"
+          : size === "fill" || size === "rank"
             ? "h-full w-full min-h-0 min-w-0 rounded-xl"
             : "h-14 w-14 rounded-xl";
   const emojiClass =
     size === "sm"
       ? "emoji-tile emoji-tile-sm"
-      : size === "lg" || size === "fill"
-        ? "emoji-tile emoji-tile-lg"
-        : "emoji-tile";
+      : size === "rank"
+        ? "emoji-tile emoji-tile-rank"
+        : size === "xl"
+        ? "emoji-tile emoji-tile-xl"
+        : size === "lg" || size === "fill"
+          ? "emoji-tile emoji-tile-lg"
+          : "emoji-tile";
   if (card.type === "image") {
     return (
       <SafeImage
         src={resolveSrc(card.src)}
         alt={card.label || ""}
-        className={`shrink-0 overflow-hidden ring-1 ring-border ${box} ${className}`}
+        className={`overflow-hidden ring-1 ring-border ${size === "rank" ? "" : "shrink-0"} ${box} ${className}`}
         imgClassName={`h-full w-full object-cover ${imgClassName}`}
       />
     );
@@ -255,7 +261,7 @@ export function CardMedia({ card, size = "md", className = "", imgClassName = ""
   if (card.emoji) {
     return (
       <span
-        className={`emoji-clip flex shrink-0 items-center justify-center overflow-hidden bg-surface-muted ring-1 ring-border ${box} ${className}`}
+        className={`emoji-clip flex items-center justify-center overflow-hidden bg-surface-muted ring-1 ring-border ${size === "rank" ? "" : "shrink-0"} ${box} ${className}`}
         aria-hidden
       >
         <span className={emojiClass}>{card.emoji}</span>
@@ -265,9 +271,9 @@ export function CardMedia({ card, size = "md", className = "", imgClassName = ""
   return null;
 }
 
-export function CardFace({ card, rank, compact, onZoom, tone }) {
+export function CardFace({ card, rank, compact, onZoom, tone, size }) {
   if (!card) return null;
-  const media = <CardMedia card={card} size={compact ? "compact" : "md"} />;
+  const media = <CardMedia card={card} size={size || (compact ? "compact" : "lg")} />;
   return (
     <div className="flex items-center gap-3">
       {rank != null && (

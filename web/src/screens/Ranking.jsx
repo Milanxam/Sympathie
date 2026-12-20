@@ -1,14 +1,35 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Reorder } from "framer-motion";
 import { Check, Eye, GripVertical, Lock } from "lucide-react";
 import { Screen, Brand, Button, Avatar, Lightbox, CardMedia, useCardTones } from "../components/ui.jsx";
 import { useI18n } from "../i18n.js";
+import { resolveSrc } from "../net.js";
 import { swatchInk } from "../theme.js";
 
-// One draggable row. The whole row is the drag handle, except the card picture:
-// tapping that opens the lightbox instead.
+function CardWash({ card }) {
+  if (!card) return null;
+  if (card.type === "image" && card.src) {
+    return (
+      <span className="rank-card-wash" aria-hidden="true">
+        <img src={resolveSrc(card.src)} alt="" draggable={false} />
+      </span>
+    );
+  }
+  if (card.emoji) {
+    return (
+      <span className="rank-card-wash" aria-hidden="true">
+        <span className="rank-card-emoji">{card.emoji}</span>
+      </span>
+    );
+  }
+  return null;
+}
+
+// One draggable row. The whole card reorders, including the picture.
+// A short tap on the picture enlarges it; a drag does not.
 function RankRow({ card, index, total, onZoom, onMove, color }) {
   const { t } = useI18n();
+  const tap = useRef({ x: 0, y: 0, moved: false });
   if (!card) return null;
   const hasMedia = card.type === "image" || Boolean(card.emoji);
   const label = card.label || t("reveal.aPhoto");
@@ -20,6 +41,18 @@ function RankRow({ card, index, total, onZoom, onMove, color }) {
       e.preventDefault();
       onMove(index, index + 1);
     }
+  }
+  function markTap(e) {
+    tap.current = { x: e.clientX, y: e.clientY, moved: false };
+  }
+  function trackTap(e) {
+    const start = tap.current;
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) start.moved = true;
+  }
+  function zoom(e) {
+    e.stopPropagation();
+    if (tap.current.moved) return;
+    onZoom(card);
   }
   return (
     <Reorder.Item
@@ -33,11 +66,12 @@ function RankRow({ card, index, total, onZoom, onMove, color }) {
       whileDrag={{ scale: 1.02 }}
     >
       <div
-        className="paper flex h-full min-h-0 w-full min-w-0 items-center gap-2 rounded-2xl px-3 py-1.5"
+        className="paper rank-card relative flex h-full min-h-0 w-full min-w-0 items-center gap-2 rounded-2xl px-2.5 py-1"
         style={{ "--paper": color }}
       >
+        <CardWash card={card} />
         <span
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-bold"
+          className="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-bold"
           style={{ color: swatchInk(color) }}
         >
           {index + 1}
@@ -45,22 +79,27 @@ function RankRow({ card, index, total, onZoom, onMove, color }) {
         {hasMedia && (
           <button
             type="button"
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={() => onZoom(card)}
+            onPointerDown={markTap}
+            onPointerMove={trackTap}
+            onClick={zoom}
             aria-label={t("a11y.enlarge", { label })}
-            className="h-14 w-14 shrink-0 cursor-zoom-in"
+            className="rank-media relative z-10 cursor-zoom-in"
           >
-            <CardMedia card={card} size="md" />
+            <CardMedia card={card} size="rank" className="h-full w-full" />
           </button>
         )}
         <span
-          className={`min-w-0 flex-1 font-semibold text-primary ${
-            hasMedia ? "line-clamp-2 break-words text-sm leading-tight" : "line-clamp-2 break-words text-base sm:text-lg"
+          className={`relative z-10 min-w-0 flex-1 font-semibold text-primary ${
+            hasMedia
+              ? total <= 3
+                ? "line-clamp-3 break-words text-base leading-tight sm:text-lg"
+                : "line-clamp-2 break-words text-sm leading-tight sm:text-base"
+              : "line-clamp-2 break-words text-base sm:text-lg"
           }`}
         >
           {card.label}
         </span>
-        <span className="shrink-0 p-2 text-soft" aria-hidden="true" title={t("rank.drag")}>
+        <span className="relative z-10 shrink-0 p-1.5 text-soft" aria-hidden="true" title={t("rank.drag")}>
           <GripVertical className="h-5 w-5" />
         </span>
       </div>
@@ -68,7 +107,13 @@ function RankRow({ card, index, total, onZoom, onMove, color }) {
   );
 }
 
-// Ranking lets each player privately order the 5 cards and lock in. The ranker
+function roleTitle(t, { personal, isRanker, rankerName }) {
+  if (personal) return t("rank.personalNow");
+  if (isRanker) return t("rank.youNow");
+  return t("rank.guessNow", { name: rankerName });
+}
+
+// Ranking lets each player privately order the cards and lock in. The ranker
 // sets the secret "answer"; everyone else is guessing the ranker's order. It
 // never shows other players' orders (those arrive at reveal).
 export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
@@ -125,6 +170,7 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
   const lockedCount = Object.keys(lockedIds).length;
   const total = (state.players || []).length;
   const others = (state.players || []).filter((p) => p.id !== myId);
+  const title = roleTitle(t, { personal, isRanker, rankerName });
 
   if (hasLocked) {
     let myOrder = order;
@@ -152,19 +198,20 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
         </div>
 
         <div className="mt-5">
-          <p className="mb-2 text-sm font-semibold text-muted">
+          <p className="mb-2 text-xl font-black leading-tight text-primary">
             {personal || isRanker
               ? t(personal ? "rank.personalOrder" : "rank.yourOrder")
               : t("rank.yourGuess", { name: rankerName })}
           </p>
-          <ul className="flex flex-col gap-2 opacity-80">
+          <ul className="flex flex-col gap-2 opacity-90">
             {myOrder.map((id, i) => (
               <li
                 key={`${id}-${i}`}
-                className="paper rounded-xl px-3 py-2"
+                className="paper relative rounded-xl px-3 py-2"
                 style={{ "--paper": tones[id] }}
               >
-                <div className="flex items-center gap-3">
+                <CardWash card={cardById[id]} />
+                <div className="relative z-10 flex items-center gap-3">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-surface text-xs font-bold text-primary">
                     {i + 1}
                   </span>
@@ -175,7 +222,7 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
                       aria-label={t("a11y.enlarge", { label: cardById[id]?.label || t("reveal.aPhoto") })}
                       className="shrink-0 cursor-zoom-in"
                     >
-                      <CardMedia card={cardById[id]} size="compact" />
+                      <CardMedia card={cardById[id]} size={myOrder.length <= 3 ? "lg" : "md"} />
                     </button>
                   )}
                   <span className="truncate text-sm font-semibold text-primary">
@@ -216,7 +263,7 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
   return (
     <Screen fit wide>
       <Lightbox card={enlarged} onClose={() => setEnlarged(null)} />
-      <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col pt-8 sm:max-w-xl land:max-w-none land:flex-row land:gap-5 land:pt-0">
+      <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col pt-8 sm:max-w-2xl lg:max-w-3xl land:max-w-none land:flex-row land:gap-5 land:pt-0">
       <div className="flex shrink-0 flex-col land:w-[42%] land:justify-center">
       <div
         className={`paper mb-3 shrink-0 rounded-2xl p-3 ${
@@ -224,22 +271,15 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
         }`}
       >
         <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-accent">
-          {personal || isRanker ? (
-            <>
-              <Eye className="h-3.5 w-3.5" /> {personal ? t("rank.personalYou", { round: state.round }) : t("rank.youRank", { round: state.round })}
-            </>
-          ) : (
-            <>{t("rank.round", { round: state.round })}</>
-          )}
+          {personal || isRanker ? <Eye className="h-3.5 w-3.5" /> : null}
+          {personal || isRanker
+            ? personal
+              ? t("rank.personalYou", { round: state.round })
+              : t("rank.youRank", { round: state.round })
+            : t("rank.round", { round: state.round })}
         </p>
-        <p className="mt-1 line-clamp-2 text-base font-bold leading-snug text-primary">{state.prompt}</p>
-        <p className="mt-1 text-sm text-muted">
-          {personal
-            ? t("rank.personalHint")
-            : isRanker
-              ? t("rank.youHint")
-              : t("rank.guessHint", { name: rankerName })}
-        </p>
+        <p className="mt-1 text-2xl font-black leading-tight text-primary sm:text-3xl">{title}</p>
+        <p className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-soft">{state.prompt}</p>
       </div>
       <div className="mt-2 hidden shrink-0 land:block">
         <Button onClick={submit}>
@@ -263,7 +303,7 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
         onReorder={setOrder}
         role="list"
         aria-label={t("rank.dragHint")}
-        className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5"
+        className="flex min-h-0 min-w-0 flex-1 flex-col gap-2"
       >
         {order.map((id, index) => (
           <RankRow

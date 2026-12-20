@@ -43,17 +43,22 @@ function cardKey(card) {
   return card?.id || card?.src || card?.label || "";
 }
 
-function handSizeForDeck(deck) {
+export const CLASSIC_RANK_MIN = 2;
+export const CLASSIC_RANK_MAX = 5;
+export const CLASSIC_RANK_DEFAULT = 5;
+
+function handSizeForDeck(deck, count = CLASSIC_RANK_DEFAULT) {
   const n = deck?.cards?.length || 0;
   if (isPeopleDeck(deck)) return Math.min(MAX_ROUND_CARDS, n);
-  return Math.min(5, n);
+  const wanted = Math.min(CLASSIC_RANK_MAX, Math.max(CLASSIC_RANK_MIN, Number(count) || CLASSIC_RANK_DEFAULT));
+  return Math.min(wanted, n);
 }
 
 // Deals from a shuffled pile and only recycles after every card has been shown.
 // A 50-card deck therefore yields 10 disjoint hands of 5 before any image repeats.
-export function createDeckDealer(deck) {
+export function createDeckDealer(deck, count = CLASSIC_RANK_DEFAULT) {
   const pool = (deck?.cards || []).filter(Boolean);
-  const size = handSizeForDeck(deck);
+  const size = handSizeForDeck(deck, count);
   let unused = shuffle(pool);
   const seen = new Set();
 
@@ -120,8 +125,9 @@ export function deckPlayable(deck) {
   return n >= 5;
 }
 
-export function cardsForRound(deck) {
-  return createDeckDealer(deck).deal();
+/** How many cards a classic round uses. People decks still use every seated player. */
+export function cardsForRound(deck, count = CLASSIC_RANK_DEFAULT) {
+  return createDeckDealer(deck, count).deal();
 }
 
 export function lobbyPeopleCards(players, lang) {

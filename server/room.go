@@ -47,7 +47,7 @@ type Player struct {
 }
 
 // Deck is a named pool of cards the host builds in the lobby. Each round draws
-// 5 cards from the chosen deck. Shared via game state so any ranker can use it.
+// from the chosen deck. Shared via game state so any ranker can use it.
 type Deck struct {
 	ID       string `json:"id"`
 	PresetID string `json:"presetId,omitempty"`
@@ -633,7 +633,7 @@ func sanitizeName(name string) string {
 
 // sanitizeCards validates the cards a chooser proposes: 2 to 12 unique ids,
 // known types, bounded text, and image sources that are plain http(s) or local paths.
-// Classic decks still draw 5; the lobby-people deck may use every seated player.
+// Classic rounds use 2 to 5 cards; the lobby-people deck may use every seated player.
 func sanitizeCards(in []Card) ([]Card, bool) {
 	if len(in) < 2 || len(in) > 12 {
 		return nil, false

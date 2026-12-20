@@ -2,11 +2,15 @@ import { useMemo, useState } from "react";
 import { Dices, Eye, Play, Shuffle } from "lucide-react";
 import { Screen, Brand, Button, CardFace, Lightbox, inputClass, useCardTones } from "../components/ui.jsx";
 import {
+  CLASSIC_RANK_DEFAULT,
+  CLASSIC_RANK_MAX,
+  CLASSIC_RANK_MIN,
   MAX_DECK_REROLLS,
   builtinLibrary,
   createDeckDealer,
   deckIcon,
   deckPlayable,
+  isPeopleDeck,
   promptForDeck,
   randomPrompt,
 } from "../decks.js";
@@ -32,8 +36,8 @@ function CardDice() {
   );
 }
 
-function openDeck(deck) {
-  const dealer = createDeckDealer(deck);
+function openDeck(deck, count = CLASSIC_RANK_DEFAULT) {
+  const dealer = createDeckDealer(deck, count);
   return {
     dealer,
     cards: dealer.deal(),
@@ -64,7 +68,8 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
 
   const selectedDeck = available.find((d) => d.id === deckId) || available[0];
 
-  const [session, setSession] = useState(() => openDeck(selectedDeck));
+  const [rankCount, setRankCount] = useState(CLASSIC_RANK_DEFAULT);
+  const [session, setSession] = useState(() => openDeck(selectedDeck, CLASSIC_RANK_DEFAULT));
   const [prompt, setPrompt] = useState(() => promptForDeck(selectedDeck, lang));
   const cards = session.cards;
   const rerollsLeft = Math.max(0, MAX_DECK_REROLLS - session.rerollsUsed);
@@ -102,7 +107,7 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
     const deck = available.find((d) => d.id === id);
     if (!deck || id === deckId) return;
     setDeckId(id);
-    setSession(openDeck(deck));
+    setSession(openDeck(deck, rankCount));
     setPrompt(promptForDeck(deck, lang));
   }
 
@@ -127,6 +132,12 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
     });
   }
 
+  function chooseCount(next) {
+    const n = Math.min(CLASSIC_RANK_MAX, Math.max(CLASSIC_RANK_MIN, next));
+    setRankCount(n);
+    setSession(openDeck(selectedDeck, n));
+  }
+
   const ready = prompt.trim().length > 0 && cards.length >= 2;
 
   function start() {
@@ -140,10 +151,13 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
 
       <div className="mb-4">
         <Brand small />
-        <p className="mt-2 flex items-center justify-center gap-1.5 text-sm font-semibold uppercase tracking-widest text-accent">
-          <Eye className="h-4 w-4" /> {personal ? t("prompt.personalTitle", { round: state.round }) : t("prompt.youRank", { round: state.round })}
+        <p className="mt-2 flex items-center justify-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-accent">
+          <Eye className="h-3.5 w-3.5" /> {personal ? t("prompt.personalTitle", { round: state.round }) : t("prompt.youRank", { round: state.round })}
         </p>
-        <p className="mt-1 text-center text-xs text-faint">{personal ? t("prompt.personalHint") : t("prompt.youHint")}</p>
+        <p className="mt-1 text-center text-2xl font-black leading-tight text-primary">
+          {personal ? t("rank.personalNow") : t("rank.youNow")}
+        </p>
+        <p className="mt-1 text-center text-sm text-soft">{personal ? t("prompt.personalHint") : t("prompt.youHint")}</p>
       </div>
 
       <label className="mb-4 block">
@@ -188,16 +202,40 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
       <div className="paper rounded-2xl p-3">
         <div className="mb-2 flex items-center justify-between gap-2">
           <span className="text-sm font-semibold text-muted">{t("prompt.cards")}</span>
-          <button
-            type="button"
-            data-testid="deck-reshuffle"
-            onClick={reshuffle}
-            disabled={rerollsLeft <= 0}
-            className="flex items-center gap-1 rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-soft ring-1 ring-border disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Shuffle className="h-3.5 w-3.5" />
-            {t("prompt.shuffleLeft", { n: rerollsLeft, max: MAX_DECK_REROLLS })}
-          </button>
+          <div className="flex items-center gap-2">
+            {!isPeopleDeck(selectedDeck) && (
+              <div
+                role="group"
+                aria-label={t("prompt.count")}
+                className="flex items-center rounded-full bg-surface-muted p-0.5 ring-1 ring-border"
+              >
+                {Array.from({ length: CLASSIC_RANK_MAX - CLASSIC_RANK_MIN + 1 }, (_, i) => CLASSIC_RANK_MIN + i).map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-pressed={rankCount === n}
+                    aria-label={t("prompt.countN", { n })}
+                    onClick={() => chooseCount(n)}
+                    className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
+                      rankCount === n ? "bg-surface text-primary shadow-sm" : "text-muted"
+                    }`}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            )}
+            <button
+              type="button"
+              data-testid="deck-reshuffle"
+              onClick={reshuffle}
+              disabled={rerollsLeft <= 0}
+              className="flex items-center gap-1 rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-soft ring-1 ring-border disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Shuffle className="h-3.5 w-3.5" />
+              {t("prompt.shuffleLeft", { n: rerollsLeft, max: MAX_DECK_REROLLS })}
+            </button>
+          </div>
         </div>
         <ul className="flex flex-col gap-2">
           {cards.map((card, index) => (
@@ -208,7 +246,11 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
               style={{ "--paper": tones[card.id] }}
             >
               <div className="min-w-0 flex-1">
-                <CardFace card={card} compact onZoom={setEnlarged} />
+                <CardFace
+                  card={card}
+                  size={cards.length <= 2 ? "xl" : cards.length === 3 ? "lg" : "compact"}
+                  onZoom={setEnlarged}
+                />
               </div>
               {!session.rerolled[index] && canReplace && (
                 <button

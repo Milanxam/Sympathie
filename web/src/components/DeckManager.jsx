@@ -714,17 +714,17 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
               </div>
             </section>
           )}
-          {premiumEnabled && premiumPreview && !premium && (
-            <PremiumDeckPreview
-              preview={premiumPreview}
-              previewError={previewError}
-              onBuy={() => {
-                setPreviewError("");
-                setSaveNote("");
-                openPremium();
-              }}
-            />
-          )}
+            {premiumEnabled && premiumPreview && !premium && (
+              <PremiumDeckPreview
+                preview={premiumPreview}
+                previewError={previewError}
+                onBuy={() => {
+                  setPreviewError("");
+                  setSaveNote("");
+                  openPremium();
+                }}
+              />
+            )}
         </AddPanel>
         <AddPanel
           id="photos"
