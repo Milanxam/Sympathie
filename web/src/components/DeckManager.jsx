@@ -505,7 +505,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       <div className="mt-3 flex flex-col gap-2">
         <AddPanel
           id="ready"
-          tone="var(--tone-sky)"
+          tone="#dfe2b0"
           open={addOpen}
           setOpen={setAddOpen}
           icon={<span aria-hidden>📚</span>}
