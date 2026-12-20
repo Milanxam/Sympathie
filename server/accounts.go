@@ -41,7 +41,7 @@ func handleAuthRequest(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "bad_email"})
 		return
 	}
-	if accounts.loginCodeLocked(email) {
+	if !authLimit.allow("send:"+email, 3, 15*time.Minute) || accounts.loginCodeLocked(email) {
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate_limited"})
 		return
 	}
@@ -83,6 +83,10 @@ func handleAuthVerify(w http.ResponseWriter, r *http.Request) {
 	email, ok := normalizeEmail(body.Email)
 	if !ok || len(strings.TrimSpace(body.Code)) != 6 {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "bad_code"})
+		return
+	}
+	if !authLimit.allow(clientIP(r), 20, time.Minute) || !authLimit.allow("verify:"+email, 10, 15*time.Minute) {
+		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate_limited"})
 		return
 	}
 	if !accounts.verifyLoginCode(email, body.Code) {
@@ -177,6 +181,7 @@ func handleLibrary(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"decks": decks})
 	case len(parts) == 0 && r.Method == http.MethodPost:
+		refreshPremium(user)
 		var body struct {
 			ID       string `json:"id"`
 			Name     string `json:"name"`
