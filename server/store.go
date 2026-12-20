@@ -77,6 +77,8 @@ func OpenStore(path string) (*Store, error) {
 	// error when the column is already there.
 	_, _ = db.Exec(`ALTER TABLE decks ADD COLUMN client_id TEXT`)
 	_, _ = db.Exec(`ALTER TABLE users ADD COLUMN premium INTEGER NOT NULL DEFAULT 0`)
+	_, _ = db.Exec(`ALTER TABLE users ADD COLUMN stripe_customer TEXT`)
+	_, _ = db.Exec(`ALTER TABLE users ADD COLUMN stripe_subscription TEXT`)
 	if _, err := db.Exec(`
 		CREATE UNIQUE INDEX IF NOT EXISTS decks_owner_client
 		ON decks(owner_id, client_id)
@@ -232,6 +234,31 @@ func (s *Store) isPremium(user account) bool {
 func (s *Store) setPremium(userID string) error {
 	_, err := s.db.Exec(`UPDATE users SET premium=1 WHERE id=?`, userID)
 	return err
+}
+
+func (s *Store) setPremiumState(userID string, premium bool) error {
+	flag := 0
+	if premium {
+		flag = 1
+	}
+	_, err := s.db.Exec(`UPDATE users SET premium=? WHERE id=?`, flag, userID)
+	return err
+}
+
+func (s *Store) saveSubscription(userID, customerID, subscriptionID string) error {
+	_, err := s.db.Exec(
+		`UPDATE users SET premium=1, stripe_customer=?, stripe_subscription=? WHERE id=?`,
+		customerID, subscriptionID, userID,
+	)
+	return err
+}
+
+func (s *Store) billingIDs(user account) (string, string) {
+	var customer, subscription sql.NullString
+	_ = s.db.QueryRow(
+		`SELECT stripe_customer, stripe_subscription FROM users WHERE id=?`, user.ID,
+	).Scan(&customer, &subscription)
+	return customer.String, subscription.String
 }
 
 func (s *Store) deckCount(user account) (int, error) {

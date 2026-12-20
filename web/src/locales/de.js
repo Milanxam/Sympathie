@@ -655,7 +655,7 @@ export default {
   "card.trip-cable": "Seilbahn",
   "card.trip-walk": "Stadtführung zu Fuß",
   "card.trip-camp": "Camper",
-  "premium.buy": "Premium testen — Testzahlung",
+  "premium.buy": "Abonnieren — 5 € im Monat",
   "premium.active": "Premium ist aktiv. Räume können {players} Spieler haben, und du kannst {decks} Decks speichern.",
   "premium.free": "Kostenloses Konto: {players} Spieler in einem Raum, {decks} gespeicherte Decks.",
   "premium.locked": "Dieses Deck gehört zu Premium.",
@@ -663,6 +663,9 @@ export default {
   "premium.deckLimit": "Dieses Konto hat so viele Decks gespeichert, wie möglich. Premium erhöht das Limit.",
   "premium.checkoutFailed": "Die Zahlung konnte nicht starten. Versuch es noch einmal.",
   "premium.confirmFailed": "Die Zahlung konnte nicht bestätigt werden. Wenn du bezahlt hast, öffne das Konto erneut.",
-  "premium.unlocked": "Premium ist auf diesem Konto freigeschaltet.",
+  "premium.unlocked": "Das Premium-Abo ist auf diesem Konto aktiv.",
   "lobby.roomFull": "Dieser Raum ist voll. Er kann {limit} Spieler haben.",
+  "premium.manage": "Abo verwalten",
+  "premium.portalFailed": "Die Abo-Seite konnte nicht geöffnet werden. Versuch es noch einmal.",
 };
+

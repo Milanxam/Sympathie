@@ -655,7 +655,7 @@ export default {
   "card.trip-cable": "Cable car",
   "card.trip-walk": "Walking tour",
   "card.trip-camp": "Camper",
-  "premium.buy": "Try Premium — test checkout",
+  "premium.buy": "Subscribe — €5 a month",
   "premium.active": "Premium is on. Rooms can have {players} players, and you can save {decks} decks.",
   "premium.free": "Free account: {players} players in a room, {decks} saved decks.",
   "premium.locked": "This deck is part of Premium.",
@@ -663,6 +663,9 @@ export default {
   "premium.deckLimit": "This account has saved as many decks as it can. Premium raises that limit.",
   "premium.checkoutFailed": "Checkout could not start. Try again.",
   "premium.confirmFailed": "The payment could not be confirmed. If you paid, open the account again.",
-  "premium.unlocked": "Premium is unlocked on this account.",
+  "premium.unlocked": "Premium subscription is on for this account.",
   "lobby.roomFull": "This room is full. It can have {limit} players.",
+  "premium.manage": "Manage subscription",
+  "premium.portalFailed": "The subscription page could not open. Try again.",
 };
+

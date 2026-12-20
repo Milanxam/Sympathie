@@ -365,7 +365,7 @@ func (r *Room) handle(e envelope) {
 		if err != nil {
 			return
 		}
-		r.hostPremium = accounts.isPremium(user)
+		r.hostPremium = refreshPremium(user)
 		r.maxPlayers = playerLimit(r.hostPremium)
 
 	case "join":

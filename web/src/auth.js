@@ -112,6 +112,10 @@ export function AuthProvider({ children }) {
     return authFetch("/billing/checkout", { method: "POST", body: "{}" });
   }, []);
 
+  const openPortal = useCallback(async () => {
+    return authFetch("/billing/portal", { method: "POST", body: "{}" });
+  }, []);
+
   const confirmCheckout = useCallback(
     async (sessionId) => {
       const data = await authFetch("/billing/confirm", {
@@ -172,6 +176,7 @@ export function AuthProvider({ children }) {
       deleteAccount,
       refresh,
       startCheckout,
+      openPortal,
       confirmCheckout,
       listDecks,
       saveDeck,
@@ -179,7 +184,7 @@ export function AuthProvider({ children }) {
       shareDeck,
       unshareDeck,
     }),
-    [email, premium, deckLimit, playerLimit, ready, requestCode, verify, logout, deleteAccount, refresh, startCheckout, confirmCheckout, listDecks, saveDeck, deleteDeck, shareDeck, unshareDeck]
+    [email, premium, deckLimit, playerLimit, ready, requestCode, verify, logout, deleteAccount, refresh, startCheckout, openPortal, confirmCheckout, listDecks, saveDeck, deleteDeck, shareDeck, unshareDeck]
   );
 
   return createElement(AuthContext.Provider, { value }, children);

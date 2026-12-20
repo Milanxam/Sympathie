@@ -103,7 +103,7 @@ func handleAuthMe(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "auth"})
 		return
 	}
-	premium := accounts.isPremium(user)
+	premium := refreshPremium(user)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"email":       user.Email,
 		"premium":     premium,

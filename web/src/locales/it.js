@@ -655,7 +655,7 @@ export default {
   "card.trip-cable": "Cable car",
   "card.trip-walk": "Walking tour",
   "card.trip-camp": "Camper",
-  "premium.buy": "Prova Premium — pagamento di test",
+  "premium.buy": "Abbonati — 5 € al mese",
   "premium.active": "Premium è attivo. Una stanza può avere {players} giocatori e puoi salvare {decks} mazzi.",
   "premium.free": "Account gratuito: {players} giocatori in una stanza, {decks} mazzi salvati.",
   "premium.locked": "Questo mazzo fa parte di Premium.",
@@ -663,6 +663,9 @@ export default {
   "premium.deckLimit": "Questo account ha salvato tutti i mazzi possibili. Premium alza quel limite.",
   "premium.checkoutFailed": "Il pagamento non è partito. Riprova.",
   "premium.confirmFailed": "Il pagamento non è stato confermato. Se hai pagato, riapri l’account.",
-  "premium.unlocked": "Premium è sbloccato su questo account.",
+  "premium.unlocked": "L’abbonamento Premium è attivo su questo account.",
   "lobby.roomFull": "Questa stanza è piena. Può avere {limit} giocatori.",
+  "premium.manage": "Gestisci abbonamento",
+  "premium.portalFailed": "La pagina dell’abbonamento non si è aperta. Riprova.",
 };
+
