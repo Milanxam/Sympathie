@@ -408,12 +408,6 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   return (
     <>
     <div className="paper rounded-2xl p-4">
-      <div className="mb-1 flex items-center justify-center gap-2 text-primary">
-        <StackedCardsIcon />
-        <h2 className="text-base font-bold">{t("deck.mineTitle")}</h2>
-      </div>
-      <p className="mb-3 text-center text-xs leading-relaxed text-muted">{t("deck.mineHint")}</p>
-
       <ul className="flex flex-col gap-2">
         {decks.map((d) => {
           const active = d.id === activeDeckId;
@@ -495,14 +489,13 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
         })}
       </ul>
 
-      <div className="mb-1 mt-5 flex items-center justify-center gap-2 text-primary">
+      <div className="mb-3 mt-5 flex items-center justify-center gap-2 text-primary">
         <span className="text-lg leading-none" aria-hidden>
           ✨
         </span>
         <h2 className="text-base font-bold">{t("deck.createTitle")}</h2>
       </div>
-      <p className="mb-3 text-center text-xs leading-relaxed text-muted">{t("deck.createHint")}</p>
-      <div className="mt-3 flex flex-col gap-2">
+      <div className="flex flex-col gap-2">
         <AddPanel
           id="ready"
           tone="color-mix(in srgb, #dfe2b0 82%, #fffaf0)"
@@ -558,7 +551,6 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
               );
             })}
           </div>
-          <p className="mt-2 px-1 text-center text-xs leading-relaxed text-muted">{t("deck.peopleHint")}</p>
         </AddPanel>
         <AddPanel
           id="photos"
@@ -759,16 +751,6 @@ function PhotoCreate({ disabled, onCreate, t }) {
         </div>
       )}
     </div>
-  );
-}
-
-function StackedCardsIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden className="shrink-0">
-      <rect x="8" y="2.5" width="12" height="15" rx="2.2" fill="#6E94AE" />
-      <rect x="5" y="5" width="12" height="15" rx="2.2" fill="#8FB4C8" />
-      <rect x="2" y="7.5" width="12" height="15" rx="2.2" fill="#D7E6F0" />
-    </svg>
   );
 }
 
