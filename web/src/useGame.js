@@ -178,6 +178,17 @@ export function useGame(code, name, playerId) {
       } catch {
         /* noop */
       }
+      // Give the leave message a moment to land before the socket closes.
+      // Closing immediately can look like a dropped connection, and the seat
+      // would stay on the ranking.
+      window.setTimeout(() => {
+        try {
+          ws.close();
+        } catch {
+          /* noop */
+        }
+      }, 80);
+      return;
     }
     try {
       ws?.close();
