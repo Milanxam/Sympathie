@@ -176,6 +176,10 @@ func handleLibrary(w http.ResponseWriter, r *http.Request) {
 				writeJSON(w, http.StatusConflict, map[string]any{"error": "deck_limit", "deckLimit": accounts.deckLimit(user)})
 				return
 			}
+			if errors.Is(err, errDeckSize) {
+				writeJSON(w, http.StatusConflict, map[string]any{"error": "deck_size"})
+				return
+			}
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "bad_deck"})
 			return
 		}

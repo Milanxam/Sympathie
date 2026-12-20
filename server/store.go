@@ -306,6 +306,9 @@ func (s *Store) saveDeck(owner account, clientID, name, prompt string, cards []C
 	if !ok {
 		return savedDeck{}, errors.New("bad cards")
 	}
+	if len(cards) > cardLimit(s.isPremium(owner)) {
+		return savedDeck{}, errDeckSize
+	}
 	name = clipRunes(strings.TrimSpace(name), 40)
 	if name == "" {
 		return savedDeck{}, errors.New("bad name")
@@ -454,7 +457,7 @@ func (s *Store) unshareDeck(owner account, deckID, email string) error {
 }
 
 func cleanLibraryCards(cards []Card) ([]Card, bool) {
-	if len(cards) == 0 || len(cards) > 200 {
+	if len(cards) == 0 || len(cards) > premiumCardLimit {
 		return nil, false
 	}
 	out := make([]Card, 0, len(cards))

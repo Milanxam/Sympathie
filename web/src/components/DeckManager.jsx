@@ -12,7 +12,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { PEOPLE_DECK_ID, deckPlayable, emojiDeckPresets, isPeopleDeck, isPremadeDeck, newCardId, newId, peopleDeckFromPlayers, promptSuggestions, scenarioDeckPresets, scenarioIdForDeck } from "../decks.js";
+import { DECK_CARD_FREE, PEOPLE_DECK_ID, deckCardLimit, deckPlayable, emojiDeckPresets, isPeopleDeck, isPremadeDeck, newCardId, newId, peopleDeckFromPlayers, promptSuggestions, scenarioDeckPresets, scenarioIdForDeck } from "../decks.js";
 import { assignTones, deckToneOrder, swatches } from "../theme.js";
 import { useI18n } from "../i18n.js";
 import { uploadImage, resolveSrc, importSearchedImage, searchBoard } from "../net.js";
@@ -32,6 +32,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   const peopleOn = decks.some((d) => d.id === PEOPLE_DECK_ID);
   const { email, premium, saveDeck, listDecks } = useAuth();
   const { openPremium } = usePremiumSheet();
+  const cardLimit = deckCardLimit(premium);
   const [saveNote, setSaveNote] = useState("");
   const [previewError, setPreviewError] = useState("");
   const [premiumPreviewId, setPremiumPreviewId] = useState("");
@@ -129,6 +130,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
           .then(() => setSaveNote(""))
           .catch((err) => {
             if (err.code === "deck_limit") setSaveNote(t("premium.deckLimit"));
+            if (err.code === "deck_size") setSaveNote(t("deck.needPremium"));
           });
       }
     }, 700);
@@ -205,9 +207,11 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     const list = Array.from(files || []);
     const deckName = (name || "").trim();
     if (list.length === 0 || !deckName) return false;
-    setUploading({ done: 0, total: list.length });
+    const allowed = list.slice(0, cardLimit);
+    if (allowed.length < list.length && !premium) openPremium();
+    setUploading({ done: 0, total: allowed.length });
     const cards = [];
-    for (const file of list) {
+    for (const file of allowed) {
       try {
         const url = await uploadImage(file);
         cards.push({ id: newCardId(), type: "image", src: url, label: "" });
@@ -231,11 +235,22 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     return true;
   }
 
+  function takeCards(existing, incoming) {
+    const room = Math.max(0, cardLimit - existing);
+    if (incoming.length > room && !premium) openPremium();
+    return incoming.slice(0, room);
+  }
+
   async function addPinterestCards(targetId, items, query, nameOverride) {
     if (!items?.length) return;
-    setUploading({ done: 0, total: items.length });
+    const current = targetId
+      ? decksRef.current.find((d) => d.id === targetId)?.cards.length || 0
+      : 0;
+    const chosen = takeCards(current, items);
+    if (!chosen.length) return;
+    setUploading({ done: 0, total: chosen.length });
     const cards = [];
-    for (const item of items) {
+    for (const item of chosen) {
       try {
         const url = await importSearchedImage(item);
         cards.push({
@@ -316,6 +331,11 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
 
   function commitAddCard(deckId, card) {
     const latest = decksRef.current;
+    const deck = latest.find((d) => d.id === deckId);
+    if (!deck || deck.cards.length >= cardLimit) {
+      if (!premium) openPremium();
+      return;
+    }
     const next = latest.map((d) =>
       d.id === deckId ? { ...d, cards: [...d.cards, card] } : d
     );
@@ -326,8 +346,11 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   async function onFiles(deckId, fileList) {
     const files = Array.from(fileList || []);
     if (files.length === 0) return;
-    setUploading({ done: 0, total: files.length });
-    for (const file of files) {
+    const current = decksRef.current.find((d) => d.id === deckId)?.cards.length || 0;
+    const allowed = takeCards(current, files);
+    if (!allowed.length) return;
+    setUploading({ done: 0, total: allowed.length });
+    for (const file of allowed) {
       try {
         const url = await uploadImage(file);
         commitAddCard(deckId, { id: newCardId(), type: "image", src: url, label: "" });
@@ -389,6 +412,15 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
             <span className="text-[var(--color-warning)]">{t("deck.needFiveInline")}</span>
           )}
         </p>
+        {!premium && editing.cards.length >= DECK_CARD_FREE && (
+          <button
+            type="button"
+            onClick={openPremium}
+            className="mb-3 min-h-11 w-full rounded-xl bg-surface px-3 text-sm font-bold text-primary ring-1 ring-border"
+          >
+            {t("deck.needPremium")}
+          </button>
+        )}
         <div className="grid grid-cols-3 gap-3">
           {editing.cards.map((c) => (
             <div key={c.id} className="relative">
@@ -696,6 +728,10 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
           <p className="mb-3 text-center text-xs leading-relaxed text-muted">{t("deck.textHint")}</p>
           <EmojiTextDeck
             disabled={!!uploading}
+            maxCards={cardLimit}
+            onLimit={() => {
+              if (!premium) openPremium();
+            }}
             onCreate={(deck) => {
               commit([...decks, deck], decks.length === 0 ? deck.id : activeDeckId);
             }}

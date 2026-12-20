@@ -8,9 +8,12 @@ const (
 	premiumPlayerLimit = 16
 	freeDeckLimit      = 3
 	premiumDeckLimit   = 30
+	freeCardLimit      = 100
+	premiumCardLimit   = 250
 )
 
 var errDeckLimit = errors.New("deck limit")
+var errDeckSize = errors.New("deck size")
 
 var premiumDeckIDs = map[string]bool{
 	"night-out":  true,
@@ -23,6 +26,13 @@ func playerLimit(premium bool) int {
 		return premiumPlayerLimit
 	}
 	return freePlayerLimit
+}
+
+func cardLimit(premium bool) int {
+	if premium {
+		return premiumCardLimit
+	}
+	return freeCardLimit
 }
 
 func deckIsPremium(deck Deck) bool {

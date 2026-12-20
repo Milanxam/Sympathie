@@ -5,6 +5,32 @@ import (
 	"testing"
 )
 
+func TestFreeDeckStopsAtOneHundredCards(t *testing.T) {
+	dir := t.TempDir()
+	st, err := OpenStore(filepath.Join(dir, "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	user, err := st.ensureUser("cards@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cards := make([]Card, freeCardLimit+1)
+	for i := range cards {
+		cards[i] = Card{ID: "card" + string(rune('a'+i%26)) + string(rune('a'+i/26)), Type: "emoji", Emoji: "🍕", Label: "Pizza"}
+	}
+	if _, err := st.saveDeck(user, "big", "Big", "", cards); err != errDeckSize {
+		t.Fatalf("expected deck size, got %v", err)
+	}
+	if err := st.setPremium(user.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.saveDeck(user, "big", "Big", "", cards); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestFreeDeckLimitStopsNewSaves(t *testing.T) {
 	dir := t.TempDir()
 	st, err := OpenStore(filepath.Join(dir, "t.db"))

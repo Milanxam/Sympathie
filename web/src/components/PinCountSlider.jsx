@@ -5,7 +5,7 @@ import { usePremiumSheet } from "../premium.jsx";
 export const PIN_COUNT_DEFAULT = 80;
 export const PIN_COUNT_MIN = 10;
 export const PIN_COUNT_FREE = 100;
-export const PIN_COUNT_MAX = 200;
+export const PIN_COUNT_MAX = 250;
 
 /** How many Pinterest pictures to pull for search or a board. */
 export default function PinCountSlider({ value, onChange, disabled }) {

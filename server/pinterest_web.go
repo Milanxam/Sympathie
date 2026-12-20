@@ -24,10 +24,10 @@ const (
 	pinPageLimit   = 80
 	pinLimitMin    = 10
 	pinFreeLimit   = 100
-	pinLimitMax    = 200
-	pinSearchPages = 12
-	pinPoolSize    = 220
-	pinBoardPages  = 8
+	pinLimitMax    = 250
+	pinSearchPages = 14
+	pinPoolSize    = 300
+	pinBoardPages  = 12
 )
 
 // Mobile share → Copy link hands out pin.it short URLs; expand them before parsing.
@@ -196,7 +196,7 @@ func parsePinLimit(r *http.Request) int {
 }
 
 // cappedPinLimit lets a free or signed-out player fetch up to 100 pictures.
-// 101 to 200 needs an active premium subscription.
+// 101 to 250 needs an active premium subscription.
 func cappedPinLimit(r *http.Request) int {
 	n := parsePinLimit(r)
 	if n <= pinFreeLimit {

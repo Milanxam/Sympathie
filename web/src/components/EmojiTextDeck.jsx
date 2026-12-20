@@ -11,7 +11,7 @@ const addButtonClass =
 const chipClass = "bg-surface-muted text-primary ring-1 ring-border";
 
 // Builder for cards that are an emoji, a word, or both.
-export default function EmojiTextDeck({ onCreate, disabled }) {
+export default function EmojiTextDeck({ onCreate, disabled, maxCards = 250, onLimit }) {
   const { t } = useI18n();
   const [name, setName] = useState("");
   const [text, setText] = useState("");
@@ -23,6 +23,10 @@ export default function EmojiTextDeck({ onCreate, disabled }) {
     event?.preventDefault();
     const label = text.trim();
     if (!label) return;
+    if (cards.length >= maxCards) {
+      onLimit?.();
+      return;
+    }
     setCards((prev) => [...prev, { id: newId("c"), type: "emoji", emoji: suggestEmoji(label), label }]);
     setText("");
   }
