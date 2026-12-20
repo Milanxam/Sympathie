@@ -350,7 +350,7 @@ export function cssVariables(p = currentPalette()) {
     "--tone-sage": pastelMix("mint", 0.4),
     "--tone-rose": pastelMix("magenta", 0.35),
     "--tone-mix": pastelMix("lime", 0.45),
-    "--tone-sky": pastelMix("sky", 0.42),
+    "--tone-sky": pastelMix("sky", 0.68),
     "--tone-lilac": pastelMix("lilac", 0.42),
   };
   (p.chart || []).forEach((color, i) => {
