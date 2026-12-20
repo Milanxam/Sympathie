@@ -50,7 +50,7 @@ export default {
   "deck.createTitle": "Neue Decks erstellen",
   "deck.createHint": "Fotos vom Handy, eine Pinterest-Suche oder eine öffentliche Pinnwand.",
   "deck.readyTitle": "Fertige Decks",
-  "deck.readyHint": "Tippe ein Deck an, um es hinzuzufügen. Hinzugefügte Decks bleiben grau und haben einen Haken.",
+  "deck.readyHint": "Tippe ein Deck an, um es hinzuzufügen. Tippe es erneut an, um es zu entfernen.",
   "deck.textTitle": "Text und Emoji",
   "deck.textHint": "Eigene Karten tippen oder die Leute in dieser Lobby hinzufügen.",
   "deck.addPeopleCards": "Leute in dieser Lobby hinzufügen",

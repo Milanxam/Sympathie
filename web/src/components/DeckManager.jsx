@@ -126,8 +126,8 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     requestAnimationFrame(restore);
   }
 
-  function presetAlreadyAdded(preset) {
-    return decks.some(
+  function presetDeck(preset) {
+    return decks.find(
       (deck) =>
         deck.id === preset.id ||
         deck.presetId === preset.id ||
@@ -137,15 +137,20 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   }
 
   function addEmojiDeck(preset, anchor) {
-    if (presetAlreadyAdded(preset)) return;
     keepScroll(() => {
+      const existing = presetDeck(preset);
+      if (existing) {
+        const next = decks.filter((deck) => deck.id !== existing.id);
+        commit(next, activeDeckId === existing.id ? next[0]?.id || "" : activeDeckId);
+        return;
+      }
       const deck = {
-        id: newId("deck"),
+        id: preset.id === "animals" ? "animals" : newId("deck"),
         presetId: preset.id,
         icon: preset.icon,
         name: preset.name,
         prompt: preset.prompt,
-        cards: preset.cards.map((c) => ({ ...c, id: newId("c") })),
+        cards: preset.cards.map((c) => ({ ...c, id: preset.id === "animals" ? c.id : newId("c") })),
       };
       commit([...decks, deck], decks.length === 0 ? deck.id : activeDeckId);
     }, anchor);
@@ -490,86 +495,80 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
         })}
       </ul>
 
-      <div className="mb-1 mt-5 flex items-center justify-center gap-2 text-primary">
-        <span className="text-lg leading-none" aria-hidden>
-          📚
-        </span>
-        <h2 className="text-base font-bold">{t("deck.readyTitle")}</h2>
-      </div>
-      <p className="mb-3 text-center text-xs leading-relaxed text-muted">{t("deck.readyHint")}</p>
-      <div className="flex flex-col gap-2">
-        <button
-          type="button"
-          aria-pressed={peopleOn}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={(e) => {
-            const anchor = e.currentTarget;
-            keepScroll(() => {
-              if (peopleOn) {
-                const next = decks.filter((d) => d.id !== PEOPLE_DECK_ID);
-                commit(next, activeDeckId === PEOPLE_DECK_ID ? next[0]?.id || "" : activeDeckId);
-                return;
-              }
-              const deck = peopleDeckFromPlayers(players, lang);
-              commit([...decks, deck], activeDeckId || deck.id);
-            }, anchor);
-          }}
-          className={`flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold ring-1 ${
-            peopleOn
-              ? "bg-surface-muted text-muted opacity-60 ring-border"
-              : "bg-surface-muted text-primary ring-border"
-          }`}
+      <div className="mt-5 flex flex-col gap-2">
+        <AddPanel
+          id="ready"
+          tone="var(--tone-sage)"
+          open={addOpen}
+          setOpen={setAddOpen}
+          icon={<span aria-hidden>📚</span>}
+          label={t("deck.readyTitle")}
         >
-          <UserRound className="h-4 w-4 shrink-0" />
-          <span className="min-w-0 flex-1">{t("deck.people")}</span>
-          {peopleOn && <Check className="h-4 w-4 shrink-0" />}
-        </button>
-        <p className="px-1 text-xs leading-relaxed text-muted">{t("deck.peopleHint")}</p>
-        <div className="flex flex-wrap justify-center gap-2">
-          {[...emojiDeckPresets(lang), ...scenarioDeckPresets(lang)].map((preset, index) => {
-            const added = usedPresetIds.has(preset.id) || usedPresetIds.has(preset.name);
-            const tone = swatches[index % swatches.length];
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={(e) => {
-                  if (!added) addEmojiDeck(preset, e.currentTarget);
-                }}
-                disabled={!!uploading}
-                aria-pressed={added}
-                aria-disabled={added || undefined}
-                style={{ backgroundColor: tone }}
-                className={`inline-flex min-h-11 items-center rounded-full px-3 py-2 text-sm font-bold text-primary ring-1 ring-border ${
-                  added ? "pointer-events-none opacity-45 grayscale" : ""
-                }`}
-              >
-                {added && <Check className="mr-1 h-3.5 w-3.5 shrink-0" aria-hidden />}
-                <span className="mr-1.5" aria-hidden>
-                  {preset.icon}
-                </span>
-                {preset.name}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+          <p className="mb-3 text-center text-xs leading-relaxed text-muted">{t("deck.readyHint")}</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            {[
+              { id: PEOPLE_DECK_ID, icon: "👥", name: t("deck.people"), people: true },
+              ...emojiDeckPresets(lang),
+              ...scenarioDeckPresets(lang),
+            ].map((preset, index) => {
+              const added = preset.people ? peopleOn : usedPresetIds.has(preset.id) || usedPresetIds.has(preset.name);
+              const tone = swatches[index % swatches.length];
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={(e) => {
+                    if (preset.people) {
+                      const anchor = e.currentTarget;
+                      keepScroll(() => {
+                        if (peopleOn) {
+                          const next = decks.filter((d) => d.id !== PEOPLE_DECK_ID);
+                          commit(next, activeDeckId === PEOPLE_DECK_ID ? next[0]?.id || "" : activeDeckId);
+                          return;
+                        }
+                        const deck = peopleDeckFromPlayers(players, lang);
+                        commit([...decks, deck], activeDeckId || deck.id);
+                      }, anchor);
+                      return;
+                    }
+                    addEmojiDeck(preset, e.currentTarget);
+                  }}
+                  disabled={!!uploading}
+                  aria-pressed={added}
+                  style={{ backgroundColor: tone }}
+                  className="inline-flex min-h-11 items-center rounded-full px-3 py-2 text-sm font-bold text-primary ring-1 ring-border"
+                >
+                  {added && <Check className="mr-1 h-3.5 w-3.5 shrink-0" aria-hidden />}
+                  <span className="mr-1.5" aria-hidden>
+                    {preset.icon}
+                  </span>
+                  {preset.name}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-2 px-1 text-center text-xs leading-relaxed text-muted">{t("deck.peopleHint")}</p>
+        </AddPanel>
 
-      <div className="mb-1 mt-5 flex items-center justify-center gap-2 text-primary">
-        <span className="text-lg leading-none" aria-hidden>
-          ✏️
-        </span>
-        <h2 className="text-base font-bold">{t("deck.textTitle")}</h2>
+        <AddPanel
+          id="text"
+          tone="var(--tone-blush)"
+          open={addOpen}
+          setOpen={setAddOpen}
+          icon={<span aria-hidden>✏️</span>}
+          label={t("deck.textTitle")}
+        >
+          <p className="mb-3 text-center text-xs leading-relaxed text-muted">{t("deck.textHint")}</p>
+          <EmojiTextDeck
+            disabled={!!uploading}
+            players={players}
+            onCreate={(deck) => {
+              commit([...decks, deck], decks.length === 0 ? deck.id : activeDeckId);
+            }}
+          />
+        </AddPanel>
       </div>
-      <p className="mb-3 text-center text-xs leading-relaxed text-muted">{t("deck.textHint")}</p>
-      <EmojiTextDeck
-        disabled={!!uploading}
-        players={players}
-        onCreate={(deck) => {
-          commit([...decks, deck], decks.length === 0 ? deck.id : activeDeckId);
-        }}
-      />
 
       <div className="mb-1 mt-5 flex items-center justify-center gap-2 text-primary">
         <span className="text-lg leading-none" aria-hidden>

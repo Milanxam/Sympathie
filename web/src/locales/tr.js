@@ -50,7 +50,7 @@ export default {
   "deck.createTitle": "Yeni desteler oluştur",
   "deck.createHint": "Telefonunuzdaki fotoğraflar, Pinterest araması, herkese açık bir pano veya bir emoji destesi.",
   "deck.readyTitle": "Hazır desteler",
-  "deck.readyHint": "Eklemek için bir desteye dokun. Eklenen desteler gri kalır ve bir onay işareti alır.",
+  "deck.readyHint": "Eklemek için bir desteye dokun. Kaldırmak için tekrar dokun.",
   "deck.textTitle": "Metin ve emoji",
   "deck.textHint": "Kendi kartlarınızı yazın veya bu lobideki kişileri ekleyin.",
   "deck.addPeopleCards": "Bu lobideki kişileri ekle",

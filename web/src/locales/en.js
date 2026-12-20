@@ -50,7 +50,7 @@ export default {
   "deck.createTitle": "Create new decks",
   "deck.createHint": "Photos from your phone, a Pinterest search, or a public board.",
   "deck.readyTitle": "Ready-made decks",
-  "deck.readyHint": "Tap a deck to add it. Added decks stay gray with a check.",
+  "deck.readyHint": "Tap a deck to add it. Tap it again to remove it.",
   "deck.textTitle": "Text and emoji",
   "deck.textHint": "Type your own cards, or add the people in this lobby.",
   "deck.addPeopleCards": "Add people in this lobby",

@@ -50,7 +50,7 @@ export default {
   "deck.createTitle": "새 덱 만들기",
   "deck.createHint": "휴대폰 사진, Pinterest 검색, 공개 보드, 또는 이모지 덱으로 만들 수 있어요.",
   "deck.readyTitle": "바로 쓰는 덱",
-  "deck.readyHint": "덱을 누르면 추가됩니다. 추가한 덱은 회색으로 남고 작은 체크 표시가 붙습니다.",
+  "deck.readyHint": "덱을 누르면 추가됩니다. 다시 누르면 빠집니다.",
   "deck.textTitle": "텍스트와 이모지",
   "deck.textHint": "자신의 카드를 입력하거나 이 로비에 있는 사람들을 추가하세요.",
   "deck.addPeopleCards": "이 로비의 사람들 추가",

@@ -50,7 +50,7 @@ export default {
   "deck.createTitle": "Tạo bộ bài mới",
   "deck.createHint": "Ảnh từ điện thoại của bạn, tìm kiếm trên Pinterest, bảng công khai hoặc bộ biểu tượng cảm xúc.",
   "deck.readyTitle": "Bộ bài có sẵn",
-  "deck.readyHint": "Chạm vào một bộ bài để thêm. Bộ bài đã thêm sẽ xám đi và có dấu kiểm.",
+  "deck.readyHint": "Chạm vào một bộ bài để thêm. Chạm lại để gỡ bộ bài đó.",
   "deck.textTitle": "Văn bản và biểu tượng cảm xúc",
   "deck.textHint": "Nhập thẻ của riêng bạn hoặc thêm người trong sảnh này.",
   "deck.addPeopleCards": "Thêm người vào sảnh này",

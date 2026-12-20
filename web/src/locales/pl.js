@@ -50,7 +50,7 @@ export default {
   "deck.createTitle": "Utwórz nowe talie",
   "deck.createHint": "Zdjęcia z telefonu, wyszukiwanie na Pinterest, publiczna tablica albo talia emoji.",
   "deck.readyTitle": "Gotowe talie",
-  "deck.readyHint": "Stuknij talię, aby ją dodać. Dodane talie pozostają szare ze znacznikiem.",
+  "deck.readyHint": "Stuknij talię, aby ją dodać. Stuknij ponownie, aby ją usunąć.",
   "deck.textTitle": "Tekst i emoji",
   "deck.textHint": "Wpisz własne karty lub dodaj osoby w tym lobby.",
   "deck.addPeopleCards": "Dodaj osoby w tym lobby",

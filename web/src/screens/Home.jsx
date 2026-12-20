@@ -132,14 +132,14 @@ export default function Home({
         </label>
 
         <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-0">
-          {/* Art uses the space left under the language switch, so it never covers that control. */}
-          <div className="flex min-h-0 w-full min-w-0 flex-1 items-end justify-center">
+          {/* Keep the picture, title, and form together in the middle on tall and wide screens. */}
+          <div className="flex min-h-0 w-full min-w-0 shrink items-end justify-center">
             <img
               src="/home-mark.webp"
               alt={t("home.artAlt")}
               decoding="async"
               fetchPriority="high"
-              className="max-h-[min(100%,min(46svh,26rem))] w-full object-contain short:max-h-[min(100%,min(34svh,16rem))]"
+              className="max-h-[min(42svh,22rem)] w-full object-contain short:max-h-[min(26svh,10.5rem)]"
             />
           </div>
 
