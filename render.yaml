@@ -10,6 +10,8 @@
 #   STRIPE_SECRET_KEY=          server-only Stripe secret
 #   STRIPE_WEBHOOK_SECRET=      from the Stripe webhook for /billing/webhook
 #   PIKO_PROMO_CODES=           owner-only promo codes, never commit real values
+#   STRIPE_PRICE_MONTH=price_...
+#   STRIPE_PRICE_YEAR=price_...
 #   PUBLIC_ORIGIN=https://sympathie.vercel.app
 #
 # The free plan sleeps when idle and cannot keep a disk. A paid commercial
@@ -45,6 +47,10 @@ services:
       - key: STRIPE_WEBHOOK_SECRET
         sync: false
       - key: PIKO_PROMO_CODES
+        sync: false
+      - key: STRIPE_PRICE_MONTH
+        sync: false
+      - key: STRIPE_PRICE_YEAR
         sync: false
       - key: PUBLIC_ORIGIN
         sync: false
