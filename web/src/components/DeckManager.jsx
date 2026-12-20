@@ -18,6 +18,7 @@ import { useI18n } from "../i18n.js";
 import { uploadImage, resolveSrc, importSearchedImage, searchBoard } from "../net.js";
 import { useAuth } from "../auth.js";
 import AccountBox from "./AccountBox.jsx";
+import { usePremiumSheet } from "../premium.jsx";
 import { SafeImage, Spinner } from "./ui.jsx";
 import EmojiTextDeck from "./EmojiTextDeck.jsx";
 import PinterestBoard from "./PinterestBoard.jsx";
@@ -29,11 +30,10 @@ import PinterestPicker from "./PinterestPicker.jsx";
 export default function DeckManager({ decks, activeDeckId, players, onChange, onZoom }) {
   const { t, lang } = useI18n();
   const peopleOn = decks.some((d) => d.id === PEOPLE_DECK_ID);
-  const { email, premium, saveDeck, listDecks, startCheckout } = useAuth();
+  const { email, premium, saveDeck, listDecks } = useAuth();
+  const { openPremium } = usePremiumSheet();
   const [saveNote, setSaveNote] = useState("");
   const [previewError, setPreviewError] = useState("");
-  const [checkoutBusy, setCheckoutBusy] = useState(false);
-  const checkoutAfterSignIn = useRef(false);
   const [premiumPreviewId, setPremiumPreviewId] = useState("");
   const premiumPreview =
     premiumPreviewId && !premium
@@ -77,29 +77,6 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       window.clearTimeout(settle);
     };
   }, [premiumPreviewId, premium]);
-
-  async function beginPremiumCheckout() {
-    setPreviewError("");
-    setSaveNote("");
-    setCheckoutBusy(true);
-    try {
-      const data = await startCheckout();
-      if (data.url) {
-        window.location.assign(data.url);
-        return;
-      }
-      if (!data.premium) setPreviewError(t("premium.checkoutFailed"));
-    } catch {
-      setPreviewError(t("premium.checkoutFailed"));
-    }
-    setCheckoutBusy(false);
-  }
-
-  useEffect(() => {
-    if (!email || premium || !checkoutAfterSignIn.current) return;
-    checkoutAfterSignIn.current = false;
-    beginPremiumCheckout();
-  }, [email, premium]);
 
   async function pullSavedDecks() {
     if (!email) return;
@@ -658,20 +635,10 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
               )}
               <button
                 type="button"
-                disabled={checkoutBusy}
                 onClick={() => {
                   setPreviewError("");
                   setSaveNote("");
-                  if (!email) {
-                    checkoutAfterSignIn.current = true;
-                    setSaveNote(t("premium.signInToSubscribe"));
-                    setAddOpen("account");
-                    window.setTimeout(() => {
-                      document.getElementById("deck-account")?.scrollIntoView({ behavior: "smooth", block: "center" });
-                    }, 240);
-                    return;
-                  }
-                  beginPremiumCheckout();
+                  openPremium();
                 }}
                 className="mt-3 min-h-11 w-full rounded-xl bg-surface px-3 py-2 text-sm font-bold text-primary ring-1 ring-border disabled:opacity-60"
               >

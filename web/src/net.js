@@ -124,16 +124,25 @@ async function readJSON(res) {
   return data;
 }
 
+function authHeaders() {
+  try {
+    const token = localStorage.getItem("sympathie.auth");
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
+
 export async function searchImages(query, limit = 80) {
   const q = encodeURIComponent(query);
   const n = encodeURIComponent(String(limit));
-  return readJSON(await fetch(`${httpBase()}/images/search?q=${q}&limit=${n}`));
+  return readJSON(await fetch(`${httpBase()}/images/search?q=${q}&limit=${n}`, { headers: authHeaders() }));
 }
 
 export async function searchBoard(link, limit = 80) {
   const url = encodeURIComponent(link);
   const n = encodeURIComponent(String(limit));
-  return readJSON(await fetch(`${httpBase()}/images/board?url=${url}&limit=${n}`));
+  return readJSON(await fetch(`${httpBase()}/images/board?url=${url}&limit=${n}`, { headers: authHeaders() }));
 }
 
 export function pinterestPreview(imageUrl) {

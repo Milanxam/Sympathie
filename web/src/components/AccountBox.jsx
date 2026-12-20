@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useAuth } from "../auth.js";
 import { useI18n } from "../i18n.js";
+import { usePremiumSheet } from "../premium.jsx";
 
 // Sign-in is an email plus a 6-digit code. On localhost, with no mail server
 // configured, the code is shown here. On the deployed site it is emailed.
 export default function AccountBox({ quiet = false, bare = false }) {
   const { t } = useI18n();
-  const { email, premium, playerLimit, deckLimit, requestCode, verify, logout, deleteAccount, startCheckout, openPortal } = useAuth();
+  const { email, premium, playerLimit, deckLimit, requestCode, verify, logout, deleteAccount, openPortal } = useAuth();
+  const { openPremium } = usePremiumSheet();
   const [payError, setPayError] = useState("");
   const [address, setAddress] = useState("");
   const [code, setCode] = useState("");
@@ -91,16 +93,7 @@ export default function AccountBox({ quiet = false, bare = false }) {
         {!premium && (
           <button
             type="button"
-            onClick={async () => {
-              setPayError("");
-              try {
-                const data = await startCheckout();
-                if (data.url) window.location.assign(data.url);
-                else setPayError(t("premium.checkoutFailed"));
-              } catch {
-                setPayError(t("premium.checkoutFailed"));
-              }
-            }}
+            onClick={openPremium}
             className="min-h-11 w-full rounded-xl bg-surface py-2 text-sm font-bold text-primary ring-1 ring-border"
           >
             {t("premium.buy")}

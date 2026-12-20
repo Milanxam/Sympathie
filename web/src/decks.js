@@ -841,7 +841,7 @@ export function loadDeckLibrary() {
         name: String(deck.name).slice(0, 40),
         icon: typeof deck.icon === "string" ? deck.icon.slice(0, 8) : "",
         prompt: typeof deck.prompt === "string" ? deck.prompt.slice(0, 160) : "",
-        cards: (Array.isArray(deck.cards) ? deck.cards : []).filter(validCard).slice(0, 120),
+        cards: (Array.isArray(deck.cards) ? deck.cards : []).filter(validCard).slice(0, 200),
       }))
       .filter((deck) => deck.cards.length > 0 || deck.name);
     if (!decks.length) return null;

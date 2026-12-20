@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Link2 } from "lucide-react";
-import PinCountSlider, { PIN_COUNT_DEFAULT } from "./PinCountSlider.jsx";
+import PinCountSlider, { PIN_COUNT_DEFAULT, PIN_COUNT_FREE } from "./PinCountSlider.jsx";
 import { useI18n } from "../i18n.js";
+import { useAuth } from "../auth.js";
+import { usePremiumSheet } from "../premium.jsx";
 
 const ERRORS = {
   bad_board: "pin.boardBad",
@@ -14,6 +16,8 @@ const ERRORS = {
 // from the mobile share sheet) and make a deck from that board's pictures.
 export default function PinterestBoard({ onCreate, disabled, embedded }) {
   const { t } = useI18n();
+  const { premium } = useAuth();
+  const { openPremium } = usePremiumSheet();
   const [link, setLink] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -23,6 +27,10 @@ export default function PinterestBoard({ onCreate, disabled, embedded }) {
     event?.preventDefault();
     const url = link.trim();
     if (!url || busy || disabled) return;
+    if (!premium && count > PIN_COUNT_FREE) {
+      openPremium();
+      return;
+    }
     setBusy(true);
     setError("");
     try {
