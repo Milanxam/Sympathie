@@ -671,6 +671,7 @@ export default {
   "premium.manage": "Abo verwalten",
   "premium.portalFailed": "Die Abo-Seite konnte nicht geöffnet werden. Versuch es noch einmal.",
   "premium.previewPrompts": "Beispiel-Fragen",
+  "premium.previewCount": "{cards} neue Karten und {prompts} lustige Fragen",
   "premium.signInToSubscribe": "Melde dich an, um zu abonnieren.",
 };
 

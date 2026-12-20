@@ -671,6 +671,7 @@ export default {
   "premium.manage": "Gérer l’abonnement",
   "premium.portalFailed": "La page d’abonnement n’a pas pu s’ouvrir. Réessayez.",
   "premium.previewPrompts": "Exemples de questions",
+  "premium.previewCount": "{cards} nouvelles cartes et {prompts} questions drôles",
   "premium.signInToSubscribe": "Connectez-vous pour vous abonner.",
 };
 

@@ -671,6 +671,7 @@ export default {
   "premium.manage": "Gestionar suscripción",
   "premium.portalFailed": "No se pudo abrir la página de la suscripción. Inténtalo de nuevo.",
   "premium.previewPrompts": "Preguntas de ejemplo",
+  "premium.previewCount": "{cards} cartas nuevas y {prompts} preguntas divertidas",
   "premium.signInToSubscribe": "Inicia sesión para suscribirte.",
 };
 

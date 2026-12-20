@@ -671,6 +671,7 @@ export default {
   "premium.manage": "Manage subscription",
   "premium.portalFailed": "The subscription page could not open. Try again.",
   "premium.previewPrompts": "Example prompts",
+  "premium.previewCount": "{cards} new cards and {prompts} funny prompts",
   "premium.signInToSubscribe": "Sign in to subscribe.",
 };
 

@@ -633,18 +633,22 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                 </span>
                 {premiumPreview.name}
               </p>
-              <p className="mt-2 text-sm font-semibold leading-relaxed text-primary">{premiumPreview.prompt}</p>
-              <ul className="mt-2 flex flex-col gap-1.5">
+              <p className="mt-1 text-center text-xs font-semibold text-soft">
+                {t("premium.previewCount", {
+                  cards: premiumPreview.cards.length,
+                  prompts: promptSuggestions(lang, premiumPreview).length,
+                })}
+              </p>
+              <p className="mt-2 text-sm font-semibold leading-snug text-primary">{premiumPreview.prompt}</p>
+              <ul className="mt-2 grid grid-cols-2 gap-1">
                 {premiumPreview.cards.map((card) => (
-                  <li key={card.id} className="flex items-center gap-2 rounded-xl bg-surface-muted px-2 py-1.5 ring-1 ring-border">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-surface ring-1 ring-border">
-                      <span className="emoji-tile emoji-tile-sm">{card.emoji}</span>
-                    </span>
-                    <span className="min-w-0 flex-1 text-sm font-semibold leading-snug text-primary">{card.label}</span>
+                  <li key={card.id} className="flex min-w-0 items-center gap-1.5 rounded-lg bg-surface-muted px-1.5 py-1 ring-1 ring-border">
+                    <span className="emoji-tile emoji-tile-sm shrink-0">{card.emoji}</span>
+                    <span className="min-w-0 text-xs font-semibold leading-tight text-primary">{card.label}</span>
                   </li>
                 ))}
               </ul>
-              <p className="mt-3 text-sm leading-relaxed text-primary">
+              <p className="mt-2 text-xs leading-snug text-primary">
                 {promptSuggestions(lang, premiumPreview).at(-1)}
               </p>
               {previewError && (
