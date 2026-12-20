@@ -52,7 +52,7 @@ export default {
   "deck.readyTitle": "Gotowe talie",
   "deck.readyHint": "Stuknij talię, aby ją dodać. Stuknij ponownie, aby ją usunąć.",
   "deck.textTitle": "Tekst i emoji",
-  "deck.textHint": "Wpisz własne karty lub dodaj osoby w tym lobby.",
+  "deck.textHint": "Wpisz własne karty.",
   "deck.addPeopleCards": "Dodaj osoby w tym lobby",
   "deck.title": "Talie",
   "deck.tapActive": "stuknij, aby wybrać aktywną talię",

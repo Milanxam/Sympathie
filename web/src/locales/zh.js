@@ -52,7 +52,7 @@ export default {
   "deck.readyTitle": "现成套牌",
   "deck.readyHint": "点一下套牌即可加入。再点一次即可移除。",
   "deck.textTitle": "文字和表情符号",
-  "deck.textHint": "输入您自己的卡片，或添加此大厅中的人员。",
+  "deck.textHint": "输入您自己的卡片。",
   "deck.addPeopleCards": "添加此大厅中的人员",
   "deck.title": "甲板",
   "deck.tapActive": "点击以选择活动牌组",

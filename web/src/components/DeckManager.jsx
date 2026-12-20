@@ -505,7 +505,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       <div className="mt-3 flex flex-col gap-2">
         <AddPanel
           id="ready"
-          tone="#dfe2b0"
+          tone="color-mix(in srgb, #dfe2b0 82%, #fffaf0)"
           open={addOpen}
           setOpen={setAddOpen}
           icon={<span aria-hidden>📚</span>}
@@ -549,7 +549,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                   }}
                   className="inline-flex min-h-11 items-center rounded-full px-3 py-2 text-sm font-bold text-primary ring-1 ring-border"
                 >
-                  {added && <Check className="mr-1 h-3.5 w-3.5 shrink-0" aria-hidden />}
+                  {added && <Check className="mr-1 h-3.5 w-3.5 shrink-0 text-success" aria-hidden />}
                   <span className="mr-1.5" aria-hidden>
                     {preset.icon}
                   </span>
@@ -609,7 +609,6 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
           <p className="mb-3 text-center text-xs leading-relaxed text-muted">{t("deck.textHint")}</p>
           <EmojiTextDeck
             disabled={!!uploading}
-            players={players}
             onCreate={(deck) => {
               commit([...decks, deck], decks.length === 0 ? deck.id : activeDeckId);
             }}

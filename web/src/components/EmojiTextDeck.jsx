@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { lobbyPeopleCards, newId, suggestEmoji } from "../decks.js";
+import { newId, suggestEmoji } from "../decks.js";
 import { useI18n } from "../i18n.js";
 
 const fieldClass =
@@ -10,10 +10,9 @@ const addButtonClass =
 
 const chipClass = "bg-surface-muted text-primary ring-1 ring-border";
 
-// Builder for cards that are an emoji, a word, or both. Lobby people can be
-// dropped in as named emoji cards.
-export default function EmojiTextDeck({ onCreate, disabled, players }) {
-  const { t, lang } = useI18n();
+// Builder for cards that are an emoji, a word, or both.
+export default function EmojiTextDeck({ onCreate, disabled }) {
+  const { t } = useI18n();
   const [name, setName] = useState("");
   const [text, setText] = useState("");
   const [cards, setCards] = useState([]);
@@ -26,13 +25,6 @@ export default function EmojiTextDeck({ onCreate, disabled, players }) {
     if (!label) return;
     setCards((prev) => [...prev, { id: newId("c"), type: "emoji", emoji: suggestEmoji(label), label }]);
     setText("");
-  }
-
-  function addPeople() {
-    const have = new Set(cards.map((card) => card.label));
-    const extra = lobbyPeopleCards(players, lang).filter((card) => card.label && !have.has(card.label));
-    if (!extra.length) return;
-    setCards((prev) => [...prev, ...extra]);
   }
 
   function startEdit(card) {
@@ -64,19 +56,8 @@ export default function EmojiTextDeck({ onCreate, disabled, players }) {
     setEditingId(null);
   }
 
-  const peopleLeft = (players || []).some((p) => p?.name && !cards.some((card) => card.label === p.name));
-
   return (
     <div className="flex flex-col gap-3">
-      <button
-        type="button"
-        onClick={addPeople}
-        disabled={disabled || !peopleLeft}
-        className="min-h-11 rounded-xl bg-surface-muted px-3 py-2 text-sm font-bold text-primary ring-1 ring-border disabled:opacity-40"
-      >
-        {t("deck.addPeopleCards")}
-      </button>
-
       <form
         onSubmit={addCard}
         className="flex flex-col gap-3 rounded-xl bg-surface p-3 ring-1 ring-border"

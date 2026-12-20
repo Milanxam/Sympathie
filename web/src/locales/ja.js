@@ -52,7 +52,7 @@ export default {
   "deck.readyTitle": "既製のデッキ",
   "deck.readyHint": "デッキをタップして追加します。もう一度タップすると外れます。",
   "deck.textTitle": "テキストと絵文字",
-  "deck.textHint": "独自のカードを入力するか、このロビーに人を追加します。",
+  "deck.textHint": "独自のカードを入力します。",
   "deck.addPeopleCards": "このロビーにユーザーを追加する",
   "deck.title": "デッキ",
   "deck.tapActive": "タップしてアクティブなデッキを選択します",

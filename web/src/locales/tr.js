@@ -52,7 +52,7 @@ export default {
   "deck.readyTitle": "Hazır desteler",
   "deck.readyHint": "Eklemek için bir desteye dokun. Kaldırmak için tekrar dokun.",
   "deck.textTitle": "Metin ve emoji",
-  "deck.textHint": "Kendi kartlarınızı yazın veya bu lobideki kişileri ekleyin.",
+  "deck.textHint": "Kendi kartlarınızı yazın.",
   "deck.addPeopleCards": "Bu lobideki kişileri ekle",
   "deck.title": "Güverte",
   "deck.tapActive": "aktif desteyi seçmek için dokunun",

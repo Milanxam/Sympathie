@@ -52,7 +52,7 @@ export default {
   "deck.readyTitle": "Mazzi già pronti",
   "deck.readyHint": "Tocca un mazzo per aggiungerlo. Toccalo di nuovo per toglierlo.",
   "deck.textTitle": "Testo ed emoji",
-  "deck.textHint": "Digita le tue carte o aggiungi le persone in questa lobby.",
+  "deck.textHint": "Digita le tue carte.",
   "deck.addPeopleCards": "Aggiungi persone in questa lobby",
   "deck.title": "Mazzi",
   "deck.tapActive": "tocca per scegliere il mazzo attivo",

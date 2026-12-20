@@ -52,7 +52,7 @@ export default {
   "deck.readyTitle": "Decks prêts à l’emploi",
   "deck.readyHint": "Appuyez sur un deck pour l'ajouter. Appuyez encore pour le retirer.",
   "deck.textTitle": "Texte et emoji",
-  "deck.textHint": "Tapez vos propres cartes ou ajoutez les personnes présentes dans ce lobby.",
+  "deck.textHint": "Tapez vos propres cartes.",
   "deck.addPeopleCards": "Ajouter des personnes dans ce lobby",
   "deck.title": "Decks",
   "deck.tapActive": "appuie pour choisir le deck actif",
