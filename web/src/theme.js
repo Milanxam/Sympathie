@@ -363,7 +363,7 @@ export function cssVariables(p = currentPalette()) {
   });
   cardToneNames.forEach((name, i) => {
     vars[`--card-${i}`] = `var(--c-${name})`;
-    vars[`--deck-${i}`] = pastelMix(name, 0.42);
+    vars[`--deck-${i}`] = pastelMix(name, 0.62);
   });
   playerToneNames.forEach((name, i) => {
     vars[`--player-${i}`] = pastelMix(name, 0.62);
