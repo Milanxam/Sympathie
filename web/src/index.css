@@ -313,6 +313,56 @@ textarea {
     transform: scale(0.9);
   }
 }
+/* Ranking photos and emoji fill the card, staying square on every screen. */
+.rank-card {
+  container-type: size;
+}
+.rank-media {
+  container-type: size;
+  height: min(calc(100% - 0.3rem), 56cqw);
+  width: auto;
+  max-width: 56%;
+  max-height: calc(100% - 0.3rem);
+  aspect-ratio: 1;
+  align-self: center;
+}
+.emoji-tile-rank {
+  width: 100%;
+  height: 100%;
+  font-size: 78cqmin;
+  transform: scale(0.86);
+}
+.rank-card-wash {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.rank-card-wash img,
+.rank-card-wash .rank-card-emoji {
+  position: absolute;
+  inset: -22%;
+  width: 144%;
+  height: 144%;
+  object-fit: cover;
+  filter: blur(16px) saturate(1.2);
+  transform: scale(1.12);
+}
+.rank-card-wash .rank-card-emoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 5.5rem;
+  line-height: 1;
+}
+.rank-card-wash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-surface) 46%, transparent);
+}
 
 /* Semantic theme utilities — use these so the whole app follows theme.js. */
 @layer utilities {

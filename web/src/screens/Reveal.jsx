@@ -458,7 +458,10 @@ function ClassicReveal({
                   +{pts} ({pts}/{n})
                 </span>
               </div>
-              <div className="grid grid-cols-5 gap-1.5">
+              <div
+                className="grid gap-1.5"
+                style={{ gridTemplateColumns: `repeat(${Math.max(guess.length, 1)}, minmax(0, 1fr))` }}
+              >
                 {guess.map((id, i) => (
                   <Thumb
                     key={`${p.id}-${i}-${id}`}
