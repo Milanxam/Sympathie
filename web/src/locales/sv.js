@@ -101,7 +101,7 @@ export default {
   "qr.enlarge": "Förstora QR-koden",
   "qr.scan": "Skanna för att gå med",
   "qr.close": "Tryck var som helst för att stänga",
-  "qr.shareMore": "Dela",
+  "qr.shareMore": "Share invite",
   "qr.copyLink": "Kopiera länk",
   "qr.linkCopied": "Länken har kopierats",
   "qr.shareTitle": "Gå med i mitt Sympathie-spel",

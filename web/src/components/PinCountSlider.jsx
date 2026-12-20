@@ -16,8 +16,8 @@ export default function PinCountSlider({ value, onChange, disabled }) {
   const span = PIN_COUNT_MAX - PIN_COUNT_MIN;
   const freeStop = ((PIN_COUNT_FREE - PIN_COUNT_MIN) / span) * 100;
   const valueStop = ((value - PIN_COUNT_MIN) / span) * 100;
-  const freeFill = "var(--color-olive)";
-  const premiumFill = "var(--color-accent-text)";
+  const freeFill = "var(--color-success-soft)";
+  const premiumFill = "var(--color-accent)";
   const rest = "var(--color-border)";
   const track =
     value <= PIN_COUNT_FREE
@@ -30,28 +30,21 @@ export default function PinCountSlider({ value, onChange, disabled }) {
           <span>{t("pin.countLabel")}</span>
           <span className="tabular-nums text-primary">{value}</span>
         </span>
-        <span className="relative mt-1 block">
-          <input
-            type="range"
-            min={PIN_COUNT_MIN}
-            max={PIN_COUNT_MAX}
-            step={5}
-            value={value}
-            disabled={disabled}
-            onChange={(e) => onChange(Number(e.target.value))}
-            aria-valuemin={PIN_COUNT_MIN}
-            aria-valuemax={PIN_COUNT_MAX}
-            aria-valuenow={value}
-            aria-label={t("pin.countLabel")}
-            className={`pin-count-slider w-full ${value > PIN_COUNT_FREE ? "pin-count-slider-premium" : ""}`}
-            style={{ backgroundImage: track }}
-          />
-          <span
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 h-3 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--color-accent-text)]"
-            style={{ left: `${freeStop}%` }}
-          />
-        </span>
+        <input
+          type="range"
+          min={PIN_COUNT_MIN}
+          max={PIN_COUNT_MAX}
+          step={5}
+          value={value}
+          disabled={disabled}
+          onChange={(e) => onChange(Number(e.target.value))}
+          aria-valuemin={PIN_COUNT_MIN}
+          aria-valuemax={PIN_COUNT_MAX}
+          aria-valuenow={value}
+          aria-label={t("pin.countLabel")}
+          className={`pin-count-slider mt-1 w-full ${value > PIN_COUNT_FREE ? "pin-count-slider-premium" : ""}`}
+          style={{ backgroundImage: track }}
+        />
       </label>
       <p className="mt-1 text-[11px] leading-snug text-muted">
         {premium ? t("pin.premiumCap") : t("pin.freeCap")}

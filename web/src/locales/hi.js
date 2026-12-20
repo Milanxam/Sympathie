@@ -101,7 +101,7 @@ export default {
   "qr.enlarge": "QR कोड बड़ा करें",
   "qr.scan": "शामिल होने के लिए स्कैन करें",
   "qr.close": "बंद करने के लिए कहीं भी टैप करें",
-  "qr.shareMore": "शेयर करना",
+  "qr.shareMore": "Share invite",
   "qr.copyLink": "लिंक की प्रतिलिपि करें",
   "qr.linkCopied": "लिंक कॉपी किया गया",
   "qr.shareTitle": "मेरे सहानुभूति खेल में शामिल हों",

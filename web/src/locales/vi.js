@@ -101,7 +101,7 @@ export default {
   "qr.enlarge": "Phóng to mã QR",
   "qr.scan": "Quét để tham gia",
   "qr.close": "Nhấn vào bất cứ đâu để đóng",
-  "qr.shareMore": "Chia sẻ",
+  "qr.shareMore": "Share invite",
   "qr.copyLink": "Sao chép liên kết",
   "qr.linkCopied": "Đã sao chép liên kết",
   "qr.shareTitle": "Tham gia trò chơi Sympathie của tôi",

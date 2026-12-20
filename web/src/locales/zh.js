@@ -101,7 +101,7 @@ export default {
   "qr.enlarge": "放大二维码",
   "qr.scan": "扫描加入",
   "qr.close": "点击任意位置即可关闭",
-  "qr.shareMore": "分享",
+  "qr.shareMore": "Share invite",
   "qr.copyLink": "复制链接",
   "qr.linkCopied": "链接已复制",
   "qr.shareTitle": "加入我的同情游戏",

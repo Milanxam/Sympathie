@@ -372,7 +372,7 @@ textarea {
   margin-top: -6px;
   border-radius: 999px;
   border: 2px solid var(--color-surface);
-  background: var(--color-olive);
+  background: var(--color-success-soft);
   box-shadow: 0 0 0 1px var(--color-border);
 }
 .pin-count-slider::-moz-range-track {
@@ -385,11 +385,11 @@ textarea {
   height: 18px;
   border-radius: 999px;
   border: 2px solid var(--color-surface);
-  background: var(--color-olive);
+  background: var(--color-success-soft);
 }
 .pin-count-slider-premium::-webkit-slider-thumb,
 .pin-count-slider-premium::-moz-range-thumb {
-  background: var(--color-accent-text);
+  background: var(--color-accent);
 }
 .pin-count-slider:focus-visible {
   outline: 2px solid var(--color-accent-text);

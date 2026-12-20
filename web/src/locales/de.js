@@ -101,7 +101,7 @@ export default {
   "qr.enlarge": "QR-Code vergrößern",
   "qr.scan": "Zum Beitreten scannen",
   "qr.close": "Irgendwo tippen zum Schließen",
-  "qr.shareMore": "Teilen",
+  "qr.shareMore": "Einladung teilen",
   "qr.copyLink": "Link kopieren",
   "qr.linkCopied": "Link kopiert",
   "qr.shareTitle": "Komm in mein Sympathie-Spiel",

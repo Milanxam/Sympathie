@@ -101,7 +101,7 @@ export default {
   "qr.enlarge": "تكبير رمز الاستجابة السريعة",
   "qr.scan": "مسح للانضمام",
   "qr.close": "انقر في أي مكان للإغلاق",
-  "qr.shareMore": "مشاركة",
+  "qr.shareMore": "Share invite",
   "qr.copyLink": "نسخ الوصلة",
   "qr.linkCopied": "تم نسخ الرابط",
   "qr.shareTitle": "انضم إلى لعبة التعاطف الخاصة بي",

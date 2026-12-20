@@ -101,7 +101,7 @@ export default {
   "qr.enlarge": "QRコードを拡大する",
   "qr.scan": "スキャンして参加",
   "qr.close": "どこかをタップして閉じます",
-  "qr.shareMore": "共有",
+  "qr.shareMore": "Share invite",
   "qr.copyLink": "リンクをコピー",
   "qr.linkCopied": "リンクがコピーされました",
   "qr.shareTitle": "私の共感ゲームに参加してください",

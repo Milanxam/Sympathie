@@ -101,7 +101,7 @@ export default {
   "qr.enlarge": "Збільшити QR-код",
   "qr.scan": "Скануйте, щоб приєднатися",
   "qr.close": "Торкніться будь-де, щоб закрити",
-  "qr.shareMore": "Поділіться",
+  "qr.shareMore": "Share invite",
   "qr.copyLink": "Копіювати посилання",
   "qr.linkCopied": "Посилання скопійовано",
   "qr.shareTitle": "Приєднуйтесь до моєї гри Sympathie",

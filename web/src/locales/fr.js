@@ -101,7 +101,7 @@ export default {
   "qr.enlarge": "Agrandir le code QR",
   "qr.scan": "Scanne pour rejoindre",
   "qr.close": "Touche n’importe où pour fermer",
-  "qr.shareMore": "Partager",
+  "qr.shareMore": "Partager l’invitation",
   "qr.copyLink": "Copier le lien",
   "qr.linkCopied": "Lien copié",
   "qr.shareTitle": "Rejoins ma partie Sympathie",

@@ -51,8 +51,12 @@ export default function AccountBox({ quiet = false, bare = false }) {
       <div
         className={
           quiet
-            ? "flex flex-col gap-2 rounded-2xl bg-surface-muted px-4 py-3 text-left"
-            : "rounded-2xl bg-surface p-4 text-center"
+            ? `flex flex-col gap-2 rounded-2xl bg-surface-muted px-4 py-3 text-left ${
+                premium ? "ring-2 ring-[var(--color-accent)]" : ""
+              }`
+            : `rounded-2xl bg-surface p-4 text-center ${
+                premium ? "ring-2 ring-[var(--color-accent)]" : ""
+              }`
         }
       >
         <div className={quiet ? "flex items-center gap-2" : ""}>
@@ -94,7 +98,9 @@ export default function AccountBox({ quiet = false, bare = false }) {
                 setPayError(t("premium.portalFailed"));
               }
             }}
-            className="min-h-11 w-full rounded-xl bg-surface py-2 text-sm font-bold text-primary ring-1 ring-border"
+            className={`text-xs font-semibold text-muted underline-offset-2 hover:underline ${
+              quiet ? "self-start" : "mx-auto"
+            }`}
           >
             {t("premium.manage")}
           </button>

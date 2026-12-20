@@ -101,7 +101,7 @@ export default {
   "qr.enlarge": "ขยายรหัส QR",
   "qr.scan": "สแกนเพื่อเข้าร่วม",
   "qr.close": "แตะที่ใดก็ได้เพื่อปิด",
-  "qr.shareMore": "แบ่งปัน",
+  "qr.shareMore": "Share invite",
   "qr.copyLink": "คัดลอกลิงก์",
   "qr.linkCopied": "คัดลอกลิงก์แล้ว",
   "qr.shareTitle": "เข้าร่วมเกม Sympathie ของฉัน",

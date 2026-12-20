@@ -101,7 +101,7 @@ export default {
   "qr.enlarge": "Perbesar kode QR",
   "qr.scan": "Pindai untuk bergabung",
   "qr.close": "Ketuk di mana saja untuk menutup",
-  "qr.shareMore": "Bagikan",
+  "qr.shareMore": "Share invite",
   "qr.copyLink": "Salin tautan",
   "qr.linkCopied": "Tautan disalin",
   "qr.shareTitle": "Bergabunglah dengan permainan Simpati saya",

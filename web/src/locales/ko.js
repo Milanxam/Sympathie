@@ -101,7 +101,7 @@ export default {
   "qr.enlarge": "QR 코드 확대",
   "qr.scan": "스캔해서 참가",
   "qr.close": "아무 곳이나 탭해서 닫기",
-  "qr.shareMore": "공유",
+  "qr.shareMore": "Share invite",
   "qr.copyLink": "링크 복사",
   "qr.linkCopied": "링크가 복사됨",
   "qr.shareTitle": "내 Sympathie 게임에 참가하기",

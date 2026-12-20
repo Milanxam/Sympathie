@@ -101,7 +101,7 @@ export default {
   "qr.enlarge": "QR-code vergroten",
   "qr.scan": "Scan om mee te doen",
   "qr.close": "Tik ergens om te sluiten",
-  "qr.shareMore": "Delen",
+  "qr.shareMore": "Share invite",
   "qr.copyLink": "Kopieer link",
   "qr.linkCopied": "Link gekopieerd",
   "qr.shareTitle": "Doe mee met mijn Sympathie-spel",

@@ -101,7 +101,7 @@ export default {
   "qr.enlarge": "QR kodunu büyüt",
   "qr.scan": "Katılmak için tarayın",
   "qr.close": "Kapatmak için herhangi bir yere dokunun",
-  "qr.shareMore": "Paylaş",
+  "qr.shareMore": "Share invite",
   "qr.copyLink": "Bağlantıyı kopyala",
   "qr.linkCopied": "Bağlantı kopyalandı",
   "qr.shareTitle": "Sempati oyunuma katıl",
