@@ -715,6 +715,6 @@ export default {
   "premium.subscribeYear": "Jährlich abonnieren",
   "pin.freeCap": "Gratis-Suchen gehen bis 100 Bilder.",
   "pin.premiumCap": "Premium-Suchen gehen bis 200 Bilder.",
-  "pin.needPremium": "Mehr als 100 Bilder ist Premium",
+  "pin.needPremium": "Mehr als 100 Bilder mit Premium holen",
   "deck.needPremium": "Mehr als 100 Karten ist Premium",
 };

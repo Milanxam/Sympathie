@@ -350,6 +350,52 @@ textarea {
 .anim-enter { animation: slide-up 0.2s ease-out backwards; }
 @media (prefers-reduced-motion: reduce) { .anim-enter { animation: none; } }
 
+.pin-count-slider {
+  appearance: none;
+  height: 24px;
+  border-radius: 999px;
+  outline: none;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 6px;
+}
+.pin-count-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: transparent;
+}
+.pin-count-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border-radius: 999px;
+  border: 2px solid var(--color-surface);
+  background: var(--color-olive);
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+.pin-count-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: transparent;
+}
+.pin-count-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 2px solid var(--color-surface);
+  background: var(--color-olive);
+}
+.pin-count-slider-premium::-webkit-slider-thumb,
+.pin-count-slider-premium::-moz-range-thumb {
+  background: var(--color-accent-text);
+}
+.pin-count-slider:focus-visible {
+  outline: 2px solid var(--color-accent-text);
+  outline-offset: 4px;
+}
+
 /* Call-outs: a megaphone that nudges for surprising picks, and a pulsing frame
    around a pick someone has challenged. */
 @keyframes nudge {

@@ -715,6 +715,6 @@ export default {
   "premium.subscribeYear": "Suscribirse al año",
   "pin.freeCap": "Las búsquedas gratis llegan a 100 imágenes.",
   "pin.premiumCap": "Las búsquedas Premium llegan a 200 imágenes.",
-  "pin.needPremium": "Más de 100 imágenes es Premium",
+  "pin.needPremium": "Conseguir más de 100 imágenes con Premium",
   "deck.needPremium": "Más de 100 cartas es Premium",
 };
