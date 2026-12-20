@@ -4,9 +4,9 @@ import "errors"
 
 // Prototype limits. Free rooms stay small; premium raises both caps.
 const (
-	freePlayerLimit    = 6
+	freePlayerLimit    = 8
 	premiumPlayerLimit = 16
-	freeDeckLimit      = 3
+	freeDeckLimit      = 4
 	premiumDeckLimit   = 30
 	freeCardLimit      = 100
 	premiumCardLimit   = 250

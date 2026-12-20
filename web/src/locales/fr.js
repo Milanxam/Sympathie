@@ -699,7 +699,7 @@ export default {
   "premium.yearly": "Annuel",
   "premium.monthPrice": "4,99 € / mois",
   "premium.yearPrice": "49,90 € / an",
-  "premium.yearSave": "Économisez 10 €, environ 2 mois",
+  "premium.yearSave": "Économise environ deux mois",
   "premium.compare": "Ce qui est inclus",
   "premium.freeCol": "Gratuit",
   "premium.rowPlayers": "Joueurs dans un salon",
@@ -714,7 +714,7 @@ export default {
   "premium.subscribeMonth": "S’abonner au mois",
   "premium.subscribeYear": "S’abonner à l’année",
   "pin.freeCap": "Les recherches gratuites vont jusqu’à 100 images.",
-  "pin.premiumCap": "Les recherches Premium vont jusqu’à 250 images.",
+  "pin.premiumCap": "Les recherches Premium vont jusqu’à 200 images.",
   "pin.needPremium": "Plus de 100 images, c’est Premium",
   "deck.needPremium": "Plus de 100 cartes, c’est Premium",
 };

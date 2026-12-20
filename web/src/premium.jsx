@@ -39,11 +39,11 @@ function PremiumSheet({ onClose }) {
   const [busy, setBusy] = useState(false);
 
   const rows = [
-    ["premium.rowPlayers", "6", "16"],
-    ["premium.rowDecks", "3", "30"],
+    ["premium.rowPlayers", "8", "16"],
+    ["premium.rowDecks", "4", "30"],
     ["premium.rowDeckSize", "100", "250"],
     ["premium.rowPremiumDecks", t("premium.no"), t("premium.yes")],
-    ["premium.rowPins", "100", "250"],
+    ["premium.rowPins", "100", "200"],
   ];
 
   async function send(event) {

@@ -41,15 +41,15 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [email, setEmail] = useState("");
   const [premium, setPremium] = useState(false);
-  const [deckLimit, setDeckLimit] = useState(3);
-  const [playerLimit, setPlayerLimit] = useState(6);
+  const [deckLimit, setDeckLimit] = useState(4);
+  const [playerLimit, setPlayerLimit] = useState(8);
   const [ready, setReady] = useState(false);
 
   const applyAccount = useCallback((data) => {
     setEmail(data?.email || "");
     setPremium(Boolean(data?.premium));
-    setDeckLimit(Number(data?.deckLimit) || (data?.premium ? 30 : 3));
-    setPlayerLimit(Number(data?.playerLimit) || (data?.premium ? 16 : 6));
+    setDeckLimit(Number(data?.deckLimit) || (data?.premium ? 30 : 4));
+    setPlayerLimit(Number(data?.playerLimit) || (data?.premium ? 16 : 8));
   }, []);
 
   const refresh = useCallback(async () => {
