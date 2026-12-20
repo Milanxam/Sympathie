@@ -8,20 +8,21 @@ import {
   Check,
   Link2,
   Pencil,
+  GripVertical,
   Search,
   Trash2,
   UserRound,
   X,
 } from "lucide-react";
 import { DECK_CARD_FREE, PEOPLE_DECK_ID, deckCardLimit, deckPlayable, emojiDeckPresets, isPeopleDeck, isPremadeDeck, newCardId, newId, peopleDeckFromPlayers, promptSuggestions, scenarioDeckPresets, scenarioIdForDeck } from "../decks.js";
-import { assignTones, deckToneOrder, swatches } from "../theme.js";
+import { assignTones, deckToneOrder, swatchInk, swatches } from "../theme.js";
 import { useI18n } from "../i18n.js";
 import { uploadImage, resolveSrc, importSearchedImage, searchBoard } from "../net.js";
 import { useAuth } from "../auth.js";
 import AccountBox from "./AccountBox.jsx";
 import { useFeatures } from "../features.js";
 import { usePremiumSheet } from "../premium.jsx";
-import { Button, SafeImage, Spinner } from "./ui.jsx";
+import { Button, SafeImage, Spinner, useCardTones } from "./ui.jsx";
 import EmojiTextDeck from "./EmojiTextDeck.jsx";
 import PinterestBoard from "./PinterestBoard.jsx";
 import PinterestPicker from "./PinterestPicker.jsx";
@@ -44,6 +45,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     premiumEnabled && premiumPreviewId && !premium
       ? scenarioDeckPresets(lang).find((preset) => preset.id === premiumPreviewId && preset.premium) || null
       : null;
+  const previewTones = useCardTones(premiumPreview?.cards);
   const [editingId, setEditingId] = useState(null);
   const [addOpen, setAddOpen] = useState(null);
   const [uploading, setUploading] = useState(null); // { done, total } | null
@@ -714,17 +716,17 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
               </div>
             </section>
           )}
-            {premiumEnabled && premiumPreview && !premium && (
-              <PremiumDeckPreview
-                preview={premiumPreview}
-                previewError={previewError}
-                onBuy={() => {
-                  setPreviewError("");
-                  setSaveNote("");
-                  openPremium();
-                }}
-              />
-            )}
+          {premiumEnabled && premiumPreview && !premium && (
+            <PremiumDeckPreview
+              preview={premiumPreview}
+              previewError={previewError}
+              onBuy={() => {
+                setPreviewError("");
+                setSaveNote("");
+                openPremium();
+              }}
+            />
+          )}
         </AddPanel>
         <AddPanel
           id="photos"
@@ -1198,6 +1200,45 @@ function PhotoCreate({ disabled, onCreate, t }) {
         </div>
       )}
     </div>
+  );
+}
+
+function PreviewRankRow({ card, rank, color, placeholder = false }) {
+  return (
+    <li
+      className={`paper rank-preview-card relative flex h-[4.35rem] items-center gap-2 rounded-2xl px-2.5 ${
+        placeholder ? "rank-preview-placeholder" : ""
+      }`}
+      style={{ "--paper": color }}
+      aria-hidden={placeholder || undefined}
+    >
+      {!placeholder && card?.emoji && (
+        <span className="rank-card-wash" aria-hidden="true">
+          <span className="rank-card-emoji">{card.emoji}</span>
+        </span>
+      )}
+      <span
+        className="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-bold"
+        style={{ color: swatchInk(color) }}
+      >
+        {rank}
+      </span>
+      <span className="relative z-10 flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-muted ring-1 ring-border">
+        {placeholder ? (
+          <span className="h-8 w-8 rounded-lg bg-border" />
+        ) : (
+          <span className="emoji-tile emoji-tile-lg">{card.emoji}</span>
+        )}
+      </span>
+      {placeholder ? (
+        <span className="relative z-10 h-3 w-28 max-w-[55%] rounded-full bg-[color-mix(in_srgb,var(--color-text)_16%,transparent)]" />
+      ) : (
+        <span className="relative z-10 min-w-0 flex-1 truncate text-sm font-semibold text-primary">
+          {card.label}
+        </span>
+      )}
+      <GripVertical className="relative z-10 h-5 w-5 shrink-0 text-soft" aria-hidden="true" />
+    </li>
   );
 }
 

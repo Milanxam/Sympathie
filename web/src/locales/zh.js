@@ -727,7 +727,7 @@ export default {
   "premium.portalFailed": "The subscription page could not open. Try again.",
   "premium.previewPrompts": "Example prompts",
   "premium.previewCount": "{cards} new cards and {prompts} funny prompts",
-  "premium.previewMore": "还有 {count} 张牌未展示",
+  "premium.previewMore": "more cards",
   "premium.previewFunny": "{prompts} 个有趣问题",
   "premium.previewCards": "{cards} 张新牌",
   "premium.signInToSubscribe": "Sign in to subscribe.",

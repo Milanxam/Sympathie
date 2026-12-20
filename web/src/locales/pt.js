@@ -727,7 +727,7 @@ export default {
   "premium.portalFailed": "The subscription page could not open. Try again.",
   "premium.previewPrompts": "Example prompts",
   "premium.previewCount": "{cards} new cards and {prompts} funny prompts",
-  "premium.previewMore": "{count} cartas ficam escondidas",
+  "premium.previewMore": "more cards",
   "premium.previewFunny": "{prompts} perguntas divertidas",
   "premium.previewCards": "{cards} cartas novas",
   "premium.signInToSubscribe": "Sign in to subscribe.",

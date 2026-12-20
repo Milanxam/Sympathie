@@ -727,7 +727,7 @@ export default {
   "premium.portalFailed": "The subscription page could not open. Try again.",
   "premium.previewPrompts": "Example prompts",
   "premium.previewCount": "{cards} new cards and {prompts} funny prompts",
-  "premium.previewMore": "ยังมีการ์ดอีก {count} ใบที่ซ่อนอยู่",
+  "premium.previewMore": "more cards",
   "premium.previewFunny": "คำถามสนุก {prompts} ข้อ",
   "premium.previewCards": "การ์ดใหม่ {cards} ใบ",
   "premium.signInToSubscribe": "Sign in to subscribe.",
