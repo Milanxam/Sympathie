@@ -7,7 +7,7 @@ import { usePremiumSheet } from "../premium.jsx";
 // configured, the code is shown here. On the deployed site it is emailed.
 export default function AccountBox({ quiet = false, bare = false }) {
   const { t } = useI18n();
-  const { email, premium, playerLimit, deckLimit, requestCode, verify, logout, deleteAccount, openPortal } = useAuth();
+  const { email, premium, playerLimit, deckLimit, requestCode, verify, logout, openPortal } = useAuth();
   const { openPremium } = usePremiumSheet();
   const [payError, setPayError] = useState("");
   const [address, setAddress] = useState("");
@@ -16,7 +16,6 @@ export default function AccountBox({ quiet = false, bare = false }) {
   const [devCode, setDevCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   async function send(event) {
     event?.preventDefault();
@@ -42,23 +41,6 @@ export default function AccountBox({ quiet = false, bare = false }) {
       await verify(address.trim(), code.trim());
     } catch {
       setError(t("account.invalid"));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function removeAccount() {
-    if (!confirmDelete) {
-      setConfirmDelete(true);
-      return;
-    }
-    setBusy(true);
-    setError("");
-    try {
-      await deleteAccount();
-    } catch {
-      setError(t("account.deleteFailed"));
-      setConfirmDelete(false);
     } finally {
       setBusy(false);
     }
@@ -120,19 +102,6 @@ export default function AccountBox({ quiet = false, bare = false }) {
         {payError && (
           <p role="alert" className="text-sm text-[var(--color-danger)]">
             {payError}
-          </p>
-        )}
-        <button
-          type="button"
-          onClick={removeAccount}
-          disabled={busy}
-          className="text-left text-xs font-bold text-[var(--color-danger)] disabled:opacity-50"
-        >
-          {confirmDelete ? t("account.deleteConfirm") : t("account.deleteAccount")}
-        </button>
-        {error && (
-          <p role="alert" className="text-sm text-[var(--color-danger)]">
-            {error}
           </p>
         )}
       </div>
