@@ -727,7 +727,7 @@ export default {
   "premium.portalFailed": "The subscription page could not open. Try again.",
   "premium.previewPrompts": "Example prompts",
   "premium.previewCount": "{cards} new cards and {prompts} funny prompts",
-  "premium.previewMore": "Còn {count} thẻ được giữ kín",
+  "premium.previewMore": "more cards",
   "premium.previewFunny": "{prompts} câu hỏi vui",
   "premium.previewCards": "{cards} thẻ mới",
   "premium.signInToSubscribe": "Sign in to subscribe.",

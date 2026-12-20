@@ -734,7 +734,7 @@ export default {
   "premium.portalFailed": "Die Abo-Seite konnte nicht geöffnet werden. Versuch es noch einmal.",
   "premium.previewPrompts": "Beispiel-Fragen",
   "premium.previewCount": "{cards} neue Karten und {prompts} lustige Fragen",
-  "premium.previewMore": "{count} weitere Karten bleiben verborgen",
+  "premium.previewMore": "weitere Karten",
   "premium.previewFunny": "{prompts} lustige Fragen",
   "premium.previewCards": "{cards} neue Karten",
   "premium.signInToSubscribe": "Melde dich an, um zu abonnieren.",
