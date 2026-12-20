@@ -40,16 +40,32 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [email, setEmail] = useState("");
+  const [premium, setPremium] = useState(false);
+  const [deckLimit, setDeckLimit] = useState(3);
+  const [playerLimit, setPlayerLimit] = useState(6);
   const [ready, setReady] = useState(false);
+
+  const applyAccount = useCallback((data) => {
+    setEmail(data?.email || "");
+    setPremium(Boolean(data?.premium));
+    setDeckLimit(Number(data?.deckLimit) || (data?.premium ? 30 : 3));
+    setPlayerLimit(Number(data?.playerLimit) || (data?.premium ? 16 : 6));
+  }, []);
+
+  const refresh = useCallback(async () => {
+    const data = await authFetch("/auth/me");
+    applyAccount(data);
+    return data;
+  }, [applyAccount]);
 
   useEffect(() => {
     let gone = false;
     authFetch("/auth/me")
       .then((data) => {
-        if (!gone) setEmail(data.email || "");
+        if (!gone) applyAccount(data);
       })
       .catch(() => {
-        if (!gone) setEmail("");
+        if (!gone) applyAccount(null);
       })
       .finally(() => {
         if (!gone) setReady(true);
@@ -57,7 +73,7 @@ export function AuthProvider({ children }) {
     return () => {
       gone = true;
     };
-  }, []);
+  }, [applyAccount]);
 
   const requestCode = useCallback(async (address) => {
     return authFetch("/auth/request", {
@@ -72,9 +88,9 @@ export function AuthProvider({ children }) {
       body: JSON.stringify({ email: address, code }),
     });
     localStorage.setItem(TOKEN_KEY, data.token);
-    setEmail(data.email);
+    await refresh();
     return data;
-  }, []);
+  }, [refresh]);
 
   const logout = useCallback(async () => {
     try {
@@ -83,14 +99,30 @@ export function AuthProvider({ children }) {
       /* still drop the local token */
     }
     localStorage.removeItem(TOKEN_KEY);
-    setEmail("");
-  }, []);
+    applyAccount(null);
+  }, [applyAccount]);
 
   const deleteAccount = useCallback(async () => {
     await authFetch("/auth/delete", { method: "POST" });
     localStorage.removeItem(TOKEN_KEY);
-    setEmail("");
+    applyAccount(null);
+  }, [applyAccount]);
+
+  const startCheckout = useCallback(async () => {
+    return authFetch("/billing/checkout", { method: "POST", body: "{}" });
   }, []);
+
+  const confirmCheckout = useCallback(
+    async (sessionId) => {
+      const data = await authFetch("/billing/confirm", {
+        method: "POST",
+        body: JSON.stringify({ sessionId }),
+      });
+      await refresh();
+      return data;
+    },
+    [refresh]
+  );
 
   const listDecks = useCallback(() => authFetch("/library"), []);
   const saveDeck = useCallback(
@@ -130,18 +162,24 @@ export function AuthProvider({ children }) {
   const value = useMemo(
     () => ({
       email,
+      premium,
+      deckLimit,
+      playerLimit,
       ready,
       requestCode,
       verify,
       logout,
       deleteAccount,
+      refresh,
+      startCheckout,
+      confirmCheckout,
       listDecks,
       saveDeck,
       deleteDeck,
       shareDeck,
       unshareDeck,
     }),
-    [email, ready, requestCode, verify, logout, deleteAccount, listDecks, saveDeck, deleteDeck, shareDeck, unshareDeck]
+    [email, premium, deckLimit, playerLimit, ready, requestCode, verify, logout, deleteAccount, refresh, startCheckout, confirmCheckout, listDecks, saveDeck, deleteDeck, shareDeck, unshareDeck]
   );
 
   return createElement(AuthContext.Provider, { value }, children);

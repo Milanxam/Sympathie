@@ -50,7 +50,7 @@ export default defineConfig({
       workbox: {
         // SPA shell: offline navigations fall back to index.html.
         navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/api\//, /^\/ws/, /^\/uploads\//, /^\/auth\//, /^\/library\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/ws/, /^\/uploads\//, /^\/auth\//, /^\/library\//, /^\/billing\//],
         // Never put API / uploads / websockets in the precache.
         globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff2}"],
         // Link-preview art and the unused paper sheet are not part of play.
@@ -87,6 +87,7 @@ export default defineConfig({
       "/images": "http://localhost:8080",
       "/auth": "http://localhost:8080",
       "/library": "http://localhost:8080",
+      "/billing": "http://localhost:8080",
     },
   },
 });

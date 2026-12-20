@@ -6,7 +6,8 @@ import { useI18n } from "../i18n.js";
 // configured, the code is shown here. On the deployed site it is emailed.
 export default function AccountBox({ quiet = false, bare = false }) {
   const { t } = useI18n();
-  const { email, requestCode, verify, logout, deleteAccount } = useAuth();
+  const { email, premium, playerLimit, deckLimit, requestCode, verify, logout, deleteAccount, startCheckout } = useAuth();
+  const [payError, setPayError] = useState("");
   const [address, setAddress] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
@@ -82,6 +83,34 @@ export default function AccountBox({ quiet = false, bare = false }) {
             {t("account.logout")}
           </button>
         </div>
+        <p className="text-left text-xs leading-relaxed text-muted">
+          {premium
+            ? t("premium.active", { players: playerLimit, decks: deckLimit })
+            : t("premium.free", { players: playerLimit, decks: deckLimit })}
+        </p>
+        {!premium && (
+          <button
+            type="button"
+            onClick={async () => {
+              setPayError("");
+              try {
+                const data = await startCheckout();
+                if (data.url) window.location.assign(data.url);
+                else setPayError(t("premium.checkoutFailed"));
+              } catch {
+                setPayError(t("premium.checkoutFailed"));
+              }
+            }}
+            className="min-h-11 w-full rounded-xl bg-surface py-2 text-sm font-bold text-primary ring-1 ring-border"
+          >
+            {t("premium.buy")}
+          </button>
+        )}
+        {payError && (
+          <p role="alert" className="text-sm text-[var(--color-danger)]">
+            {payError}
+          </p>
+        )}
         <button
           type="button"
           onClick={removeAccount}

@@ -40,7 +40,8 @@ func OpenStore(path string) (*Store, error) {
 		CREATE TABLE IF NOT EXISTS users (
 			id TEXT PRIMARY KEY,
 			email TEXT NOT NULL UNIQUE,
-			created_at INTEGER NOT NULL
+			created_at INTEGER NOT NULL,
+			premium INTEGER NOT NULL DEFAULT 0
 		);
 		CREATE TABLE IF NOT EXISTS login_codes (
 			email TEXT PRIMARY KEY,
@@ -72,9 +73,10 @@ func OpenStore(path string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	// Existing files were created before client_id. Ignore the error when the
-	// column is already there.
+	// Existing files were created before client_id and premium. Ignore the
+	// error when the column is already there.
 	_, _ = db.Exec(`ALTER TABLE decks ADD COLUMN client_id TEXT`)
+	_, _ = db.Exec(`ALTER TABLE users ADD COLUMN premium INTEGER NOT NULL DEFAULT 0`)
 	if _, err := db.Exec(`
 		CREATE UNIQUE INDEX IF NOT EXISTS decks_owner_client
 		ON decks(owner_id, client_id)
@@ -219,6 +221,32 @@ func (s *Store) deleteSession(token string) {
 	_, _ = s.db.Exec(`DELETE FROM sessions WHERE token=?`, token)
 }
 
+func (s *Store) isPremium(user account) bool {
+	var premium int
+	if err := s.db.QueryRow(`SELECT premium FROM users WHERE id=?`, user.ID).Scan(&premium); err != nil {
+		return false
+	}
+	return premium != 0
+}
+
+func (s *Store) setPremium(userID string) error {
+	_, err := s.db.Exec(`UPDATE users SET premium=1 WHERE id=?`, userID)
+	return err
+}
+
+func (s *Store) deckCount(user account) (int, error) {
+	var n int
+	err := s.db.QueryRow(`SELECT COUNT(*) FROM decks WHERE owner_id=?`, user.ID).Scan(&n)
+	return n, err
+}
+
+func (s *Store) deckLimit(user account) int {
+	if s.isPremium(user) {
+		return premiumDeckLimit
+	}
+	return freeDeckLimit
+}
+
 func (s *Store) deleteUser(user account) error {
 	tx, err := s.db.Begin()
 	if err != nil {
@@ -279,6 +307,13 @@ func (s *Store) saveDeck(owner account, clientID, name, prompt string, cards []C
 			deck.ID = existing
 			return deck, err
 		}
+	}
+	count, err := s.deckCount(owner)
+	if err != nil {
+		return savedDeck{}, err
+	}
+	if count >= s.deckLimit(owner) {
+		return savedDeck{}, errDeckLimit
 	}
 	_, err = s.db.Exec(`
 		INSERT INTO decks (id, owner_id, client_id, name, prompt, cards_json, updated_at)

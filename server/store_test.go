@@ -5,6 +5,40 @@ import (
 	"testing"
 )
 
+func TestFreeDeckLimitStopsNewSaves(t *testing.T) {
+	dir := t.TempDir()
+	st, err := OpenStore(filepath.Join(dir, "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	user, err := st.ensureUser("limit@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cards := []Card{
+		{ID: "card0001", Type: "emoji", Emoji: "🍕", Label: "Pizza"},
+		{ID: "card0002", Type: "emoji", Emoji: "🌮", Label: "Taco"},
+		{ID: "card0003", Type: "emoji", Emoji: "🍣", Label: "Sushi"},
+		{ID: "card0004", Type: "emoji", Emoji: "🥗", Label: "Salad"},
+		{ID: "card0005", Type: "emoji", Emoji: "🍜", Label: "Ramen"},
+	}
+	for i := 0; i < freeDeckLimit; i++ {
+		if _, err := st.saveDeck(user, "deck"+string(rune('a'+i)), "Deck", "", cards); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := st.saveDeck(user, "deck-extra", "Extra", "", cards); err != errDeckLimit {
+		t.Fatalf("expected deck limit, got %v", err)
+	}
+	if err := st.setPremium(user.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.saveDeck(user, "deck-extra", "Extra", "", cards); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestSaveAndListDeck(t *testing.T) {
 	dir := t.TempDir()
 	st, err := OpenStore(filepath.Join(dir, "t.db"))

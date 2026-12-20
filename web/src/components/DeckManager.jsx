@@ -12,7 +12,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { PEOPLE_DECK_ID, deckPlayable, emojiDeckPresets, isPeopleDeck, newCardId, newId, peopleDeckFromPlayers, scenarioDeckPresets, scenarioIdForDeck } from "../decks.js";
+import { PEOPLE_DECK_ID, deckPlayable, emojiDeckPresets, isPeopleDeck, isPremadeDeck, newCardId, newId, peopleDeckFromPlayers, scenarioDeckPresets, scenarioIdForDeck } from "../decks.js";
 import { assignTones, deckToneOrder, swatches } from "../theme.js";
 import { useI18n } from "../i18n.js";
 import { uploadImage, resolveSrc, importSearchedImage, searchBoard } from "../net.js";
@@ -29,7 +29,8 @@ import PinterestPicker from "./PinterestPicker.jsx";
 export default function DeckManager({ decks, activeDeckId, players, onChange, onZoom }) {
   const { t, lang } = useI18n();
   const peopleOn = decks.some((d) => d.id === PEOPLE_DECK_ID);
-  const { email, saveDeck, listDecks } = useAuth();
+  const { email, premium, saveDeck, listDecks } = useAuth();
+  const [saveNote, setSaveNote] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [addOpen, setAddOpen] = useState(null);
   const [uploading, setUploading] = useState(null); // { done, total } | null
@@ -75,7 +76,9 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
 
   useEffect(() => {
     if (!email) return undefined;
-    const pending = decks.filter((deck) => deck?.name && deck.cards?.length && deck.id !== PEOPLE_DECK_ID);
+    const pending = decks.filter(
+      (deck) => deck?.name && deck.cards?.length && deck.id !== PEOPLE_DECK_ID && !isPremadeDeck(deck)
+    );
     if (!pending.length) return undefined;
     const timer = setTimeout(() => {
       for (const deck of pending) {
@@ -84,7 +87,11 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
           name: deck.name,
           prompt: deck.prompt || "",
           cards: deck.cards,
-        }).catch(() => {});
+        })
+          .then(() => setSaveNote(""))
+          .catch((err) => {
+            if (err.code === "deck_limit") setSaveNote(t("premium.deckLimit"));
+          });
       }
     }, 700);
     return () => clearTimeout(timer);
@@ -519,6 +526,10 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={(e) => {
+                    if (preset.premium && !premium) {
+                      setSaveNote(t("premium.locked"));
+                      return;
+                    }
                     if (preset.people) {
                       const anchor = e.currentTarget;
                       keepScroll(() => {
@@ -547,6 +558,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                     {preset.icon}
                   </span>
                   {preset.name}
+                  {preset.premium && !premium ? " · " + t("premium.badge") : ""}
                 </button>
               );
             })}
@@ -622,6 +634,11 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       </AnimatePresence>
     </div>
     <div className="mt-3">
+      {saveNote && (
+        <p role="status" className="mb-2 text-center text-sm font-semibold text-primary">
+          {saveNote}
+        </p>
+      )}
       {email ? (
         <AccountBox />
       ) : (

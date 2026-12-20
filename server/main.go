@@ -164,6 +164,8 @@ func main() {
 	http.HandleFunc("/auth/delete", withCORS(allowed, handleAuthDelete))
 	http.HandleFunc("/library", withCORS(allowed, handleLibrary))
 	http.HandleFunc("/library/", withCORS(allowed, handleLibrary))
+	http.HandleFunc("/billing/checkout", withCORS(allowed, handleBillingCheckout))
+	http.HandleFunc("/billing/confirm", withCORS(allowed, handleBillingConfirm))
 
 	// Serve uploaded images statically.
 	if err := os.MkdirAll(uploadsDir, 0o755); err != nil {

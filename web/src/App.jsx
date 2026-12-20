@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import Home from "./screens/Home.jsx";
 import { Screen, Spinner } from "./components/ui.jsx";
 import { useI18n } from "./i18n.js";
+import { useAuth } from "./auth.js";
 
 // Game pulls in the lobby, ranking, and charts. Home stays in the first load.
 const Game = lazy(() => import("./Game.jsx"));
@@ -125,6 +126,31 @@ function bootstrap() {
 
 export default function App() {
   const { t } = useI18n();
+  const { ready, email, confirmCheckout } = useAuth();
+  const [premiumNote, setPremiumNote] = useState("");
+
+  useEffect(() => {
+    if (!ready || !email) return undefined;
+    const sessionId = new URLSearchParams(window.location.search).get("premium_session") || "";
+    if (!sessionId) return undefined;
+    let gone = false;
+    confirmCheckout(sessionId)
+      .then(() => {
+        if (!gone) setPremiumNote(t("premium.unlocked"));
+      })
+      .catch(() => {
+        if (!gone) setPremiumNote(t("premium.confirmFailed"));
+      })
+      .finally(() => {
+        const params = new URLSearchParams(window.location.search);
+        params.delete("premium_session");
+        const qs = params.toString();
+        window.history.replaceState({}, "", window.location.pathname + (qs ? `?${qs}` : "") + window.location.hash);
+      });
+    return () => {
+      gone = true;
+    };
+  }, [ready, email, confirmCheckout, t]);
   const [boot] = useState(bootstrap);
   const [session, setSession] = useState(boot.session);
   const [initialCode] = useState(boot.initialCode);
@@ -185,6 +211,11 @@ export default function App() {
     return (
       <>
         {skip}
+        {premiumNote && (
+          <p role="status" className="px-4 pt-3 text-center text-sm font-semibold text-primary">
+            {premiumNote}
+          </p>
+        )}
         <Home
           key={previousRoom?.code || initialCode || "home"}
           onStart={start}

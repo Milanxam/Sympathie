@@ -103,7 +103,13 @@ func handleAuthMe(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "auth"})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"email": user.Email})
+	premium := accounts.isPremium(user)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"email":       user.Email,
+		"premium":     premium,
+		"deckLimit":   accounts.deckLimit(user),
+		"playerLimit": playerLimit(premium),
+	})
 }
 
 func handleAuthLogout(w http.ResponseWriter, r *http.Request) {
@@ -166,6 +172,10 @@ func handleLibrary(w http.ResponseWriter, r *http.Request) {
 		}
 		deck, err := accounts.saveDeck(user, body.ID, body.Name, body.Prompt, body.Cards)
 		if err != nil {
+			if errors.Is(err, errDeckLimit) {
+				writeJSON(w, http.StatusConflict, map[string]any{"error": "deck_limit", "deckLimit": accounts.deckLimit(user)})
+				return
+			}
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "bad_deck"})
 			return
 		}

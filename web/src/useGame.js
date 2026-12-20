@@ -16,6 +16,7 @@ export function useGame(code, name, playerId) {
   const [myId, setMyId] = useState(playerId || null);
   const [hostId, setHostId] = useState(null);
   const [status, setStatus] = useState("connecting");
+  const [roomFull, setRoomFull] = useState(0);
 
   const wsRef = useRef(null);
   const attemptRef = useRef(0);
@@ -45,6 +46,12 @@ export function useGame(code, name, playerId) {
       attemptRef.current = 0;
       lastMsgRef.current = Date.now();
       setStatus("open");
+      try {
+        const token = localStorage.getItem("sympathie.auth");
+        if (token) ws.send(JSON.stringify({ type: "identify", token }));
+      } catch {
+        /* join still works without an account */
+      }
       ws.send(JSON.stringify({ type: "join", name }));
     };
 
@@ -60,7 +67,10 @@ export function useGame(code, name, playerId) {
       if (msg.type === "hello") {
         setMyId(msg.you);
         setHostId(msg.hostId);
+      } else if (msg.type === "full") {
+        setRoomFull(Number(msg.limit) || 6);
       } else if (msg.type === "state") {
+        setRoomFull(0);
         setState(msg.state);
       }
     };
@@ -207,6 +217,15 @@ export function useGame(code, name, playerId) {
     rankerId,
     isRanker,
     status,
+    roomFull,
+    identify: () => {
+      try {
+        const token = localStorage.getItem("sympathie.auth");
+        if (token) send({ type: "identify", token });
+      } catch {
+        /* the room stays on the free limit */
+      }
+    },
     startRound,
     lockIn,
     nextRound,

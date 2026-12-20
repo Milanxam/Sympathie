@@ -180,7 +180,11 @@ export default function Lobby({
         <div className="mb-3 flex items-center gap-2 text-soft">
           <Users className="h-5 w-5" />
           <h2 className="text-base font-bold">
-            {t("lobby.players")} <span className="text-faint">({players.length})</span>
+            {t("lobby.players")}{" "}
+            <span className="text-faint">
+              ({players.length}
+              {state.maxPlayers ? `/${state.maxPlayers}` : ""})
+            </span>
           </h2>
         </div>
 

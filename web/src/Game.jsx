@@ -1,5 +1,7 @@
 import { Component } from "react";
+import { useEffect } from "react";
 import { useGame } from "./useGame.js";
+import { useAuth } from "./auth.js";
 import { useI18n } from "./i18n.js";
 import { Screen, Brand, ConnectionBadge, Spinner, TonesProvider } from "./components/ui.jsx";
 import Lobby from "./screens/Lobby.jsx";
@@ -87,11 +89,38 @@ function HostNotice({ state, myId, isHost, claimHost, skipRound }) {
 export default function Game({ code, name, playerId, onLeave }) {
   const { t } = useI18n();
   const game = useGame(code, name, playerId);
-  const { state, status } = game;
+  const { state, status, roomFull } = game;
+  const { email, premium } = useAuth();
+
+  useEffect(() => {
+    if (email) game.identify();
+    // Re-check the host account after sign-in or a premium unlock.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [email, premium]);
 
   function handleLeave() {
     game.leave();
     onLeave();
+  }
+
+  if (roomFull) {
+    return (
+      <Screen>
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 px-4 text-center">
+          <Brand />
+          <p role="status" className="text-base font-semibold text-primary">
+            {t("lobby.roomFull", { limit: roomFull })}
+          </p>
+          <button
+            type="button"
+            onClick={handleLeave}
+            className="mt-2 min-h-11 rounded-2xl px-5 text-sm font-bold text-soft ring-1 ring-border"
+          >
+            {t("game.cancelJoin")}
+          </button>
+        </div>
+      </Screen>
+    );
   }
 
   if (!state) {

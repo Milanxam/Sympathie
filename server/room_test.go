@@ -526,3 +526,46 @@ func TestCallOutRules(t *testing.T) {
 		t.Fatal("call-outs survived into the next round")
 	}
 }
+
+func TestFreeRoomRejectsSeventhPlayer(t *testing.T) {
+	r := NewRoom("1234", func() {})
+	for i := 0; i < freePlayerLimit; i++ {
+		id := "player0" + string(rune('a'+i))
+		client := &Client{id: id, send: make(chan []byte, 2)}
+		r.players[id] = &Player{ID: id, Name: id}
+		r.conns[id] = client
+	}
+	extra := &Client{id: "playerzz", send: make(chan []byte, 2)}
+	r.handle(envelope{client: extra, msg: Incoming{Type: "join", Name: "Late"}})
+	if _, ok := r.players[extra.id]; ok {
+		t.Fatal("seventh player joined a free room")
+	}
+	select {
+	case raw := <-extra.send:
+		if !strings.Contains(string(raw), `"full"`) {
+			t.Fatalf("expected full message, got %s", raw)
+		}
+	default:
+		t.Fatal("no full message")
+	}
+}
+
+func TestPremiumDeckStaysOutUntilHostUnlocks(t *testing.T) {
+	r := NewRoom("1234", func() {})
+	host := &Client{id: "hosthost"}
+	r.hostID = host.id
+	r.handle(envelope{client: host, msg: Incoming{Type: "setDecks", Decks: []Deck{
+		{ID: "animals", Name: "Animals", Cards: []Card{{ID: "c1", Type: "emoji", Emoji: "🐶", Label: "Dog"}}},
+		{ID: "deckprem", PresetID: "night-out", Name: "Night out", Cards: []Card{{ID: "c2", Type: "emoji", Emoji: "🌙", Label: "Night"}}},
+	}}})
+	if len(r.decks) != 1 || r.decks[0].ID != "animals" {
+		t.Fatalf("premium deck was kept: %+v", r.decks)
+	}
+	r.hostPremium = true
+	r.handle(envelope{client: host, msg: Incoming{Type: "setDecks", Decks: []Deck{
+		{ID: "deckprem", PresetID: "night-out", Name: "Night out", Cards: []Card{{ID: "c2", Type: "emoji", Emoji: "🌙", Label: "Night"}}},
+	}}})
+	if len(r.decks) != 1 || r.decks[0].PresetID != "night-out" {
+		t.Fatalf("premium deck missing after unlock: %+v", r.decks)
+	}
+}

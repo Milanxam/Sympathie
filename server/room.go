@@ -45,11 +45,12 @@ type Player struct {
 // Deck is a named pool of cards the host builds in the lobby. Each round draws
 // 5 cards from the chosen deck. Shared via game state so any ranker can use it.
 type Deck struct {
-	ID     string `json:"id"`
-	Icon   string `json:"icon,omitempty"`
-	Name   string `json:"name"`
-	Prompt string `json:"prompt,omitempty"`
-	Cards  []Card `json:"cards"`
+	ID       string `json:"id"`
+	PresetID string `json:"presetId,omitempty"`
+	Icon     string `json:"icon,omitempty"`
+	Name     string `json:"name"`
+	Prompt   string `json:"prompt,omitempty"`
+	Cards    []Card `json:"cards"`
 }
 
 type Result struct {
@@ -81,6 +82,8 @@ type GameState struct {
 	Result       *Result             `json:"result"`
 	Callouts     []Callout           `json:"callouts"`
 	Mode         string              `json:"mode"` // "classic" | "personal"
+	MaxPlayers   int                 `json:"maxPlayers"`
+	Premium      bool                `json:"premium"`
 }
 
 // Incoming message from a client.
@@ -95,6 +98,7 @@ type Incoming struct {
 	CardID string   `json:"cardId,omitempty"`
 	CallID string   `json:"callId,omitempty"`
 	Mode   string   `json:"mode,omitempty"`
+	Token  string   `json:"token,omitempty"`
 }
 
 // envelope pairs a parsed message with its sender.
@@ -116,6 +120,8 @@ type Room struct {
 	graceGen     map[string]int     // bumped to cancel a pending removal
 	turnOrder    []string           // join order; the chooser walks this list
 	hostID       string
+	hostPremium  bool
+	maxPlayers   int
 	rankerID     string // the player whose order everyone else guesses this round
 	round        int
 	prompt       string
@@ -157,6 +163,7 @@ func NewRoom(code string, onEmpty func()) *Room {
 		lockedIn:   make(map[string][]string),
 		phase:      "lobby",
 		mode:       "classic",
+		maxPlayers: freePlayerLimit,
 		register:   make(chan *Client),
 		unregister: make(chan *Client),
 		inbound:    make(chan envelope, 64),
@@ -350,6 +357,17 @@ func (r *Room) handle(e envelope) {
 	isHost := e.client.id == r.hostID
 	switch e.msg.Type {
 
+	case "identify":
+		if !isHost || accounts == nil || strings.TrimSpace(e.msg.Token) == "" {
+			return
+		}
+		user, err := accounts.userByToken(strings.TrimSpace(e.msg.Token))
+		if err != nil {
+			return
+		}
+		r.hostPremium = accounts.isPremium(user)
+		r.maxPlayers = playerLimit(r.hostPremium)
+
 	case "join":
 		name := sanitizeName(e.msg.Name)
 		if p, ok := r.players[e.client.id]; ok {
@@ -357,6 +375,10 @@ func (r *Room) handle(e envelope) {
 				p.Name = name
 			}
 		} else {
+			if r.maxPlayers > 0 && len(r.players) >= r.maxPlayers {
+				e.client.sendJSON(map[string]any{"type": "full", "limit": r.maxPlayers})
+				return
+			}
 			if name == "" {
 				name = "Player"
 			}
@@ -384,10 +406,14 @@ func (r *Room) handle(e envelope) {
 		}
 		decks := make([]Deck, 0, len(e.msg.Decks))
 		for _, d := range e.msg.Decks {
+			if !r.hostPremium && deckIsPremium(d) {
+				continue
+			}
 			if len(d.Cards) > 120 {
 				d.Cards = d.Cards[:120]
 			}
 			d.Name = clipRunes(strings.TrimSpace(d.Name), 40)
+			d.PresetID = clipRunes(strings.TrimSpace(d.PresetID), 40)
 			d.Icon = clipRunes(strings.TrimSpace(d.Icon), 8)
 			d.Prompt = clipRunes(strings.TrimSpace(d.Prompt), 160)
 			decks = append(decks, d)
@@ -833,6 +859,7 @@ func (r *Room) snapshot() []byte {
 		Prompt: r.prompt, Players: players, Cards: r.cards,
 		Decks: r.decks, ActiveDeckID: r.activeDeckID,
 		LockedIn: locked, Result: r.result, Callouts: callouts, Mode: mode,
+		MaxPlayers: r.maxPlayers, Premium: r.hostPremium,
 	}
 	data, err := json.Marshal(map[string]any{"type": "state", "state": state})
 	if err != nil {
