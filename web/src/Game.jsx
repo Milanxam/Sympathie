@@ -150,6 +150,25 @@ export default function Game({ code, name, playerId, onLeave }) {
         <div key={state.phase} className="anim-enter">{screen}</div>
       </ScreenBoundary>
       <HostNotice {...game} state={state} />
+      {state.phase !== "lobby" && <RoomCode code={code} />}
     </TonesProvider>
+  );
+}
+
+// Lobby already shows the code large. During play it stays in the corner,
+// small enough not to cover the round, and clear of the notch.
+function RoomCode({ code }) {
+  const { t } = useI18n();
+  return (
+    <p
+      className="pointer-events-none fixed z-30 rounded-full bg-surface/90 px-2 py-0.5 text-[11px] font-bold tracking-[0.16em] text-muted ring-1 ring-border"
+      style={{
+        top: "max(0.4rem, env(safe-area-inset-top))",
+        right: "max(0.65rem, env(safe-area-inset-right))",
+      }}
+      aria-label={`${t("lobby.code")} ${code}`}
+    >
+      {code}
+    </p>
   );
 }

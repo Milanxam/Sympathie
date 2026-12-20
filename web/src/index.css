@@ -46,11 +46,11 @@
   --tone-rose: #f3c4c8;
   --tone-mix: #e2e8b8;
 }
-/* Paper look: a photographed sheet of paper (public/paper-texture.jpg) is
+/* Paper look: a photographed sheet of paper (public/paper-texture.webp) is
    multiplied over the theme color, so the color comes from the theme and only
    the fibres and grain come from the image. */
 :root {
-  --tex-surface: url("/paper-texture.jpg");
+  --tex-surface: url("/paper-texture.webp");
   --tex-surface-size: 960px 1638px;
 }
 

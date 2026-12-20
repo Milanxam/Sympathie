@@ -500,20 +500,39 @@ export function scenarioDeckPresets(lang) {
   }));
 }
 
+function scenarioEmojiKey(cards) {
+  return (cards || []).map((card) => (Array.isArray(card) ? card[1] : card?.emoji || "")).join("\n");
+}
+
+const SCENARIO_BY_EMOJI = new Map(SCENARIOS.map((scenario) => [scenarioEmojiKey(scenario.cards), scenario.id]));
+
+/** Which ready-made situation pack a saved deck came from, if it is still that pack. */
+export function scenarioIdForDeck(deck) {
+  if (!deck) return null;
+  if (typeof deck.presetId === "string" && SCENARIOS.some((scenario) => scenario.id === deck.presetId)) {
+    return deck.presetId;
+  }
+  if (SCENARIOS.some((scenario) => scenario.id === deck.id)) return deck.id;
+  const cards = deck.cards || [];
+  if (cards.length && cards.every((card) => card?.type === "emoji")) {
+    const byEmoji = SCENARIO_BY_EMOJI.get(scenarioEmojiKey(cards));
+    if (byEmoji) return byEmoji;
+  }
+  const byName = SCENARIOS.find((scenario) => scenario.name.includes(deck.name));
+  return byName?.id || null;
+}
+
 /** Built-in animals + scenario packs (not host-made photo/emoji decks). */
 export function isPremadeDeck(deck) {
   if (!deck) return false;
   if (deck.id === "animals" || deck.id === PEOPLE_DECK_ID || DECK_PROMPTS[deck.id]) return true;
-  const names = new Set(SCENARIOS.flatMap((s) => s.name));
-  if (names.has(deck.name)) return true;
-  return SCENARIOS.some((s) => deck.id === s.id);
+  return Boolean(scenarioIdForDeck(deck));
 }
 
 function premadeKey(deck) {
   if (!deck) return null;
   if (deck.id === "animals" || deck.id === PEOPLE_DECK_ID || DECK_PROMPTS[deck.id]) return deck.id;
-  const match = SCENARIOS.find((s) => s.name.includes(deck.name));
-  return match?.id || null;
+  return scenarioIdForDeck(deck);
 }
 
 /** The icon shown next to a deck: its own, a scenario deck's by name, or a fallback by content. */
@@ -554,6 +573,36 @@ export function withAnimalsOnly(decks, lang) {
     (deck) => deck && deck.id !== "animals" && !LEGACY_DECK_IDS.has(deck.id)
   );
   return [animals, ...custom];
+}
+
+// A situation deck the host added earlier keeps its ids, and its words follow
+// the language chosen on the home screen. Custom photo decks are left alone.
+export function localizeLibrary(decks, lang) {
+  return withAnimalsOnly(decks, lang).map((deck) => localizeScenarioDeck(deck, lang));
+}
+
+function localizeScenarioDeck(deck, lang) {
+  const presetId = scenarioIdForDeck(deck);
+  if (!presetId) return deck;
+  const preset = scenarioDeckPresets(lang).find((item) => item.id === presetId);
+  if (!preset) return deck;
+  const cards = deck.cards || [];
+  const samePack =
+    cards.length === preset.cards.length &&
+    cards.every((card, i) => card?.type === "emoji" && card.emoji === preset.cards[i].emoji);
+  if (!samePack) return { ...deck, presetId };
+  return {
+    ...deck,
+    presetId,
+    icon: preset.icon,
+    name: preset.name,
+    prompt: preset.prompt,
+    cards: cards.map((card, i) => ({
+      ...card,
+      emoji: preset.cards[i].emoji,
+      label: preset.cards[i].label,
+    })),
+  };
 }
 
 export function builtinLibrary(lang) {
@@ -709,6 +758,7 @@ export function loadDeckLibrary() {
       .filter((deck) => deck && typeof deck.id === "string" && typeof deck.name === "string" && deck.id !== PEOPLE_DECK_ID)
       .map((deck) => ({
         id: deck.id,
+        ...(typeof deck.presetId === "string" && deck.presetId ? { presetId: deck.presetId.slice(0, 40) } : {}),
         name: String(deck.name).slice(0, 40),
         icon: typeof deck.icon === "string" ? deck.icon.slice(0, 8) : "",
         prompt: typeof deck.prompt === "string" ? deck.prompt.slice(0, 160) : "",

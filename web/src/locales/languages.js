@@ -1,5 +1,6 @@
-// Add a language: append an entry here, then add web/src/locales/<code>.js
-// (copy en.js and translate). Missing keys fall back to English.
+// Add a language: append an entry here, add web/src/locales/<code>.js
+// (copy en.js and translate), and add a loader in locales/index.js.
+// Missing keys fall back to English.
 export const LANGUAGES = [
   { code: "en", native: "English", dir: "ltr" },
   { code: "de", native: "Deutsch", dir: "ltr" },

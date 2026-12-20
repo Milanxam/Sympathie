@@ -1,10 +1,11 @@
 import { createContext, createElement, useContext, useEffect, useMemo, useState } from "react";
 import { LANG_CODES, languageInfo, matchLang } from "./locales/languages.js";
-import { messages } from "./locales/index.js";
+import { loadCatalog, messages } from "./locales/index.js";
 
 const LANG_KEY = "sympathie.lang";
 
 export { LANGUAGES } from "./locales/languages.js";
+export { loadCatalog } from "./locales/index.js";
 
 export function detectLang() {
   try {
@@ -46,26 +47,46 @@ export function I18nProvider({ children }) {
     applyDocumentLang(initial);
     return initial;
   });
+  // Catalogs load asynchronously. Bumping this redraws text once the chosen
+  // language is in memory, including when the first paint used English fallback.
+  const [catalogTick, setCatalogTick] = useState(0);
 
   useEffect(() => {
     applyDocumentLang(lang);
   }, [lang]);
 
+  useEffect(() => {
+    let cancelled = false;
+    loadCatalog(lang)
+      .then(() => {
+        if (!cancelled) setCatalogTick((n) => n + 1);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [lang]);
+
   const api = useMemo(() => {
     function setLang(next) {
       if (!LANG_CODES.has(next)) return;
-      try {
-        localStorage.setItem(LANG_KEY, next);
-      } catch {
-        /* ignore */
-      }
-      setLangState(next);
+      const apply = () => {
+        try {
+          localStorage.setItem(LANG_KEY, next);
+        } catch {
+          /* ignore */
+        }
+        setLangState(next);
+      };
+      // Keep the current language on screen until the new catalog is ready,
+      // so the switch lands in one step.
+      loadCatalog(next).then(apply).catch(apply);
     }
     function t(key, vars) {
       return translate(lang, key, vars);
     }
     return { lang, setLang, t };
-  }, [lang]);
+  }, [lang, catalogTick]);
 
   return createElement(I18nContext.Provider, { value: api }, children);
 }

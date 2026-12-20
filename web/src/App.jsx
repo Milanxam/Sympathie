@@ -1,7 +1,14 @@
-import { useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import Home from "./screens/Home.jsx";
-import Game from "./Game.jsx";
+import { Screen, Spinner } from "./components/ui.jsx";
 import { useI18n } from "./i18n.js";
+
+// Game pulls in the lobby, ranking, and charts. Home stays in the first load.
+const Game = lazy(() => import("./Game.jsx"));
+
+function warmGame() {
+  import("./Game.jsx");
+}
 
 const STORAGE_KEY = "sympathie.session";
 const PENDING_JOIN = "sympathie.pendingJoin";
@@ -125,6 +132,16 @@ export default function App() {
   const [initialName] = useState(boot.initialName);
   const [playerId, setPlayerId] = useState(boot.playerId);
 
+  useEffect(() => {
+    const run = () => warmGame();
+    if (window.requestIdleCallback) {
+      const id = window.requestIdleCallback(run, { timeout: 1800 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(run, 700);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   function start(next) {
     // Hosting a new table gets a fresh player id so we never reuse a stale
     // identity from a dead lobby that the client still thinks is "ours".
@@ -181,13 +198,23 @@ export default function App() {
   return (
     <>
       {skip}
-      <Game
-        key={session.code + session.playerId}
-        code={session.code}
-        name={session.name}
-        playerId={session.playerId}
-        onLeave={leave}
-      />
+      <Suspense
+        fallback={
+          <Screen>
+            <div className="flex flex-1 flex-col items-center justify-center gap-3">
+              <Spinner />
+            </div>
+          </Screen>
+        }
+      >
+        <Game
+          key={session.code + session.playerId}
+          code={session.code}
+          name={session.name}
+          playerId={session.playerId}
+          onLeave={leave}
+        />
+      </Suspense>
     </>
   );
 }

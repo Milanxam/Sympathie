@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, ChevronDown, Plus, LogIn, UserRound, X } from "lucide-react";
 import { Screen, Button } from "../components/ui.jsx";
 import AccountBox from "../components/AccountBox.jsx";
@@ -93,15 +93,6 @@ export default function Home({
   const [mode, setMode] = useState(initialCode ? "join" : null);
   const [name, setName] = useState(initialName || previousRoom?.name || "");
   const [code, setCode] = useState(initialCode || "");
-  const [artReady, setArtReady] = useState(false);
-  const artRef = useRef(null);
-
-  useEffect(() => {
-    if (artRef.current?.complete) setArtReady(true);
-    const timer = setTimeout(() => setArtReady(true), 1500);
-    return () => clearTimeout(timer);
-  }, []);
-
   const trimmedName = name.trim();
 
   function handleHost() {
@@ -117,11 +108,7 @@ export default function Home({
 
   return (
     <Screen fit wide>
-      <div
-        className={`mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col px-5 pb-6 pt-1 transition-opacity duration-300 short:px-4 short:pb-4 sm:max-w-xl sm:px-8 lg:max-w-2xl ${
-          artReady ? "opacity-100" : "opacity-0"
-        }`}
-      >
+      <div className="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col px-5 pb-6 pt-1 short:px-4 short:pb-4 sm:max-w-xl sm:px-8 lg:max-w-2xl">
         <label className="mb-2 flex shrink-0 items-center justify-center short:mb-1.5">
           <span className="sr-only">{t("home.langLabel")}</span>
           <span className="relative inline-flex max-w-[12rem]">
@@ -145,16 +132,14 @@ export default function Home({
         </label>
 
         <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-0">
-          {/* Keep the art near the form, and let it shrink when the browser chrome eats height. */}
-          <div className="flex min-h-0 w-full min-w-0 shrink items-end justify-center">
+          {/* Art uses the space left under the language switch, so it never covers that control. */}
+          <div className="flex min-h-0 w-full min-w-0 flex-1 items-end justify-center">
             <img
-              ref={artRef}
               src="/home-mark.webp"
               alt={t("home.artAlt")}
-              onLoad={() => setArtReady(true)}
-              onError={() => setArtReady(true)}
               decoding="async"
-              className="max-h-[min(46svh,26rem)] w-full object-contain short:max-h-[min(34svh,16rem)]"
+              fetchPriority="high"
+              className="max-h-[min(100%,min(46svh,26rem))] w-full object-contain short:max-h-[min(100%,min(34svh,16rem))]"
             />
           </div>
 
