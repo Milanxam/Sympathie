@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { scenarioDeckPresets, newId, suggestEmoji } from "../decks.js";
-import { swatches } from "../theme.js";
+import { lobbyPeopleCards, newId, suggestEmoji } from "../decks.js";
 import { useI18n } from "../i18n.js";
 
 const fieldClass =
@@ -11,10 +10,10 @@ const addButtonClass =
 
 const chipClass = "bg-surface-muted text-primary ring-1 ring-border";
 
-// Scenario presets plus a builder for cards that are an emoji, a word, or both.
-export default function EmojiTextDeck({ onAddPreset, onCreate, disabled, usedNames }) {
+// Builder for cards that are an emoji, a word, or both. Lobby people can be
+// dropped in as named emoji cards.
+export default function EmojiTextDeck({ onCreate, disabled, players }) {
   const { t, lang } = useI18n();
-  const scenarios = scenarioDeckPresets(lang);
   const [name, setName] = useState("");
   const [text, setText] = useState("");
   const [cards, setCards] = useState([]);
@@ -27,6 +26,13 @@ export default function EmojiTextDeck({ onAddPreset, onCreate, disabled, usedNam
     if (!label) return;
     setCards((prev) => [...prev, { id: newId("c"), type: "emoji", emoji: suggestEmoji(label), label }]);
     setText("");
+  }
+
+  function addPeople() {
+    const have = new Set(cards.map((card) => card.label));
+    const extra = lobbyPeopleCards(players, lang).filter((card) => card.label && !have.has(card.label));
+    if (!extra.length) return;
+    setCards((prev) => [...prev, ...extra]);
   }
 
   function startEdit(card) {
@@ -58,37 +64,18 @@ export default function EmojiTextDeck({ onAddPreset, onCreate, disabled, usedNam
     setEditingId(null);
   }
 
+  const peopleLeft = (players || []).some((p) => p?.name && !cards.some((card) => card.label === p.name));
+
   return (
     <div className="flex flex-col gap-3">
-      <div>
-        <p className="mb-2 text-center text-sm font-bold text-primary">{t("deck.scenarios")}</p>
-        <div className="flex flex-wrap justify-center gap-2">
-          {scenarios.map((preset, index) => {
-            const added = usedNames?.has(preset.name);
-            const tone = swatches[index % swatches.length];
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => {
-                  if (!added) onAddPreset(preset);
-                }}
-                disabled={disabled}
-                style={{ backgroundColor: tone }}
-                aria-pressed={added}
-                className={`inline-flex items-center rounded-full px-3 py-2 text-sm font-bold text-primary ring-1 ring-border disabled:opacity-40 ${
-                  added ? "opacity-55" : ""
-                }`}
-              >
-                <span className="mr-1.5" aria-hidden>
-                  {preset.icon}
-                </span>
-                {preset.name}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <button
+        type="button"
+        onClick={addPeople}
+        disabled={disabled || !peopleLeft}
+        className="min-h-11 rounded-xl bg-surface-muted px-3 py-2 text-sm font-bold text-primary ring-1 ring-border disabled:opacity-40"
+      >
+        {t("deck.addPeopleCards")}
+      </button>
 
       <form
         onSubmit={addCard}

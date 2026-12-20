@@ -12,8 +12,8 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { PEOPLE_DECK_ID, deckPlayable, isPeopleDeck, newCardId, newId, peopleDeckFromPlayers } from "../decks.js";
-import { assignTones, deckToneOrder } from "../theme.js";
+import { PEOPLE_DECK_ID, deckPlayable, emojiDeckPresets, isPeopleDeck, newCardId, newId, peopleDeckFromPlayers, scenarioDeckPresets } from "../decks.js";
+import { assignTones, deckToneOrder, swatches } from "../theme.js";
 import { useI18n } from "../i18n.js";
 import { uploadImage, resolveSrc, importSearchedImage, searchBoard } from "../net.js";
 import { useAuth } from "../auth.js";
@@ -98,16 +98,46 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     onChange(nextDecks, active);
   }
 
-  function addEmojiDeck(preset) {
-    const deck = {
-      id: newId("deck"),
-      icon: preset.icon,
-      name: preset.name,
-      prompt: preset.prompt,
-      cards: preset.cards.map((c) => ({ ...c, id: newId("c") })),
+  function keepScroll(action, anchor) {
+    const scroller = document.scrollingElement || document.documentElement;
+    const top = scroller.scrollTop;
+    const left = scroller.scrollLeft;
+    const anchorY = anchor ? anchor.getBoundingClientRect().top : null;
+    action();
+    const started = performance.now();
+    const restore = () => {
+      if (anchor && anchor.isConnected && anchorY != null) {
+        const delta = anchor.getBoundingClientRect().top - anchorY;
+        if (Math.abs(delta) > 1) {
+          scroller.scrollTop += delta;
+          if (scroller !== document.documentElement && scroller !== document.body) {
+            window.scrollBy(0, delta);
+          }
+        }
+      } else {
+        scroller.scrollTop = top;
+        scroller.scrollLeft = left;
+      }
+      // A new deck lands above the picker, and some browsers also scroll a
+      // clicked control into view. Hold the tapped chip still long enough to
+      // add the next one.
+      if (performance.now() - started < 280) requestAnimationFrame(restore);
     };
-    commit([...decks, deck], decks.length === 0 ? deck.id : activeDeckId);
-    setAddOpen(null);
+    requestAnimationFrame(restore);
+  }
+
+  function addEmojiDeck(preset, anchor) {
+    if (decks.some((d) => d.name === preset.name)) return;
+    keepScroll(() => {
+      const deck = {
+        id: newId("deck"),
+        icon: preset.icon,
+        name: preset.name,
+        prompt: preset.prompt,
+        cards: preset.cards.map((c) => ({ ...c, id: newId("c") })),
+      };
+      commit([...decks, deck], decks.length === 0 ? deck.id : activeDeckId);
+    }, anchor);
   }
 
   async function createDeckFromPhotos(files, name) {
@@ -449,34 +479,93 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
 
       <div className="mb-1 mt-5 flex items-center justify-center gap-2 text-primary">
         <span className="text-lg leading-none" aria-hidden>
-          ✨
+          📚
         </span>
-        <h2 className="text-base font-bold">{t("deck.createTitle")}</h2>
+        <h2 className="text-base font-bold">{t("deck.readyTitle")}</h2>
       </div>
-      <div className="mt-3 flex flex-col gap-2">
+      <p className="mb-3 text-center text-xs leading-relaxed text-muted">{t("deck.readyHint")}</p>
+      <div className="flex flex-col gap-2">
         <button
           type="button"
           aria-pressed={peopleOn}
-          onClick={() => {
-            if (peopleOn) {
-              const next = decks.filter((d) => d.id !== PEOPLE_DECK_ID);
-              commit(next, activeDeckId === PEOPLE_DECK_ID ? next[0]?.id || "" : activeDeckId);
-              return;
-            }
-            const deck = peopleDeckFromPlayers(players, lang);
-            commit([...decks, deck], activeDeckId || deck.id);
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={(e) => {
+            const anchor = e.currentTarget;
+            keepScroll(() => {
+              if (peopleOn) {
+                const next = decks.filter((d) => d.id !== PEOPLE_DECK_ID);
+                commit(next, activeDeckId === PEOPLE_DECK_ID ? next[0]?.id || "" : activeDeckId);
+                return;
+              }
+              const deck = peopleDeckFromPlayers(players, lang);
+              commit([...decks, deck], activeDeckId || deck.id);
+            }, anchor);
           }}
           className={`flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-bold ring-1 ${
             peopleOn
-              ? "bg-accent text-on-accent ring-[var(--color-accent-text)]"
+              ? "bg-surface-muted text-muted opacity-60 ring-border"
               : "bg-surface-muted text-primary ring-border"
           }`}
         >
           <UserRound className="h-4 w-4 shrink-0" />
           <span className="min-w-0 flex-1">{t("deck.people")}</span>
-          <span className="text-xs font-semibold opacity-80">{peopleOn ? t("deck.peopleOn") : t("deck.peopleOff")}</span>
+          {peopleOn && <Check className="h-4 w-4 shrink-0" />}
         </button>
         <p className="px-1 text-xs leading-relaxed text-muted">{t("deck.peopleHint")}</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          {[...emojiDeckPresets(lang), ...scenarioDeckPresets(lang)].map((preset, index) => {
+            const added = usedPresetIds.has(preset.name);
+            const tone = swatches[index % swatches.length];
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={(e) => {
+                  if (!added) addEmojiDeck(preset, e.currentTarget);
+                }}
+                disabled={!!uploading}
+                aria-pressed={added}
+                aria-disabled={added || undefined}
+                style={{ backgroundColor: tone }}
+                className={`inline-flex min-h-11 items-center rounded-full px-3 py-2 text-sm font-bold text-primary ring-1 ring-border ${
+                  added ? "pointer-events-none opacity-45 grayscale" : ""
+                }`}
+              >
+                {added && <Check className="mr-1 h-3.5 w-3.5 shrink-0" aria-hidden />}
+                <span className="mr-1.5" aria-hidden>
+                  {preset.icon}
+                </span>
+                {preset.name}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mb-1 mt-5 flex items-center justify-center gap-2 text-primary">
+        <span className="text-lg leading-none" aria-hidden>
+          ✏️
+        </span>
+        <h2 className="text-base font-bold">{t("deck.textTitle")}</h2>
+      </div>
+      <p className="mb-3 text-center text-xs leading-relaxed text-muted">{t("deck.textHint")}</p>
+      <EmojiTextDeck
+        disabled={!!uploading}
+        players={players}
+        onCreate={(deck) => {
+          commit([...decks, deck], decks.length === 0 ? deck.id : activeDeckId);
+        }}
+      />
+
+      <div className="mb-1 mt-5 flex items-center justify-center gap-2 text-primary">
+        <span className="text-lg leading-none" aria-hidden>
+          ✨
+        </span>
+        <h2 className="text-base font-bold">{t("deck.createTitle")}</h2>
+      </div>
+      <p className="mb-3 text-center text-xs leading-relaxed text-muted">{t("deck.createHint")}</p>
+      <div className="mt-3 flex flex-col gap-2">
         <AddPanel
           id="photos"
           tone="var(--tone-blush)"
@@ -514,23 +603,6 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
           label={t("pin.boardTitle")}
         >
           <PinterestBoard embedded disabled={!!uploading} onCreate={addBoardDeck} />
-        </AddPanel>
-        <AddPanel
-          id="emoji"
-          tone="var(--tone-mix)"
-          open={addOpen}
-          setOpen={setAddOpen}
-          label={t("deck.addEmoji")}
-        >
-          <EmojiTextDeck
-            disabled={!!uploading}
-            usedNames={usedPresetIds}
-            onAddPreset={addEmojiDeck}
-            onCreate={(deck) => {
-              commit([...decks, deck], decks.length === 0 ? deck.id : activeDeckId);
-              setAddOpen(null);
-            }}
-          />
         </AddPanel>
       </div>
       <AnimatePresence>
