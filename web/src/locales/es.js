@@ -51,7 +51,7 @@ export default {
   "deck.createHint": "Fotos de tu teléfono, una búsqueda en Pinterest, un tablero público o un mazo de emoji.",
   "deck.readyTitle": "Mazos listos",
   "deck.readyHint": "Toca un mazo para añadirlo. Tócalo otra vez para quitarlo.",
-  "deck.textTitle": "Texto y emojis",
+  "deck.textTitle": "desde texto y emojis",
   "deck.textHint": "Escriba sus propias tarjetas.",
   "deck.addPeopleCards": "Agregar personas en este lobby",
   "deck.title": "Mazos",

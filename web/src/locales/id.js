@@ -51,7 +51,7 @@ export default {
   "deck.createHint": "Foto dari ponsel Anda, penelusuran Pinterest, papan publik, atau dek emoji.",
   "deck.readyTitle": "Dek yang sudah jadi",
   "deck.readyHint": "Ketuk dek untuk menambahkannya. Ketuk lagi untuk menghapusnya.",
-  "deck.textTitle": "Teks dan emoji",
+  "deck.textTitle": "dari teks dan emoji",
   "deck.textHint": "Ketik kartu Anda sendiri.",
   "deck.addPeopleCards": "Tambahkan orang di lobi ini",
   "deck.title": "Dek",

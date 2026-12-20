@@ -51,7 +51,7 @@ export default {
   "deck.createHint": "Photos de ton téléphone, recherche Pinterest, tableau public ou deck d’emoji.",
   "deck.readyTitle": "Decks prêts à l’emploi",
   "deck.readyHint": "Appuyez sur un deck pour l'ajouter. Appuyez encore pour le retirer.",
-  "deck.textTitle": "Texte et emoji",
+  "deck.textTitle": "à partir de texte et d’emoji",
   "deck.textHint": "Tapez vos propres cartes.",
   "deck.addPeopleCards": "Ajouter des personnes dans ce lobby",
   "deck.title": "Decks",

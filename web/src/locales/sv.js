@@ -51,7 +51,7 @@ export default {
   "deck.createHint": "Foton från din telefon, en Pinterest-sökning, en offentlig tavla eller ett emoji-kort.",
   "deck.readyTitle": "Färdiga kortlekar",
   "deck.readyHint": "Tryck på en kortlek för att lägga till den. Tryck igen för att ta bort den.",
-  "deck.textTitle": "Text och emoji",
+  "deck.textTitle": "från text och emoji",
   "deck.textHint": "Skriv dina egna kort.",
   "deck.addPeopleCards": "Lägg till personer i den här lobbyn",
   "deck.title": "Däck",

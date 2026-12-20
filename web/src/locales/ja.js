@@ -51,7 +51,7 @@ export default {
   "deck.createHint": "携帯電話、Pinterest 検索、公開ボード、または絵文字デッキからの写真。",
   "deck.readyTitle": "既製のデッキ",
   "deck.readyHint": "デッキをタップして追加します。もう一度タップすると外れます。",
-  "deck.textTitle": "テキストと絵文字",
+  "deck.textTitle": "テキストと絵文字から",
   "deck.textHint": "独自のカードを入力します。",
   "deck.addPeopleCards": "このロビーにユーザーを追加する",
   "deck.title": "デッキ",

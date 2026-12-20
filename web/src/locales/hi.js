@@ -51,7 +51,7 @@ export default {
   "deck.createHint": "आपके फ़ोन से फ़ोटो, Pinterest खोज, सार्वजनिक बोर्ड, या इमोजी डेक।",
   "deck.readyTitle": "तैयार डेक",
   "deck.readyHint": "किसी डेक को जोड़ने के लिए उस पर टैप करें। हटाने के लिए फिर से टैप करें।",
-  "deck.textTitle": "टेक्स्ट और इमोजी",
+  "deck.textTitle": "टेक्स्ट और इमोजी से",
   "deck.textHint": "अपने स्वयं के कार्ड टाइप करें।",
   "deck.addPeopleCards": "इस लॉबी में लोगों को जोड़ें",
   "deck.title": "डेक्स",
