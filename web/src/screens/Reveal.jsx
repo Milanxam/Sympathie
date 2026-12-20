@@ -3,6 +3,7 @@ import { ArrowRight, Check, Crown, Eye, FastForward, Flag, Megaphone, Star } fro
 import { Screen, Brand, Button, Avatar, Lightbox, SafeImage, useCardTones, usePlayerTones } from "../components/ui.jsx";
 import { useI18n } from "../i18n.js";
 import { resolveSrc } from "../net.js";
+import { seatedRanking } from "../ranking.js";
 import PersonalReveal from "./PersonalReveal.jsx";
 
 const INTRO_MS = 2400;
@@ -205,9 +206,7 @@ function ClassicReveal({
   const mineShown = done || step >= mineAt;
   const guessersShown = done ? g : Math.max(0, Math.min(step - guessFrom + 1, g));
   const winnerShown = done || step >= winnerAt;
-  const leaderboard = [...(state.players || [])].sort(
-    (a, b) => b.score - a.score || a.name.localeCompare(b.name)
-  );
+  const leaderboard = seatedRanking(state.players);
 
   return (
     <Screen>

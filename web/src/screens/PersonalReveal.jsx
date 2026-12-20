@@ -40,9 +40,11 @@ export default function PersonalReveal({ state, myId, nextRound, endGame, isHost
   const same = compareId && compareId !== myId ? matchCount(mine, theirs) : mine.length;
   const total = (state.cards || []).length;
 
-  const ranked = [...players].sort(
-    (a, b) => (roundScore[b.id] ?? 0) - (roundScore[a.id] ?? 0) || a.name.localeCompare(b.name)
-  );
+  const ranked = players
+    .filter((p) => p.connected !== false)
+    .sort(
+      (a, b) => (roundScore[b.id] ?? 0) - (roundScore[a.id] ?? 0) || a.name.localeCompare(b.name)
+    );
 
   return (
     <Screen>

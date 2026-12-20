@@ -569,3 +569,79 @@ func TestPremiumDeckStaysOutUntilHostUnlocks(t *testing.T) {
 		t.Fatalf("premium deck missing after unlock: %+v", r.decks)
 	}
 }
+
+func TestClassicRoundRecordsWhoKnewTheRanker(t *testing.T) {
+	r := NewRoom("1234", func() {})
+	r.phase = "ranking"
+	r.rankerID = "ranker01"
+	r.players["ranker01"] = &Player{ID: "ranker01", Name: "Michaela"}
+	r.players["guesser1"] = &Player{ID: "guesser1", Name: "Max"}
+	ranker := &Client{id: "ranker01", send: make(chan []byte, 1)}
+	guesser := &Client{id: "guesser1", send: make(chan []byte, 1)}
+	r.clients[ranker] = true
+	r.clients[guesser] = true
+	r.conns[ranker.id] = ranker
+	r.conns[guesser.id] = guesser
+	r.cards = []Card{{ID: "c1"}, {ID: "c2"}}
+	r.lockedIn["ranker01"] = []string{"c1", "c2"}
+	r.lockedIn["guesser1"] = []string{"c1", "c2"}
+
+	r.maybeFinalize()
+	bonds := r.bondList()
+	if len(bonds) != 1 {
+		t.Fatalf("bonds = %#v", bonds)
+	}
+	if bonds[0].KnowerName != "Max" || bonds[0].KnownName != "Michaela" || bonds[0].Matches != 2 || bonds[0].Spots != 2 {
+		t.Fatalf("bond = %#v", bonds[0])
+	}
+}
+
+func TestLeaveRemovesPlayerFromSnapshot(t *testing.T) {
+	r := NewRoom("1234", func() {})
+	host := addOnline(r, "hosthost", "Max")
+	guest := addOnline(r, "guestgst", "Chris")
+	r.phase = "gameOver"
+	r.handle(envelope{client: guest, msg: Incoming{Type: "leave"}})
+	if _, ok := r.players[guest.id]; ok {
+		t.Fatal("leaver still seated")
+	}
+	if !strings.Contains(string(r.snapshot()), `"name":"Max"`) {
+		t.Fatal("remaining player missing from snapshot")
+	}
+	if strings.Contains(string(r.snapshot()), `"name":"Chris"`) {
+		t.Fatal("leaver still in ranking snapshot")
+	}
+	_ = host
+}
+
+func TestResultsDisconnectDropsSeatAfterGrace(t *testing.T) {
+	old := resultsGrace
+	resultsGrace = 15 * time.Millisecond
+	defer func() { resultsGrace = old }()
+
+	r := NewRoom("1234", func() {})
+	addOnline(r, "hosthost", "Max")
+	guest := addOnline(r, "guestgst", "Chris")
+	r.phase = "gameOver"
+	if r.detach(guest) {
+		t.Fatal("room closed")
+	}
+	if r.players[guest.id] == nil {
+		t.Fatal("seat dropped before the grace")
+	}
+	select {
+	case d := <-r.drop:
+		if d.id != guest.id {
+			t.Fatalf("drop id = %s", d.id)
+		}
+		if r.graceGen[d.id] != d.gen || r.conns[d.id] != nil {
+			t.Fatal("drop was cancelled")
+		}
+		r.forgetPlayer(d.id)
+	case <-time.After(time.Second):
+		t.Fatal("results grace did not schedule a drop")
+	}
+	if _, ok := r.players[guest.id]; ok {
+		t.Fatal("disconnected player stayed on the results ranking")
+	}
+}

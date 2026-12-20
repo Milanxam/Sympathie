@@ -58,6 +58,19 @@ type Result struct {
 	RoundScore map[string]int `json:"roundScore"` // points each player earned
 }
 
+// Bond is how often one player matched another's order. In classic mode the
+// knower guessed the known player's ranking. In personal mode both directions
+// are recorded with the same match count.
+type Bond struct {
+	Knower     string `json:"knower"`
+	KnowerName string `json:"knowerName"`
+	Known      string `json:"known"`
+	KnownName  string `json:"knownName"`
+	Matches    int    `json:"matches"`
+	Spots      int    `json:"spots"`
+	Rounds     int    `json:"rounds"`
+}
+
 // Callout is a player challenging one of the chooser's picks during the reveal;
 // the chooser is asked to explain it.
 type Callout struct {
@@ -81,6 +94,7 @@ type GameState struct {
 	LockedIn     map[string][]string `json:"lockedIn"`
 	Result       *Result             `json:"result"`
 	Callouts     []Callout           `json:"callouts"`
+	Bonds        []Bond              `json:"bonds"`
 	Mode         string              `json:"mode"` // "classic" | "personal"
 	MaxPlayers   int                 `json:"maxPlayers"`
 	Premium      bool                `json:"premium"`
@@ -130,6 +144,8 @@ type Room struct {
 	activeDeckID string
 	lockedIn     map[string][]string
 	result       *Result
+	bonds        map[string]*Bond // knower + known, accumulated across rounds
+	knownNames   map[string]string
 	callouts     []Callout
 	calloutSeq   int
 	phase        string
@@ -153,6 +169,10 @@ const maxCallouts = 30
 // is scored without them.
 var finalizeGrace = 20 * time.Second
 
+// resultsGrace is how long a results-screen disconnect can reconnect before
+// that player leaves the ranking. A refresh stays inside this window.
+var resultsGrace = 20 * time.Second
+
 func NewRoom(code string, onEmpty func()) *Room {
 	return &Room{
 		code:       code,
@@ -161,6 +181,8 @@ func NewRoom(code string, onEmpty func()) *Room {
 		players:    make(map[string]*Player),
 		graceGen:   make(map[string]int),
 		lockedIn:   make(map[string][]string),
+		bonds:      make(map[string]*Bond),
+		knownNames: make(map[string]string),
 		phase:      "lobby",
 		mode:       "classic",
 		maxPlayers: freePlayerLimit,
@@ -300,6 +322,18 @@ func (r *Room) detach(c *Client) bool {
 			}
 		})
 	}
+	if r.phase == "gameOver" {
+		// Results ranking only lists people who are still here. A short grace
+		// lets a refresh reclaim the seat; after that the leaver is removed.
+		r.graceGen[c.id]++
+		id, gen := c.id, r.graceGen[c.id]
+		time.AfterFunc(resultsGrace, func() {
+			select {
+			case r.drop <- dropNotice{id: id, gen: gen}:
+			case <-r.closed:
+			}
+		})
+	}
 	r.broadcast()
 	return false
 }
@@ -383,6 +417,9 @@ func (r *Room) handle(e envelope) {
 				name = "Player"
 			}
 			r.players[e.client.id] = &Player{ID: e.client.id, Name: name}
+		}
+		if p := r.players[e.client.id]; p != nil {
+			r.knownNames[p.ID] = p.Name
 		}
 		r.rememberTurn(e.client.id)
 
@@ -524,6 +561,7 @@ func (r *Room) handle(e envelope) {
 			return
 		}
 		r.phase = "gameOver"
+		r.dropAbsentFromResults()
 	}
 	r.broadcast()
 }
@@ -786,6 +824,9 @@ func (r *Room) maybeFinalize() {
 		if n > 0 && s == n {
 			p.Perfects++
 		}
+		if n > 0 && len(order) > 0 {
+			r.recordBond(pid, r.rankerID, s, n)
+		}
 	}
 
 	r.result = &Result{Answer: answer, RoundScore: roundScore}
@@ -813,6 +854,12 @@ func (r *Room) finalizePersonal() {
 			s := matchCount(orderA, orderB)
 			roundScore[a] += s
 			roundScore[b] += s
+			spots := len(orderA)
+			if len(orderB) < spots {
+				spots = len(orderB)
+			}
+			r.recordBond(a, b, s, spots)
+			r.recordBond(b, a, s, spots)
 		}
 	}
 	for pid, p := range r.players {
@@ -821,6 +868,69 @@ func (r *Room) finalizePersonal() {
 	r.result = &Result{Answer: []string{}, RoundScore: roundScore}
 	r.callouts = nil
 	r.phase = "reveal"
+}
+
+func (r *Room) playerName(id string) string {
+	if p := r.players[id]; p != nil && p.Name != "" {
+		return p.Name
+	}
+	if name := r.knownNames[id]; name != "" {
+		return name
+	}
+	return "Player"
+}
+
+// recordBond adds one round of matching spots between two players.
+func (r *Room) recordBond(knower, known string, matches, spots int) {
+	if knower == "" || known == "" || knower == known || spots <= 0 {
+		return
+	}
+	key := knower + "\x00" + known
+	bond := r.bonds[key]
+	if bond == nil {
+		bond = &Bond{Knower: knower, Known: known}
+		r.bonds[key] = bond
+	}
+	bond.KnowerName = r.playerName(knower)
+	bond.KnownName = r.playerName(known)
+	bond.Matches += matches
+	bond.Spots += spots
+	bond.Rounds++
+}
+
+func (r *Room) bondList() []Bond {
+	out := make([]Bond, 0, len(r.bonds))
+	for _, bond := range r.bonds {
+		cp := *bond
+		cp.KnowerName = r.playerName(bond.Knower)
+		cp.KnownName = r.playerName(bond.Known)
+		out = append(out, cp)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Knower != out[j].Knower {
+			return out[i].Knower < out[j].Knower
+		}
+		return out[i].Known < out[j].Known
+	})
+	return out
+}
+
+// dropAbsentFromResults schedules removal for anyone already gone when the
+// game ends, so a player who left earlier does not stay on the final ranking.
+func (r *Room) dropAbsentFromResults() {
+	for id := range r.players {
+		if r.conns[id] != nil {
+			continue
+		}
+		r.graceGen[id]++
+		dropID, gen := id, r.graceGen[id]
+		time.AfterFunc(resultsGrace, func() {
+			select {
+			case r.drop <- dropNotice{id: dropID, gen: gen}:
+			case <-r.closed:
+			}
+		})
+	}
 }
 
 // snapshot encodes the full public game state.
@@ -858,7 +968,7 @@ func (r *Room) snapshot() []byte {
 		Phase: r.phase, HostID: r.hostID, RankerID: r.chooserID(), Round: r.round,
 		Prompt: r.prompt, Players: players, Cards: r.cards,
 		Decks: r.decks, ActiveDeckID: r.activeDeckID,
-		LockedIn: locked, Result: r.result, Callouts: callouts, Mode: mode,
+		LockedIn: locked, Result: r.result, Callouts: callouts, Bonds: r.bondList(), Mode: mode,
 		MaxPlayers: r.maxPlayers, Premium: r.hostPremium,
 	}
 	data, err := json.Marshal(map[string]any{"type": "state", "state": state})
