@@ -51,7 +51,7 @@ export default {
   "deck.createHint": "来自手机、Pinterest 搜索、公共看板或表情符号组的照片。",
   "deck.readyTitle": "现成套牌",
   "deck.readyHint": "点一下套牌即可加入。再点一次即可移除。",
-  "deck.textTitle": "文字和表情符号",
+  "deck.textTitle": "来自文字和表情符号",
   "deck.textHint": "输入您自己的卡片。",
   "deck.addPeopleCards": "添加此大厅中的人员",
   "deck.title": "甲板",

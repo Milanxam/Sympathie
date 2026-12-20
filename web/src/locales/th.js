@@ -51,7 +51,7 @@ export default {
   "deck.createHint": "รูปภาพจากโทรศัพท์ของคุณ การค้นหาใน Pinterest กระดานสาธารณะ หรือชุดอีโมจิ",
   "deck.readyTitle": "สำรับสำเร็จรูป",
   "deck.readyHint": "แตะสำรับเพื่อเพิ่ม แตะอีกครั้งเพื่อเอาออก",
-  "deck.textTitle": "ข้อความและอีโมจิ",
+  "deck.textTitle": "จากข้อความและอีโมจิ",
   "deck.textHint": "พิมพ์ไพ่ของคุณเอง",
   "deck.addPeopleCards": "เพิ่มคนในล็อบบี้นี้",
   "deck.title": "สำรับ",

@@ -51,7 +51,7 @@ export default {
   "deck.createHint": "صور من هاتفك، أو بحث Pinterest، أو لوحة عامة، أو مجموعة الرموز التعبيرية.",
   "deck.readyTitle": "مجموعات جاهزة",
   "deck.readyHint": "اضغط على مجموعة لإضافتها. اضغط مرة أخرى لإزالتها.",
-  "deck.textTitle": "النص والرموز التعبيرية",
+  "deck.textTitle": "من النص والرموز التعبيرية",
   "deck.textHint": "اكتب بطاقاتك الخاصة.",
   "deck.addPeopleCards": "أضف أشخاصًا في ساحة الانتظار هذه",
   "deck.title": "الطوابق",

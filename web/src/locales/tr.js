@@ -51,7 +51,7 @@ export default {
   "deck.createHint": "Telefonunuzdaki fotoğraflar, Pinterest araması, herkese açık bir pano veya bir emoji destesi.",
   "deck.readyTitle": "Hazır desteler",
   "deck.readyHint": "Eklemek için bir desteye dokun. Kaldırmak için tekrar dokun.",
-  "deck.textTitle": "Metin ve emoji",
+  "deck.textTitle": "metin ve emojiden",
   "deck.textHint": "Kendi kartlarınızı yazın.",
   "deck.addPeopleCards": "Bu lobideki kişileri ekle",
   "deck.title": "Güverte",

@@ -51,7 +51,7 @@ export default {
   "deck.createHint": "Zdjęcia z telefonu, wyszukiwanie na Pinterest, publiczna tablica albo talia emoji.",
   "deck.readyTitle": "Gotowe talie",
   "deck.readyHint": "Stuknij talię, aby ją dodać. Stuknij ponownie, aby ją usunąć.",
-  "deck.textTitle": "Tekst i emoji",
+  "deck.textTitle": "z tekstu i emoji",
   "deck.textHint": "Wpisz własne karty.",
   "deck.addPeopleCards": "Dodaj osoby w tym lobby",
   "deck.title": "Talie",

@@ -51,7 +51,7 @@ export default {
   "deck.createHint": "Fotos do seu celular, uma busca no Pinterest, um painel público ou um baralho de emoji.",
   "deck.readyTitle": "Baralhos prontos",
   "deck.readyHint": "Toque em um baralho para adicioná-lo. Toque de novo para removê-lo.",
-  "deck.textTitle": "Texto e emoji",
+  "deck.textTitle": "a partir de texto e emoji",
   "deck.textHint": "Digite seus próprios cartões.",
   "deck.addPeopleCards": "Adicione pessoas neste lobby",
   "deck.title": "Baralhos",

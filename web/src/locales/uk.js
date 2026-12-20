@@ -51,7 +51,7 @@ export default {
   "deck.createHint": "Фотографії з вашого телефону, пошук у Pinterest, публічна дошка чи колода емодзі.",
   "deck.readyTitle": "Готові колоди",
   "deck.readyHint": "Торкніться колоди, щоб додати її. Торкніться ще раз, щоб прибрати її.",
-  "deck.textTitle": "Текст і емодзі",
+  "deck.textTitle": "з тексту та емодзі",
   "deck.textHint": "Введіть власні картки.",
   "deck.addPeopleCards": "Додайте людей у ​​це лобі",
   "deck.title": "колоди",
