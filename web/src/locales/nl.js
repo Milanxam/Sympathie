@@ -50,7 +50,7 @@ export default {
   "deck.createTitle": "Nieuwe decks maken",
   "deck.createHint": "Foto's van je telefoon, een Pinterest-zoekopdracht, een openbaar bord of een emoji-deck.",
   "deck.readyTitle": "Kant-en-klare decks",
-  "deck.readyHint": "Tik op een deck om het toe te voegen. Toegevoegde decks blijven grijs met een vinkje.",
+  "deck.readyHint": "Tik op een deck om het toe te voegen. Tik nog eens om het te verwijderen.",
   "deck.textTitle": "Tekst en emoji",
   "deck.textHint": "Typ uw eigen kaarten of voeg de mensen in deze lobby toe.",
   "deck.addPeopleCards": "Voeg mensen toe in deze lobby",

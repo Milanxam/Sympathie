@@ -50,7 +50,7 @@ export default {
   "deck.createTitle": "Buat deck baru",
   "deck.createHint": "Foto dari ponsel Anda, penelusuran Pinterest, papan publik, atau dek emoji.",
   "deck.readyTitle": "Dek yang sudah jadi",
-  "deck.readyHint": "Ketuk dek untuk menambahkannya. Dek yang ditambahkan tetap berwarna abu-abu dengan tanda centang.",
+  "deck.readyHint": "Ketuk dek untuk menambahkannya. Ketuk lagi untuk menghapusnya.",
   "deck.textTitle": "Teks dan emoji",
   "deck.textHint": "Ketik kartu Anda sendiri, atau tambahkan orang di lobi ini.",
   "deck.addPeopleCards": "Tambahkan orang di lobi ini",

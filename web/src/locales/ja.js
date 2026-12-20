@@ -50,7 +50,7 @@ export default {
   "deck.createTitle": "新しいデッキを作成する",
   "deck.createHint": "携帯電話、Pinterest 検索、公開ボード、または絵文字デッキからの写真。",
   "deck.readyTitle": "既製のデッキ",
-  "deck.readyHint": "デッキをタップして追加します。追加したデッキは灰色のまま、チェックが付きます。",
+  "deck.readyHint": "デッキをタップして追加します。もう一度タップすると外れます。",
   "deck.textTitle": "テキストと絵文字",
   "deck.textHint": "独自のカードを入力するか、このロビーに人を追加します。",
   "deck.addPeopleCards": "このロビーにユーザーを追加する",

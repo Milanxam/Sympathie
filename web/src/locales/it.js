@@ -50,7 +50,7 @@ export default {
   "deck.createTitle": "Crea nuovi mazzi",
   "deck.createHint": "Foto dal tuo telefono, una ricerca su Pinterest, una bacheca pubblica o un mazzo di emoji.",
   "deck.readyTitle": "Mazzi già pronti",
-  "deck.readyHint": "Tocca un mazzo per aggiungerlo. I mazzi aggiunti rimangono grigi con un segno di spunta.",
+  "deck.readyHint": "Tocca un mazzo per aggiungerlo. Toccalo di nuovo per toglierlo.",
   "deck.textTitle": "Testo ed emoji",
   "deck.textHint": "Digita le tue carte o aggiungi le persone in questa lobby.",
   "deck.addPeopleCards": "Aggiungi persone in questa lobby",
