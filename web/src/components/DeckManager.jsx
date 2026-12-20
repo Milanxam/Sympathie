@@ -504,46 +504,8 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       <p className="mb-3 text-center text-xs leading-relaxed text-muted">{t("deck.createHint")}</p>
       <div className="mt-3 flex flex-col gap-2">
         <AddPanel
-          id="photos"
-          tone="var(--tone-blush)"
-          open={addOpen}
-          setOpen={setAddOpen}
-          icon={<Camera className="h-4 w-4" />}
-          label={t("deck.photos")}
-        >
-          <PhotoCreate
-            disabled={!!uploading}
-            onCreate={createDeckFromPhotos}
-            t={t}
-          />
-        </AddPanel>
-        <AddPanel
-          id="search"
-          tone="var(--tone-sage)"
-          open={addOpen}
-          setOpen={setAddOpen}
-          icon={<Search className="h-4 w-4" />}
-          label={t("pin.searchTitle")}
-        >
-          <PinterestPicker
-            embedded
-            disabled={!!uploading}
-            onAdd={(items, query) => addPinterestCards(null, items, query)}
-          />
-        </AddPanel>
-        <AddPanel
-          id="board"
-          tone="var(--tone-rose)"
-          open={addOpen}
-          setOpen={setAddOpen}
-          icon={<Link2 className="h-4 w-4" />}
-          label={t("pin.boardTitle")}
-        >
-          <PinterestBoard embedded disabled={!!uploading} onCreate={addBoardDeck} />
-        </AddPanel>
-        <AddPanel
           id="ready"
-          tone="var(--tone-sky)"
+          tone="#dfe2b0"
           open={addOpen}
           setOpen={setAddOpen}
           icon={<span aria-hidden>📚</span>}
@@ -594,6 +556,44 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
             })}
           </div>
           <p className="mt-2 px-1 text-center text-xs leading-relaxed text-muted">{t("deck.peopleHint")}</p>
+        </AddPanel>
+        <AddPanel
+          id="photos"
+          tone="var(--tone-blush)"
+          open={addOpen}
+          setOpen={setAddOpen}
+          icon={<Camera className="h-4 w-4" />}
+          label={t("deck.photos")}
+        >
+          <PhotoCreate
+            disabled={!!uploading}
+            onCreate={createDeckFromPhotos}
+            t={t}
+          />
+        </AddPanel>
+        <AddPanel
+          id="search"
+          tone="var(--tone-sage)"
+          open={addOpen}
+          setOpen={setAddOpen}
+          icon={<Search className="h-4 w-4" />}
+          label={t("pin.searchTitle")}
+        >
+          <PinterestPicker
+            embedded
+            disabled={!!uploading}
+            onAdd={(items, query) => addPinterestCards(null, items, query)}
+          />
+        </AddPanel>
+        <AddPanel
+          id="board"
+          tone="var(--tone-rose)"
+          open={addOpen}
+          setOpen={setAddOpen}
+          icon={<Link2 className="h-4 w-4" />}
+          label={t("pin.boardTitle")}
+        >
+          <PinterestBoard embedded disabled={!!uploading} onCreate={addBoardDeck} />
         </AddPanel>
         <AddPanel
           id="text"
