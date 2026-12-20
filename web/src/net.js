@@ -10,11 +10,23 @@
 // "wss://kindred.example.com").
 
 const WS_BASE = import.meta.env.VITE_WS_BASE;
+const NATIVE_WS = "wss://sympathie.onrender.com";
+const NATIVE_HTTP = "https://sympathie.onrender.com";
+
+export function isNativeApp() {
+  if (typeof window === "undefined") return false;
+  return Boolean(
+    window.Capacitor?.isNativePlatform?.() ||
+      /^(capacitor|ionic):/i.test(window.location.protocol)
+  );
+}
 
 export function wsUrl(code, name, playerId) {
   let base = WS_BASE;
   if (!base) {
-    if (import.meta.env.DEV) {
+    if (isNativeApp()) {
+      base = NATIVE_WS;
+    } else if (import.meta.env.DEV) {
       base = "ws://localhost:8080";
     } else {
       const proto = window.location.protocol === "https:" ? "wss" : "ws";
@@ -26,8 +38,8 @@ export function wsUrl(code, name, playerId) {
   return `${base}/ws?${params.toString()}`;
 }
 
-function httpBase() {
-  return import.meta.env.VITE_HTTP_BASE || "";
+export function httpBase() {
+  return import.meta.env.VITE_HTTP_BASE || (isNativeApp() ? NATIVE_HTTP : "");
 }
 
 // downscaleImage shrinks a (possibly huge) phone photo to at most `max` px on
@@ -85,7 +97,13 @@ export async function uploadImage(file) {
 // this same site with the code pre-filled. Uses the current origin so it works
 // on localhost, LAN, or the deployed Vercel domain automatically.
 export function joinUrl(code) {
-  return `${window.location.origin}/?join=${encodeURIComponent(code)}`;
+  const native =
+    window.Capacitor?.isNativePlatform?.() ||
+    /^(capacitor|ionic):/i.test(window.location.protocol);
+  const origin = native
+    ? import.meta.env.VITE_PUBLIC_ORIGIN || "https://sympathie.vercel.app"
+    : window.location.origin;
+  return `${origin}/?join=${encodeURIComponent(code)}`;
 }
 
 // Resolve a card image src (which the server stores as /uploads/...) into a URL

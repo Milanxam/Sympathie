@@ -20,8 +20,13 @@ window.visualViewport?.addEventListener("scroll", syncAppHeight);
 window.addEventListener("resize", syncAppHeight);
 window.addEventListener("orientationchange", syncAppHeight);
 
-// Keep the installed PWA on the latest build without a hard refresh.
-registerSW({ immediate: true });
+// Native Capacitor shells ship their own assets; skip the service worker there.
+const nativeShell =
+  window.Capacitor?.isNativePlatform?.() ||
+  /^(capacitor|ionic):/i.test(window.location.protocol);
+if (!nativeShell) {
+  registerSW({ immediate: true });
+}
 
 // StrictMode is left off: it double-mounts effects in dev and would open a
 // throwaway socket. Reconnects reuse the same player id, but the extra socket

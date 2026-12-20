@@ -219,6 +219,33 @@ func (s *Store) deleteSession(token string) {
 	_, _ = s.db.Exec(`DELETE FROM sessions WHERE token=?`, token)
 }
 
+func (s *Store) deleteUser(user account) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec(`DELETE FROM deck_shares WHERE deck_id IN (SELECT id FROM decks WHERE owner_id=?)`, user.ID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM deck_shares WHERE email=?`, user.Email); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM decks WHERE owner_id=?`, user.ID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM sessions WHERE user_id=?`, user.ID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM login_codes WHERE email=?`, user.Email); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM users WHERE id=?`, user.ID); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 func (s *Store) saveDeck(owner account, clientID, name, prompt string, cards []Card) (savedDeck, error) {
 	cards, ok := cleanLibraryCards(cards)
 	if !ok {

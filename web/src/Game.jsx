@@ -76,7 +76,7 @@ function HostNotice({ state, myId, isHost, claimHost, skipRound }) {
   }
   if (!content) return null;
   return (
-    <div className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-md flex-wrap items-center justify-center gap-2 rounded-2xl bg-surface px-4 py-2.5 text-sm font-semibold text-primary shadow-lg ring-1 ring-border">
+    <div role="status" className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-md flex-wrap items-center justify-center gap-2 rounded-2xl bg-surface px-4 py-2.5 text-sm font-semibold text-primary shadow-lg ring-1 ring-border">
       {content}
     </div>
   );
@@ -101,7 +101,7 @@ export default function Game({ code, name, playerId, onLeave }) {
         <Screen>
           <div className="flex flex-1 flex-col items-center justify-center gap-4 px-4">
             <Brand />
-            <p className="flex items-center gap-2 text-muted">
+            <p role="status" className="flex items-center gap-2 text-muted">
               <Spinner />
               {t("game.joining", { code })}
             </p>

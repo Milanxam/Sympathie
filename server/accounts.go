@@ -117,6 +117,23 @@ func handleAuthLogout(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"ok": "true"})
 }
 
+func handleAuthDelete(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost && r.Method != http.MethodDelete {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	user, ok := accountFromRequest(r)
+	if !ok {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "auth"})
+		return
+	}
+	if err := accounts.deleteUser(user); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "server"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"ok": "true"})
+}
+
 func handleLibrary(w http.ResponseWriter, r *http.Request) {
 	user, ok := accountFromRequest(r)
 	if !ok {

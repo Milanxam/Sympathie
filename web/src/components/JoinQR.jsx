@@ -26,6 +26,15 @@ export default function JoinQR({ url, code }) {
     setFg(getCssColor("--color-text") || "#2b271b");
   }, []);
 
+  useEffect(() => {
+    if (!open) return undefined;
+    function onKey(e) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
   // Fully clear fill so the paper / sheet behind the QR shows through
   // (rgba is more reliable than the keyword "transparent" in SVG).
   const qrProps = {
@@ -74,6 +83,9 @@ export default function JoinQR({ url, code }) {
           <AnimatePresence>
             {open && (
               <motion.div
+                role="dialog"
+                aria-modal="true"
+                aria-label={t("qr.scan")}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -108,6 +120,7 @@ export default function JoinQR({ url, code }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
+        aria-label={t("qr.enlarge")}
         className="relative z-10 mx-auto mt-4 flex flex-col items-center gap-2"
       >
         <span className="rounded-2xl p-2.5">
@@ -124,7 +137,7 @@ export default function JoinQR({ url, code }) {
             <Share2 className="h-4 w-4" /> {t("qr.shareMore")}
           </button>
         )}
-        <button type="button" onClick={copyLink} className={shareBtn}>
+        <button type="button" onClick={copyLink} aria-live="polite" className={shareBtn}>
           {linkCopied ? (
             <>
               <Check className="h-4 w-4 text-success" /> {t("qr.linkCopied")}

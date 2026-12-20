@@ -27,7 +27,7 @@ export default defineConfig({
         orientation: "any",
         start_url: "/",
         scope: "/",
-        lang: "de",
+        lang: "en",
         categories: ["games", "entertainment"],
         icons: [
           {

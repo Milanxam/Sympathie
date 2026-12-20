@@ -1,10 +1,8 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
-const TOKEN_KEY = "sympathie.auth";
+import { httpBase } from "./net.js";
 
-function httpBase() {
-  return import.meta.env.VITE_HTTP_BASE || "";
-}
+const TOKEN_KEY = "sympathie.auth";
 
 function authHeader() {
   try {
@@ -88,6 +86,12 @@ export function AuthProvider({ children }) {
     setEmail("");
   }, []);
 
+  const deleteAccount = useCallback(async () => {
+    await authFetch("/auth/delete", { method: "POST" });
+    localStorage.removeItem(TOKEN_KEY);
+    setEmail("");
+  }, []);
+
   const listDecks = useCallback(() => authFetch("/library"), []);
   const saveDeck = useCallback(
     (deck) =>
@@ -130,13 +134,14 @@ export function AuthProvider({ children }) {
       requestCode,
       verify,
       logout,
+      deleteAccount,
       listDecks,
       saveDeck,
       deleteDeck,
       shareDeck,
       unshareDeck,
     }),
-    [email, ready, requestCode, verify, logout, listDecks, saveDeck, deleteDeck, shareDeck, unshareDeck]
+    [email, ready, requestCode, verify, logout, deleteAccount, listDecks, saveDeck, deleteDeck, shareDeck, unshareDeck]
   );
 
   return createElement(AuthContext.Provider, { value }, children);

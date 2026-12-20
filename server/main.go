@@ -62,7 +62,11 @@ func localBrowserOrigin(origin string) bool {
 	u := strings.ToLower(strings.TrimSpace(origin))
 	return strings.HasPrefix(u, "http://localhost:") ||
 		strings.HasPrefix(u, "http://127.0.0.1:") ||
-		strings.HasPrefix(u, "http://[::1]:")
+		strings.HasPrefix(u, "http://[::1]:") ||
+		u == "https://localhost" ||
+		u == "http://localhost" ||
+		strings.HasPrefix(u, "capacitor://") ||
+		strings.HasPrefix(u, "ionic://")
 }
 
 func newUpgrader(allowed []string) websocket.Upgrader {
@@ -157,6 +161,7 @@ func main() {
 	http.HandleFunc("/auth/verify", withCORS(allowed, handleAuthVerify))
 	http.HandleFunc("/auth/me", withCORS(allowed, handleAuthMe))
 	http.HandleFunc("/auth/logout", withCORS(allowed, handleAuthLogout))
+	http.HandleFunc("/auth/delete", withCORS(allowed, handleAuthDelete))
 	http.HandleFunc("/library", withCORS(allowed, handleLibrary))
 	http.HandleFunc("/library/", withCORS(allowed, handleLibrary))
 

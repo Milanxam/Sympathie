@@ -191,6 +191,7 @@ export function useGame(code, name, playerId) {
     (decks, deckId) => send({ type: "setDecks", decks, deckId }),
     [send]
   );
+  const setMode = useCallback((mode) => send({ type: "setMode", mode }), [send]);
 
   const effectiveHostId = state?.hostId ?? hostId;
   const isHost = myId != null && effectiveHostId != null && myId === effectiveHostId;
@@ -215,6 +216,7 @@ export function useGame(code, name, playerId) {
     callOut,
     resolveCallout,
     setDecks,
+    setMode,
     leave,
   };
 }

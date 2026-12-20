@@ -6,13 +6,14 @@ import { useI18n } from "../i18n.js";
 // configured, the code is shown here. On the deployed site it is emailed.
 export default function AccountBox({ quiet = false, bare = false }) {
   const { t } = useI18n();
-  const { email, requestCode, verify, logout } = useAuth();
+  const { email, requestCode, verify, logout, deleteAccount } = useAuth();
   const [address, setAddress] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [devCode, setDevCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   async function send(event) {
     event?.preventDefault();
@@ -43,25 +44,57 @@ export default function AccountBox({ quiet = false, bare = false }) {
     }
   }
 
+  async function removeAccount() {
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await deleteAccount();
+    } catch {
+      setError(t("account.deleteFailed"));
+      setConfirmDelete(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (email) {
     return (
       <div
         className={
           quiet
-            ? "flex items-center gap-2 rounded-2xl bg-surface-muted px-4 py-3 text-left"
+            ? "flex flex-col gap-2 rounded-2xl bg-surface-muted px-4 py-3 text-left"
             : "rounded-2xl bg-surface p-4 text-center"
         }
       >
-        <p className={`text-sm font-semibold text-primary ${quiet ? "min-w-0 flex-1 truncate" : ""}`}>
-          {t("account.signedIn", { email })}
-        </p>
+        <div className={quiet ? "flex items-center gap-2" : ""}>
+          <p className={`text-sm font-semibold text-primary ${quiet ? "min-w-0 flex-1 truncate" : ""}`}>
+            {t("account.signedIn", { email })}
+          </p>
+          <button
+            type="button"
+            onClick={logout}
+            className={`text-sm font-bold text-soft ${quiet ? "shrink-0" : "mt-2"}`}
+          >
+            {t("account.logout")}
+          </button>
+        </div>
         <button
           type="button"
-          onClick={logout}
-          className={`text-sm font-bold text-soft ${quiet ? "shrink-0" : "mt-2"}`}
+          onClick={removeAccount}
+          disabled={busy}
+          className="text-left text-xs font-bold text-[var(--color-danger)] disabled:opacity-50"
         >
-          {t("account.logout")}
+          {confirmDelete ? t("account.deleteConfirm") : t("account.deleteAccount")}
         </button>
+        {error && (
+          <p role="alert" className="text-sm text-[var(--color-danger)]">
+            {error}
+          </p>
+        )}
       </div>
     );
   }
@@ -71,10 +104,10 @@ export default function AccountBox({ quiet = false, bare = false }) {
       <form onSubmit={sent ? login : send} className="text-left">
         <p className="mb-1.5 text-base font-semibold text-primary short:mb-1">{t("account.homeLabel")}</p>
         {sent && !devCode && (
-          <p className="mb-2 text-xs leading-relaxed text-muted">{t("account.sent")}</p>
+          <p role="status" className="mb-2 text-xs leading-relaxed text-muted">{t("account.sent")}</p>
         )}
         {devCode && (
-          <p className="mb-2 text-sm font-semibold text-primary">
+          <p role="status" className="mb-2 text-sm font-semibold text-primary">
             {t("account.devCode", { code: devCode })}
           </p>
         )}
@@ -85,6 +118,7 @@ export default function AccountBox({ quiet = false, bare = false }) {
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
               placeholder={t("account.code")}
+              aria-label={t("account.code")}
               autoComplete="one-time-code"
               className="min-w-0 flex-1 bg-transparent px-4 py-3 text-left text-base font-medium tracking-[0.2em] text-primary outline-none placeholder:text-left placeholder:font-normal placeholder:tracking-normal placeholder:text-faint"
             />
@@ -94,6 +128,7 @@ export default function AccountBox({ quiet = false, bare = false }) {
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder={t("account.email")}
+              aria-label={t("account.email")}
               autoComplete="email"
               className="min-w-0 flex-1 bg-transparent px-4 py-3 text-left text-base font-medium text-primary outline-none placeholder:text-left placeholder:font-normal placeholder:text-faint"
             />
@@ -106,7 +141,11 @@ export default function AccountBox({ quiet = false, bare = false }) {
             {sent ? t("account.login") : t("account.send")}
           </button>
         </div>
-        {error && <p className="mt-2 text-sm text-[var(--color-danger)]">{error}</p>}
+        {error && (
+          <p role="alert" className="mt-2 text-sm text-[var(--color-danger)]">
+            {error}
+          </p>
+        )}
       </form>
     );
   }
@@ -125,6 +164,7 @@ export default function AccountBox({ quiet = false, bare = false }) {
         value={address}
         onChange={(e) => setAddress(e.target.value)}
         placeholder={t("account.email")}
+        aria-label={t("account.email")}
         autoComplete="email"
         className="mb-2 w-full rounded-xl bg-surface px-3 py-3 text-center text-sm font-semibold text-primary outline-none ring-1 ring-border placeholder:text-center placeholder:text-faint"
       />
@@ -134,6 +174,7 @@ export default function AccountBox({ quiet = false, bare = false }) {
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
           placeholder={t("account.code")}
+          aria-label={t("account.code")}
           autoComplete="one-time-code"
           className="mb-2 w-full rounded-xl bg-surface px-3 py-3 text-center text-sm font-semibold tracking-[0.3em] text-primary outline-none ring-1 ring-border placeholder:text-center placeholder:tracking-normal placeholder:text-faint"
         />
@@ -145,11 +186,21 @@ export default function AccountBox({ quiet = false, bare = false }) {
       >
         {sent ? t("account.login") : t("account.send")}
       </button>
-      {sent && !devCode && <p className="mt-2 text-xs text-muted">{t("account.sent")}</p>}
-      {devCode && (
-        <p className="mt-2 text-sm font-semibold text-primary">{t("account.devCode", { code: devCode })}</p>
+      {sent && !devCode && (
+        <p role="status" className="mt-2 text-xs text-muted">
+          {t("account.sent")}
+        </p>
       )}
-      {error && <p className="mt-2 text-sm text-[var(--color-danger)]">{error}</p>}
+      {devCode && (
+        <p role="status" className="mt-2 text-sm font-semibold text-primary">
+          {t("account.devCode", { code: devCode })}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-[var(--color-danger)]">
+          {error}
+        </p>
+      )}
     </form>
   );
 }
