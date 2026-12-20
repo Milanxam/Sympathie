@@ -759,16 +759,19 @@ const DECK_PROMPTS = {
     ["Rank these nights from the one you want most to least", "Sortiere diese Abende vom gewünschtesten zum unbeliebtesten"],
     ["Rank from most to least fun with this group", "Sortiere von am lustigsten bis am wenigsten lustig mit dieser Gruppe"],
     ["Rank by what you would actually do tonight", "Sortiere danach, was du heute Abend wirklich machen würdest"],
+    ["Rank these nights from the one you would brag about to the one you would deny", "Sortiere diese Abende von dem, mit dem du angeben würdest, bis zu dem, den du abstreiten würdest"],
   ],
   "dream-jobs": [
     ["Rank these jobs from the one you want most to least", "Sortiere diese Jobs vom gewünschtesten zum unbeliebtesten"],
     ["Rank by who in the group would suit the job", "Sortiere danach, wer in der Gruppe zu dem Job passen würde"],
     ["Rank from most to least exciting", "Sortiere von am spannendsten bis am wenigsten spannend"],
+    ["Rank these jobs from dinner-party impressive to Monday-morning survivable", "Sortiere diese Jobs von beeindruckend beim Abendessen bis überlebbar am Montagmorgen"],
   ],
   travel: [
     ["Rank these trips from the one you would take first to last", "Sortiere diese Reisen von der ersten bis zur letzten, die du machen würdest"],
     ["Rank from most to least relaxing", "Sortiere von am entspannendsten bis am anstrengendsten"],
     ["Rank by what this group should plan next", "Sortiere danach, was diese Gruppe als Nächstes planen sollte"],
+    ["Rank these trips from the one you would post to the one where someone loses the tickets", "Sortiere diese Reisen von der, die du posten würdest, bis zu der, bei der jemand die Tickets verliert"],
   ],
   "bad-situations": [
     ["Rank from worst to least bad", "Sortiere von am schlimmsten bis am erträglichsten"],

@@ -47,7 +47,7 @@ func handleBillingCheckout(w http.ResponseWriter, r *http.Request) {
 	}
 	form.Set("line_items[0][quantity]", "1")
 	form.Set("line_items[0][price_data][currency]", "eur")
-	form.Set("line_items[0][price_data][unit_amount]", "500")
+	form.Set("line_items[0][price_data][unit_amount]", "499")
 	form.Set("line_items[0][price_data][recurring][interval]", "month")
 	form.Set("line_items[0][price_data][product_data][name]", "Sympathie Premium")
 	session, err := stripeForm(secret, http.MethodPost, "https://api.stripe.com/v1/checkout/sessions", form)

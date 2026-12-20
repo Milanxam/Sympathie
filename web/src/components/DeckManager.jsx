@@ -31,6 +31,9 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   const peopleOn = decks.some((d) => d.id === PEOPLE_DECK_ID);
   const { email, premium, saveDeck, listDecks, startCheckout } = useAuth();
   const [saveNote, setSaveNote] = useState("");
+  const [previewError, setPreviewError] = useState("");
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const checkoutAfterSignIn = useRef(false);
   const [premiumPreviewId, setPremiumPreviewId] = useState("");
   const premiumPreview =
     premiumPreviewId && !premium
@@ -74,6 +77,29 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       window.clearTimeout(settle);
     };
   }, [premiumPreviewId, premium]);
+
+  async function beginPremiumCheckout() {
+    setPreviewError("");
+    setSaveNote("");
+    setCheckoutBusy(true);
+    try {
+      const data = await startCheckout();
+      if (data.url) {
+        window.location.assign(data.url);
+        return;
+      }
+      if (!data.premium) setPreviewError(t("premium.checkoutFailed"));
+    } catch {
+      setPreviewError(t("premium.checkoutFailed"));
+    }
+    setCheckoutBusy(false);
+  }
+
+  useEffect(() => {
+    if (!email || premium || !checkoutAfterSignIn.current) return;
+    checkoutAfterSignIn.current = false;
+    beginPremiumCheckout();
+  }, [email, premium]);
 
   async function pullSavedDecks() {
     if (!email) return;
@@ -607,30 +633,33 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                 </span>
                 {premiumPreview.name}
               </p>
-              <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5">
-                {premiumPreview.cards.slice(0, 7).map((card) => (
-                  <div
-                    key={card.id}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-surface-muted ring-1 ring-border"
-                    title={card.label}
-                  >
-                    <span className="emoji-tile emoji-tile-sm">{card.emoji}</span>
-                  </div>
-                ))}
-              </div>
-              <p className="mt-3 text-xs font-bold text-soft">{t("premium.previewPrompts")}</p>
-              <ul className="mt-1 flex flex-col gap-1">
-                {promptSuggestions(lang, premiumPreview).slice(0, 3).map((prompt) => (
-                  <li key={prompt} className="text-xs leading-relaxed text-muted">
-                    {prompt}
+              <p className="mt-2 text-sm font-semibold leading-relaxed text-primary">{premiumPreview.prompt}</p>
+              <ul className="mt-2 flex flex-col gap-1.5">
+                {premiumPreview.cards.map((card) => (
+                  <li key={card.id} className="flex items-center gap-2 rounded-xl bg-surface-muted px-2 py-1.5 ring-1 ring-border">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-surface ring-1 ring-border">
+                      <span className="emoji-tile emoji-tile-sm">{card.emoji}</span>
+                    </span>
+                    <span className="min-w-0 flex-1 text-sm font-semibold leading-snug text-primary">{card.label}</span>
                   </li>
                 ))}
               </ul>
+              <p className="mt-3 text-sm leading-relaxed text-primary">
+                {promptSuggestions(lang, premiumPreview).at(-1)}
+              </p>
+              {previewError && (
+                <p role="alert" className="mt-2 text-center text-sm font-semibold text-[var(--color-danger)]">
+                  {previewError}
+                </p>
+              )}
               <button
                 type="button"
-                onClick={async () => {
+                disabled={checkoutBusy}
+                onClick={() => {
+                  setPreviewError("");
                   setSaveNote("");
                   if (!email) {
+                    checkoutAfterSignIn.current = true;
                     setSaveNote(t("premium.signInToSubscribe"));
                     setAddOpen("account");
                     window.setTimeout(() => {
@@ -638,15 +667,9 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                     }, 240);
                     return;
                   }
-                  try {
-                    const data = await startCheckout();
-                    if (data.url) window.location.assign(data.url);
-                    else setSaveNote(t("premium.checkoutFailed"));
-                  } catch {
-                    setSaveNote(t("premium.checkoutFailed"));
-                  }
+                  beginPremiumCheckout();
                 }}
-                className="mt-3 min-h-11 w-full rounded-xl bg-surface py-2 text-sm font-bold text-primary ring-1 ring-border"
+                className="mt-3 min-h-11 w-full rounded-xl bg-surface px-3 py-2 text-sm font-bold text-primary ring-1 ring-border disabled:opacity-60"
               >
                 {t("premium.buy")}
               </button>
