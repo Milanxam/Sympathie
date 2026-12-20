@@ -52,7 +52,7 @@ export default {
   "deck.readyTitle": "สำรับสำเร็จรูป",
   "deck.readyHint": "แตะสำรับเพื่อเพิ่ม แตะอีกครั้งเพื่อเอาออก",
   "deck.textTitle": "ข้อความและอีโมจิ",
-  "deck.textHint": "พิมพ์ไพ่ของคุณเองหรือเพิ่มผู้คนในล็อบบี้นี้",
+  "deck.textHint": "พิมพ์ไพ่ของคุณเอง",
   "deck.addPeopleCards": "เพิ่มคนในล็อบบี้นี้",
   "deck.title": "สำรับ",
   "deck.tapActive": "แตะเพื่อเลือกสำรับที่ใช้งานอยู่",

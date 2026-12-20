@@ -41,11 +41,11 @@
   --color-avatar-5: #eccd85;
   --color-avatar-6: #96d4bf;
   --color-avatar-7: #f3bc72;
-  --tone-blush: #f7dbc6;
-  --tone-sage: #cfe8da;
-  --tone-rose: #f6bec9;
+  --tone-blush: #f9e5d8;
+  --tone-sage: #dcefe6;
+  --tone-rose: #f8d0d8;
   --tone-mix: #e2e8b8;
-  --tone-lilac: #eadde8;
+  --tone-lilac: #efe6f0;
 }
 /* Paper look: a photographed sheet of paper (public/paper-texture.webp) is
    multiplied over the theme color, so the color comes from the theme and only

@@ -52,7 +52,7 @@ export default {
   "deck.readyTitle": "Dek yang sudah jadi",
   "deck.readyHint": "Ketuk dek untuk menambahkannya. Ketuk lagi untuk menghapusnya.",
   "deck.textTitle": "Teks dan emoji",
-  "deck.textHint": "Ketik kartu Anda sendiri, atau tambahkan orang di lobi ini.",
+  "deck.textHint": "Ketik kartu Anda sendiri.",
   "deck.addPeopleCards": "Tambahkan orang di lobi ini",
   "deck.title": "Dek",
   "deck.tapActive": "ketuk untuk memilih dek aktif",

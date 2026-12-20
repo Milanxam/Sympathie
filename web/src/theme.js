@@ -346,11 +346,11 @@ export function cssVariables(p = currentPalette()) {
     "--color-on-dark": p.onDark,
     "--color-overlay": p.overlay,
     "--color-shadow": p.shadow,
-    "--tone-blush": pastelMix("peach", 0.58),
-    "--tone-sage": pastelMix("mint", 0.54),
-    "--tone-rose": pastelMix("magenta", 0.5),
+    "--tone-blush": pastelMix("peach", 0.68),
+    "--tone-sage": pastelMix("mint", 0.64),
+    "--tone-rose": pastelMix("magenta", 0.6),
     "--tone-mix": pastelMix("lime", 0.45),
-    "--tone-lilac": pastelMix("lilac", 0.56),
+    "--tone-lilac": pastelMix("lilac", 0.66),
   };
   (p.chart || []).forEach((color, i) => {
     vars[`--color-chart-${i}`] = color;

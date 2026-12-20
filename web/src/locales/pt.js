@@ -52,7 +52,7 @@ export default {
   "deck.readyTitle": "Baralhos prontos",
   "deck.readyHint": "Toque em um baralho para adicioná-lo. Toque de novo para removê-lo.",
   "deck.textTitle": "Texto e emoji",
-  "deck.textHint": "Digite seus próprios cartões ou adicione as pessoas neste lobby.",
+  "deck.textHint": "Digite seus próprios cartões.",
   "deck.addPeopleCards": "Adicione pessoas neste lobby",
   "deck.title": "Baralhos",
   "deck.tapActive": "toque para escolher o baralho ativo",

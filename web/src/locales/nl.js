@@ -52,7 +52,7 @@ export default {
   "deck.readyTitle": "Kant-en-klare decks",
   "deck.readyHint": "Tik op een deck om het toe te voegen. Tik nog eens om het te verwijderen.",
   "deck.textTitle": "Tekst en emoji",
-  "deck.textHint": "Typ uw eigen kaarten of voeg de mensen in deze lobby toe.",
+  "deck.textHint": "Typ uw eigen kaarten.",
   "deck.addPeopleCards": "Voeg mensen toe in deze lobby",
   "deck.title": "Decks",
   "deck.tapActive": "tik om het actieve deck te kiezen",

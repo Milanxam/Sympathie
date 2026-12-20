@@ -52,7 +52,7 @@ export default {
   "deck.readyTitle": "Färdiga kortlekar",
   "deck.readyHint": "Tryck på en kortlek för att lägga till den. Tryck igen för att ta bort den.",
   "deck.textTitle": "Text och emoji",
-  "deck.textHint": "Skriv dina egna kort, eller lägg till personerna i den här lobbyn.",
+  "deck.textHint": "Skriv dina egna kort.",
   "deck.addPeopleCards": "Lägg till personer i den här lobbyn",
   "deck.title": "Däck",
   "deck.tapActive": "tryck för att välja den aktiva kortleken",

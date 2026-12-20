@@ -52,7 +52,7 @@ export default {
   "deck.readyTitle": "Bộ bài có sẵn",
   "deck.readyHint": "Chạm vào một bộ bài để thêm. Chạm lại để gỡ bộ bài đó.",
   "deck.textTitle": "Văn bản và biểu tượng cảm xúc",
-  "deck.textHint": "Nhập thẻ của riêng bạn hoặc thêm người trong sảnh này.",
+  "deck.textHint": "Nhập thẻ của riêng bạn.",
   "deck.addPeopleCards": "Thêm người vào sảnh này",
   "deck.title": "Bộ bài",
   "deck.tapActive": "nhấn để chọn bộ bài đang hoạt động",

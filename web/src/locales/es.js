@@ -52,7 +52,7 @@ export default {
   "deck.readyTitle": "Mazos listos",
   "deck.readyHint": "Toca un mazo para añadirlo. Tócalo otra vez para quitarlo.",
   "deck.textTitle": "Texto y emojis",
-  "deck.textHint": "Escriba sus propias tarjetas o agregue personas en este lobby.",
+  "deck.textHint": "Escriba sus propias tarjetas.",
   "deck.addPeopleCards": "Agregar personas en este lobby",
   "deck.title": "Mazos",
   "deck.tapActive": "toca para elegir el mazo activo",

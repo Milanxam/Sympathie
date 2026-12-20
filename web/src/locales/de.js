@@ -52,7 +52,7 @@ export default {
   "deck.readyTitle": "Fertige Decks",
   "deck.readyHint": "Tippe ein Deck an, um es hinzuzufügen. Tippe es erneut an, um es zu entfernen.",
   "deck.textTitle": "Text und Emoji",
-  "deck.textHint": "Eigene Karten tippen oder die Leute in dieser Lobby hinzufügen.",
+  "deck.textHint": "Eigene Karten tippen.",
   "deck.addPeopleCards": "Leute in dieser Lobby hinzufügen",
   "deck.title": "Decks",
   "deck.tapActive": "tippen für aktives Deck",
