@@ -1,6 +1,5 @@
 import { useI18n } from "../i18n.js";
 import { useAuth } from "../auth.js";
-import { usePremiumSheet } from "../premium.jsx";
 
 export const PIN_COUNT_DEFAULT = 80;
 export const PIN_COUNT_MIN = 10;
@@ -11,13 +10,11 @@ export const PIN_COUNT_MAX = 200;
 export default function PinCountSlider({ value, onChange, disabled }) {
   const { t } = useI18n();
   const { premium } = useAuth();
-  const { openPremium } = usePremiumSheet();
-  const overFree = !premium && value > PIN_COUNT_FREE;
   const span = PIN_COUNT_MAX - PIN_COUNT_MIN;
   const freeStop = ((PIN_COUNT_FREE - PIN_COUNT_MIN) / span) * 100;
   const valueStop = ((value - PIN_COUNT_MIN) / span) * 100;
   const freeFill = "var(--color-success-soft)";
-  const premiumFill = "var(--color-accent)";
+  const premiumFill = "var(--color-chart-1)";
   const rest = "var(--color-border)";
   const track =
     value <= PIN_COUNT_FREE
@@ -49,15 +46,6 @@ export default function PinCountSlider({ value, onChange, disabled }) {
       <p className="mt-1 text-[11px] leading-snug text-muted">
         {premium ? t("pin.premiumCap") : t("pin.freeCap")}
       </p>
-      {overFree && (
-        <button
-          type="button"
-          onClick={openPremium}
-          className="mx-auto mt-2 flex min-h-11 w-fit max-w-[16rem] items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--color-success-soft)_55%,var(--color-success))] px-3 py-2 text-center text-sm font-bold leading-snug text-on-dark ring-1 ring-border shadow-sm"
-        >
-          {t("pin.needPremium")}
-        </button>
-      )}
     </div>
   );
 }

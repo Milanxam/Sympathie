@@ -33,15 +33,17 @@ export default function PinterestPicker({ onAdd, onSave, disabled, addLabel, emb
   const [count, setCount] = useState(PIN_COUNT_DEFAULT);
 
   const selected = items.filter((item) => picked[item.id]);
+  const needsPremium = !premium && count > PIN_COUNT_FREE;
 
   async function search(event) {
     event?.preventDefault();
     const q = query.trim();
-    if (!q || loading || disabled) return;
+    if (loading || disabled) return;
     if (!premium && count > PIN_COUNT_FREE) {
       openPremium();
       return;
     }
+    if (!q) return;
     setLoading(true);
     setError("");
     setPicked({});
@@ -120,11 +122,11 @@ export default function PinterestPicker({ onAdd, onSave, disabled, addLabel, emb
       <PinCountSlider value={count} onChange={setCount} disabled={disabled || loading || adding} />
       <button
         type="submit"
-        disabled={disabled || loading || adding || !query.trim()}
-        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-surface py-2.5 text-sm font-bold text-primary ring-1 ring-border disabled:opacity-50"
+        disabled={disabled || loading || adding || (!needsPremium && !query.trim())}
+        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-surface px-3 py-2.5 text-center text-sm font-bold text-primary ring-1 ring-border disabled:opacity-50"
       >
-        {loading ? <Spinner /> : <Search className="h-4 w-4" />}
-        {loading ? t("pin.searching") : t("pin.search")}
+        {loading ? <Spinner /> : needsPremium ? null : <Search className="h-4 w-4" />}
+        {loading ? t("pin.searching") : needsPremium ? t("pin.needPremium") : t("pin.search")}
       </button>
 
       {error && (
