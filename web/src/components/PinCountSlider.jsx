@@ -53,7 +53,7 @@ export default function PinCountSlider({ value, onChange, disabled }) {
         <button
           type="button"
           onClick={openPremium}
-          className="mx-auto mt-2 flex min-h-11 w-fit max-w-[16rem] items-center justify-center rounded-xl border-2 border-[var(--color-accent-text)] bg-[var(--color-accent)] px-3 py-2 text-center text-sm font-bold leading-snug text-on-accent shadow-sm"
+          className="mx-auto mt-2 flex min-h-11 w-fit max-w-[16rem] items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--color-success-soft)_55%,var(--color-success))] px-3 py-2 text-center text-sm font-bold leading-snug text-on-dark ring-1 ring-border shadow-sm"
         >
           {t("pin.needPremium")}
         </button>
