@@ -12,7 +12,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { PEOPLE_DECK_ID, deckPlayable, emojiDeckPresets, isPeopleDeck, isPremadeDeck, newCardId, newId, peopleDeckFromPlayers, scenarioDeckPresets, scenarioIdForDeck } from "../decks.js";
+import { PEOPLE_DECK_ID, deckPlayable, emojiDeckPresets, isPeopleDeck, isPremadeDeck, newCardId, newId, peopleDeckFromPlayers, promptSuggestions, scenarioDeckPresets, scenarioIdForDeck } from "../decks.js";
 import { assignTones, deckToneOrder, swatches } from "../theme.js";
 import { useI18n } from "../i18n.js";
 import { uploadImage, resolveSrc, importSearchedImage, searchBoard } from "../net.js";
@@ -29,16 +29,51 @@ import PinterestPicker from "./PinterestPicker.jsx";
 export default function DeckManager({ decks, activeDeckId, players, onChange, onZoom }) {
   const { t, lang } = useI18n();
   const peopleOn = decks.some((d) => d.id === PEOPLE_DECK_ID);
-  const { email, premium, saveDeck, listDecks } = useAuth();
+  const { email, premium, saveDeck, listDecks, startCheckout } = useAuth();
   const [saveNote, setSaveNote] = useState("");
+  const [premiumPreviewId, setPremiumPreviewId] = useState("");
+  const premiumPreview =
+    premiumPreviewId && !premium
+      ? scenarioDeckPresets(lang).find((preset) => preset.id === premiumPreviewId && preset.premium) || null
+      : null;
   const [editingId, setEditingId] = useState(null);
   const [addOpen, setAddOpen] = useState(null);
   const [uploading, setUploading] = useState(null); // { done, total } | null
   const fileRef = useRef(null);
+  const previewRef = useRef(null);
   const decksRef = useRef(decks);
   decksRef.current = decks;
 
   const editing = decks.find((d) => d.id === editingId);
+
+  useEffect(() => {
+    if (!premiumPreviewId || premium) return undefined;
+    let settle = 0;
+    const timer = window.setTimeout(() => {
+      const card = previewRef.current;
+      if (!card) return;
+      card.scrollIntoView({ behavior: "smooth", block: "end", inline: "nearest" });
+      settle = window.setTimeout(() => {
+        const rect = card.getBoundingClientRect();
+        const overflow = rect.bottom - (window.innerHeight - 156);
+        if (overflow <= 0) return;
+        let node = card.parentElement;
+        while (node && node !== document.body) {
+          const style = window.getComputedStyle(node);
+          if (/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight + 4) {
+            node.scrollBy({ top: overflow, behavior: "smooth" });
+            return;
+          }
+          node = node.parentElement;
+        }
+        window.scrollBy({ top: overflow, behavior: "smooth" });
+      }, 280);
+    }, 80);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(settle);
+    };
+  }, [premiumPreviewId, premium]);
 
   async function pullSavedDecks() {
     if (!email) return;
@@ -527,7 +562,8 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={(e) => {
                     if (preset.premium && !premium) {
-                      setSaveNote(t("premium.locked"));
+                      setSaveNote("");
+                      setPremiumPreviewId((current) => (current === preset.id ? "" : preset.id));
                       return;
                     }
                     if (preset.people) {
@@ -563,6 +599,59 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
               );
             })}
           </div>
+          {premiumPreview && !premium && (
+            <div ref={previewRef} className="mt-3 rounded-2xl bg-surface px-3 py-3 text-left ring-1 ring-border">
+              <p className="text-center text-sm font-bold text-primary">
+                <span className="mr-1.5" aria-hidden>
+                  {premiumPreview.icon}
+                </span>
+                {premiumPreview.name}
+              </p>
+              <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5">
+                {premiumPreview.cards.slice(0, 7).map((card) => (
+                  <div
+                    key={card.id}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-surface-muted ring-1 ring-border"
+                    title={card.label}
+                  >
+                    <span className="emoji-tile emoji-tile-sm">{card.emoji}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-3 text-xs font-bold text-soft">{t("premium.previewPrompts")}</p>
+              <ul className="mt-1 flex flex-col gap-1">
+                {promptSuggestions(lang, premiumPreview).slice(0, 3).map((prompt) => (
+                  <li key={prompt} className="text-xs leading-relaxed text-muted">
+                    {prompt}
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                onClick={async () => {
+                  setSaveNote("");
+                  if (!email) {
+                    setSaveNote(t("premium.signInToSubscribe"));
+                    setAddOpen("account");
+                    window.setTimeout(() => {
+                      document.getElementById("deck-account")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    }, 240);
+                    return;
+                  }
+                  try {
+                    const data = await startCheckout();
+                    if (data.url) window.location.assign(data.url);
+                    else setSaveNote(t("premium.checkoutFailed"));
+                  } catch {
+                    setSaveNote(t("premium.checkoutFailed"));
+                  }
+                }}
+                className="mt-3 min-h-11 w-full rounded-xl bg-surface py-2 text-sm font-bold text-primary ring-1 ring-border"
+              >
+                {t("premium.buy")}
+              </button>
+            </div>
+          )}
         </AddPanel>
         <AddPanel
           id="photos"
@@ -633,7 +722,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
         )}
       </AnimatePresence>
     </div>
-    <div className="mt-3">
+    <div className="mt-3" id="deck-account">
       {saveNote && (
         <p role="status" className="mb-2 text-center text-sm font-semibold text-primary">
           {saveNote}

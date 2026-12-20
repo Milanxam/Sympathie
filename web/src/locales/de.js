@@ -667,5 +667,7 @@ export default {
   "lobby.roomFull": "Dieser Raum ist voll. Er kann {limit} Spieler haben.",
   "premium.manage": "Abo verwalten",
   "premium.portalFailed": "Die Abo-Seite konnte nicht geöffnet werden. Versuch es noch einmal.",
+  "premium.previewPrompts": "Beispiel-Fragen",
+  "premium.signInToSubscribe": "Melde dich an, um zu abonnieren.",
 };
 

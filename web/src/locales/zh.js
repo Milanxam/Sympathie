@@ -667,5 +667,7 @@ export default {
   "lobby.roomFull": "This room is full. It can have {limit} players.",
   "premium.manage": "Manage subscription",
   "premium.portalFailed": "The subscription page could not open. Try again.",
+  "premium.previewPrompts": "Example prompts",
+  "premium.signInToSubscribe": "Sign in to subscribe.",
 };
 

@@ -667,5 +667,7 @@ export default {
   "lobby.roomFull": "Cette salle est pleine. Elle peut avoir {limit} joueurs.",
   "premium.manage": "Gérer l’abonnement",
   "premium.portalFailed": "La page d’abonnement n’a pas pu s’ouvrir. Réessayez.",
+  "premium.previewPrompts": "Exemples de questions",
+  "premium.signInToSubscribe": "Connectez-vous pour vous abonner.",
 };
 
