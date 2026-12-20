@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Plus, LogIn, UserRound, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, Plus, LogIn, UserRound, X } from "lucide-react";
 import { Screen, Button } from "../components/ui.jsx";
 import AccountBox from "../components/AccountBox.jsx";
 import { useAuth } from "../auth.js";
@@ -124,23 +124,29 @@ export default function Home({
       >
         <label className="mb-2 flex shrink-0 items-center justify-center short:mb-1.5">
           <span className="sr-only">{t("home.langLabel")}</span>
-          <select
-            value={lang}
-            onChange={(e) => setLang(e.target.value)}
-            aria-label={t("home.langLabel")}
-            className="min-h-9 max-w-[12rem] rounded-full bg-surface px-3 py-1.5 text-center text-sm font-bold text-primary ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
-          >
-            {LANGUAGES.map((item) => (
-              <option key={item.code} value={item.code}>
-                {item.native}
-              </option>
-            ))}
-          </select>
+          <span className="relative inline-flex max-w-[12rem]">
+            <select
+              value={lang}
+              onChange={(e) => setLang(e.target.value)}
+              aria-label={t("home.langLabel")}
+              className="min-h-9 w-full appearance-none rounded-full bg-surface py-1.5 pl-4 pr-9 text-center text-sm font-bold text-primary ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
+            >
+              {LANGUAGES.map((item) => (
+                <option key={item.code} value={item.code}>
+                  {item.native}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-primary"
+              aria-hidden
+            />
+          </span>
         </label>
 
         <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-0">
-          {/* Hero shrinks freely when the browser chrome eats height. */}
-          <div className="flex min-h-0 w-full min-w-0 flex-1 basis-0 items-center justify-center py-1 short:py-0">
+          {/* Keep the art near the form, and let it shrink when the browser chrome eats height. */}
+          <div className="flex min-h-0 w-full min-w-0 shrink items-end justify-center">
             <img
               ref={artRef}
               src="/home-mark.webp"
@@ -148,7 +154,7 @@ export default function Home({
               onLoad={() => setArtReady(true)}
               onError={() => setArtReady(true)}
               decoding="async"
-              className="max-h-full w-full object-contain"
+              className="max-h-[min(46svh,26rem)] w-full object-contain short:max-h-[min(34svh,16rem)]"
             />
           </div>
 
@@ -162,7 +168,7 @@ export default function Home({
             {t("home.taglineAccent")}
           </p>
 
-          <section className="mt-5 flex w-full max-w-sm shrink-0 flex-col gap-3 px-0 short:mt-3 short:gap-2.5">
+          <section className="mt-4 flex w-full max-w-sm shrink-0 flex-col gap-3 px-0 short:mt-3 short:gap-2.5">
             <form
               className="flex w-full flex-col gap-3 short:gap-2.5"
               onSubmit={(e) => {
