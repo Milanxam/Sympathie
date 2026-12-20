@@ -47,6 +47,13 @@ export function cardsForRound(deck) {
   return drawCards(deck, 5);
 }
 
+export function lobbyPeopleCards(players, lang) {
+  return peopleDeckFromPlayers(players, lang).cards.map((card) => ({
+    ...card,
+    id: newId("c"),
+  }));
+}
+
 export function peopleDeckFromPlayers(players, lang) {
   const list = (players || []).filter((p) => p && p.id).slice(0, MAX_ROUND_CARDS);
   return {
