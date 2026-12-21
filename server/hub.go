@@ -40,6 +40,23 @@ func (h *Hub) GetOrCreate(code string) *Room {
 	return r
 }
 
+func (h *Hub) snapshot() []roomLive {
+	h.mu.Lock()
+	rooms := make([]*Room, 0, len(h.rooms))
+	for _, room := range h.rooms {
+		rooms = append(rooms, room)
+	}
+	h.mu.Unlock()
+
+	out := make([]roomLive, 0, len(rooms))
+	for _, room := range rooms {
+		if live, ok := room.live(); ok {
+			out = append(out, live)
+		}
+	}
+	return out
+}
+
 // Connect registers c on the room for code, retrying if that room shuts down
 // in the gap between lookup and register.
 func (h *Hub) Connect(code string, c *Client) {

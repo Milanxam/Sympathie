@@ -120,6 +120,7 @@ func main() {
 	upgrader := newUpgrader(allowed)
 
 	hub := NewHub()
+	liveHub = hub
 	go hub.Run()
 
 	// ----- WebSocket endpoint ------------------------------------------------
@@ -183,6 +184,9 @@ func main() {
 	http.HandleFunc("/billing/webhook", handleBillingWebhook)
 	http.HandleFunc("/rating", withCORS(allowed, handleRating))
 	http.HandleFunc("/rating/seen", withCORS(allowed, handleRatingSeen))
+	http.HandleFunc("/admin", handleAdminPage)
+	http.HandleFunc("/admin/", handleAdminPage)
+	http.HandleFunc("/admin/stats", handleAdminStats)
 
 	// Serve uploaded images statically.
 	if err := os.MkdirAll(uploadsDir, 0o755); err != nil {

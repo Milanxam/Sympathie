@@ -91,6 +91,7 @@ export default defineConfig({
       "/billing": "http://localhost:8080",
       "/features": "http://localhost:8080",
       "/rating": "http://localhost:8080",
+      "/admin": "http://localhost:8080",
     },
   },
 });

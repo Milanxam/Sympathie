@@ -171,7 +171,18 @@ type Room struct {
 	inbound    chan envelope
 	drop       chan dropNotice
 	recheck    chan string
+	stats      chan chan roomLive
 	onEmpty    func()
+}
+
+// roomLive is a snapshot of one open room for the private dashboard.
+type roomLive struct {
+	Code        string `json:"code"`
+	Phase       string `json:"phase"`
+	Players     int    `json:"players"`
+	Connected   int    `json:"connected"`
+	Host        bool   `json:"host"`
+	HostPremium bool   `json:"hostPremium"`
 }
 
 // maxCallouts bounds how many call-outs one round can collect.
@@ -203,8 +214,30 @@ func NewRoom(code string, onEmpty func()) *Room {
 		inbound:    make(chan envelope, 64),
 		drop:       make(chan dropNotice, 32),
 		recheck:    make(chan string, 32),
+		stats:      make(chan chan roomLive),
 		closed:     make(chan struct{}),
 		onEmpty:    onEmpty,
+	}
+}
+
+func (r *Room) live() (roomLive, bool) {
+	reply := make(chan roomLive, 1)
+	timer := time.NewTimer(400 * time.Millisecond)
+	defer timer.Stop()
+	select {
+	case r.stats <- reply:
+	case <-r.closed:
+		return roomLive{}, false
+	case <-timer.C:
+		return roomLive{}, false
+	}
+	select {
+	case live := <-reply:
+		return live, true
+	case <-r.closed:
+		return roomLive{}, false
+	case <-timer.C:
+		return roomLive{}, false
 	}
 }
 
@@ -282,6 +315,16 @@ func (r *Room) Run() {
 				return
 			}
 			r.broadcast()
+
+		case reply := <-r.stats:
+			reply <- roomLive{
+				Code:        r.code,
+				Phase:       r.phase,
+				Players:     len(r.players),
+				Connected:   len(r.conns),
+				Host:        r.hostID != "",
+				HostPremium: r.hostPremium,
+			}
 
 		case <-idle.C:
 			// Safety net: if a room somehow lingers, close it out.
