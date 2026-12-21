@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { useAuth } from "../auth.js";
 import { useI18n } from "../i18n.js";
 import { useFeatures } from "../features.js";
@@ -49,23 +50,30 @@ export default function AccountBox({ quiet = false, bare = false }) {
   }
 
   if (email) {
+    const initial = (email.trim()[0] || "?").toUpperCase();
     return (
       <div
-        className={
-          quiet
-            ? `flex flex-col gap-1 rounded-2xl bg-surface-muted px-2.5 py-1.5 text-center ${
-                premium ? "ring-2 ring-[var(--color-accent)]" : ""
-              }`
-            : `flex flex-col gap-1 rounded-2xl bg-surface px-2.5 py-1.5 text-center ${
-                premium ? "ring-2 ring-[var(--color-accent)]" : ""
-              }`
-        }
+        className={`paper flex flex-col gap-3 rounded-2xl px-4 text-left ${
+          quiet ? "py-3" : "py-4"
+        } ${premium ? "ring-2 ring-[var(--color-accent-text)]" : ""}`}
       >
-        <p className="w-full truncate text-center text-[13px] font-semibold leading-tight text-primary">
-          {t("account.signedIn", { email })}
-        </p>
+        <div className="flex items-center gap-2.5">
+          <span
+            aria-hidden
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-black ${
+              premium
+                ? "bg-accent text-on-accent"
+                : "bg-surface-muted text-primary ring-1 ring-border"
+            }`}
+          >
+            {initial}
+          </span>
+          <p className="min-w-0 flex-1 truncate text-sm font-semibold text-primary" title={email}>
+            {t("account.signedIn", { email })}
+          </p>
+        </div>
         {premiumEnabled && premium && (
-          <p className="text-center text-[11px] leading-snug text-muted">
+          <p className="text-sm leading-relaxed text-muted">
             {t("premium.active", { players: playerLimit, decks: deckLimit })}
           </p>
         )}
@@ -82,11 +90,10 @@ export default function AccountBox({ quiet = false, bare = false }) {
                 setPayError(t("premium.portalFailed"));
               }
             }}
-            className={`text-xs font-semibold text-muted underline-offset-2 hover:underline ${
-              quiet ? "self-start" : "mx-auto"
-            }`}
+            className="inline-flex min-h-9 items-center gap-0.5 self-start text-sm font-semibold text-soft underline decoration-[var(--color-border)] underline-offset-4"
           >
             {t("premium.manage")}
+            <ChevronRight className="h-4 w-4" aria-hidden />
           </button>
         )}
         {payError && (
