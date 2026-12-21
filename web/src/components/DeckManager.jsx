@@ -738,7 +738,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                     {t("premium.previewFunny", { prompts: promptSuggestions(lang, premiumPreview).length })}
                   </span>
                 </div>
-                <div className="mx-auto mt-3 w-full max-w-[22rem] px-1.5">
+                <div className="mx-auto mt-3 w-[calc(100%+0.75rem)] max-w-[22rem] -mx-1.5">
                   <PreviewFan cards={premiumPreview.cards} tones={previewTones} />
                 </div>
                 {previewError && (
@@ -1238,45 +1238,87 @@ function PhotoCreate({ disabled, onCreate, t }) {
 
 const PREVIEW_CLEAR_CARDS = 3;
 
+const PREVIEW_FAN = [
+  { x: 2, y: 28, r: -6 },
+  { x: -70, y: 10, r: 13 },
+  { x: 74, y: 18, r: -17 },
+  { x: -46, y: -6, r: 8 },
+  { x: 34, y: -14, r: -10 },
+  { x: -22, y: -22, r: 16 },
+  { x: 48, y: 2, r: 4 },
+  { x: -52, y: 16, r: -12 },
+  { x: 8, y: -28, r: 3 },
+  { x: 40, y: -18, r: -14 },
+  { x: -36, y: -8, r: 19 },
+  { x: 18, y: 0, r: -3 },
+  { x: -50, y: 12, r: 9 },
+  { x: 54, y: -10, r: -11 },
+  { x: -12, y: 20, r: 15 },
+  { x: 26, y: -24, r: -7 },
+];
+
 function PreviewFan({ cards, tones }) {
-  const cardW = 124;
-  const cardH = 168;
-  const clearPeek = 148;
-  const tailPeek = 8;
   const clearCount = Math.min(PREVIEW_CLEAR_CARDS, cards.length);
-  const tailCount = Math.max(0, cards.length - clearCount);
-  const height = cardH + Math.max(0, clearCount - 1) * clearPeek + tailCount * tailPeek;
+  const fanRef = useRef(null);
+  const [fanWidth, setFanWidth] = useState(320);
+  useLayoutEffect(() => {
+    const node = fanRef.current;
+    if (!node) return undefined;
+    const update = () => setFanWidth(node.clientWidth || 320);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  let cardW = 112;
+  let cardH = 154;
+  let spread = 1;
+  for (let step = 0; step < 9; step += 1) {
+    cardH = Math.round(cardW * (154 / 112));
+    const tilt = (19 * Math.PI) / 180;
+    const halfReach = (cardW / 2) * Math.cos(tilt) + (cardH / 2) * Math.sin(tilt);
+    const maxOffset = fanWidth / 2 - halfReach - 4;
+    spread = Math.max(0.4, Math.min(1.08, maxOffset / 74));
+    if (maxOffset >= cardW * 0.62 || cardW <= 80) break;
+    cardW -= 4;
+  }
+  const scale = cardH / 154;
+  const sideShift = 70 * spread < cardW / 2 + 6;
+  const media = cardW >= 104 ? "xl" : "lg";
   return (
-    <div className="relative mx-auto w-full" style={{ height }} data-preview-fan={cards.length}>
+    <div
+      ref={fanRef}
+      className="relative mx-auto w-full"
+      style={{ height: Math.round(216 * scale) }}
+      data-preview-fan={cards.length}
+    >
       {cards.map((card, index) => {
         const color = tones[card.id];
         const clear = index < clearCount;
         const depth = Math.max(0, index - clearCount + 1);
-        const top =
-          index < clearCount
-            ? height - cardH - index * clearPeek
-            : height - cardH - Math.max(0, clearCount - 1) * clearPeek - (index - clearCount + 1) * tailPeek;
-        const rotate = index === 0 ? -3 : index === 1 ? 4 : index === 2 ? -5 : index % 2 === 0 ? -3.5 - index * 0.2 : 3.8 + index * 0.16;
-        const shift = index === 0 ? 0 : index === 1 ? -16 : index === 2 ? 18 : index % 2 === 0 ? -10 - index * 0.4 : 12 + index * 0.3;
+        const pose = PREVIEW_FAN[index % PREVIEW_FAN.length];
         const wash = clear ? 82 : Math.max(8, 70 - depth * 7);
         return (
           <div
             key={card.id}
             data-preview-card={index + 1}
-            className="absolute left-1/2 flex flex-col items-center overflow-hidden rounded-[1.15rem] px-2 pb-3 pt-2.5 ring-1 ring-border"
+            className={`absolute flex flex-col overflow-hidden rounded-[1.15rem] px-1.5 pb-2 pt-2 ring-1 ring-border ${
+              sideShift && index === 1 ? "items-start" : sideShift && index === 2 ? "items-end" : "items-center"
+            }`}
             style={{
               width: cardW,
               height: cardH,
-              top,
+              left: `calc(50% + ${Math.round(pose.x * spread)}px)`,
+              top: Math.round((28 + pose.y) * scale),
               zIndex: cards.length - index,
               opacity: 1,
               filter: clear ? "none" : `saturate(${Math.max(0.05, 1 - depth * 0.11)})`,
-              transform: `translateX(calc(-50% + ${shift}px)) rotate(${rotate}deg)`,
+              transform: `translateX(-50%) rotate(${pose.r}deg)`,
               backgroundColor: `color-mix(in srgb, ${color} ${wash}%, var(--color-surface))`,
             }}
           >
-            <CardMedia card={card} size="xl" />
-            <span className="mt-2 max-w-full rounded-full bg-surface px-2 py-0.5 text-center text-xs font-bold leading-tight text-primary ring-1 ring-border">
+            <CardMedia card={card} size={media} />
+            <span className="mt-1 max-w-full rounded-full bg-surface px-1.5 py-0.5 text-center text-[11px] font-bold leading-tight text-primary ring-1 ring-border">
               {card.label}
             </span>
           </div>
