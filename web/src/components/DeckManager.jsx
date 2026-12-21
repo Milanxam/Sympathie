@@ -33,6 +33,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   const { email, premium, saveDeck, listDecks } = useAuth();
   const { openPremium } = usePremiumSheet();
   const [saveNote, setSaveNote] = useState("");
+  const [uploadError, setUploadError] = useState("");
   const [previewError, setPreviewError] = useState("");
   const [premiumPreviewId, setPremiumPreviewId] = useState("");
   const premiumPreview =
@@ -205,6 +206,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     const list = Array.from(files || []);
     const deckName = (name || "").trim();
     if (list.length === 0 || !deckName) return false;
+    setUploadError("");
     setUploading({ done: 0, total: list.length });
     const cards = [];
     for (const file of list) {
@@ -217,7 +219,13 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       setUploading((u) => (u ? { ...u, done: u.done + 1 } : u));
     }
     setUploading(null);
-    if (cards.length === 0) return false;
+    if (cards.length === 0) {
+      setUploadError(t("deck.uploadFailed"));
+      return false;
+    }
+    if (cards.length < list.length) {
+      setUploadError(t("deck.uploadPartial", { done: cards.length, total: list.length }));
+    }
     const deck = {
       id: newId("deck"),
       name: deckName.slice(0, 40),
@@ -326,17 +334,22 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   async function onFiles(deckId, fileList) {
     const files = Array.from(fileList || []);
     if (files.length === 0) return;
+    setUploadError("");
     setUploading({ done: 0, total: files.length });
+    let added = 0;
     for (const file of files) {
       try {
         const url = await uploadImage(file);
         commitAddCard(deckId, { id: newCardId(), type: "image", src: url, label: "" });
+        added += 1;
       } catch {
         /* ignore a failed upload */
       }
       setUploading((u) => (u ? { ...u, done: u.done + 1 } : u));
     }
     setUploading(null);
+    if (added === 0) setUploadError(t("deck.uploadFailed"));
+    else if (added < files.length) setUploadError(t("deck.uploadPartial", { done: added, total: files.length }));
   }
 
   if (editing) {
@@ -379,6 +392,11 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
               <div className="mb-3 rounded-xl bg-surface-muted px-4 py-2.5 text-center text-sm font-semibold text-primary ring-1 ring-border">
                 {t("deck.uploading", uploading)}
               </div>
+            )}
+            {uploadError && (
+              <p role="alert" className="mb-3 text-center text-sm font-semibold text-[var(--color-danger)]">
+                {uploadError}
+              </p>
             )}
           </>
         )}
@@ -720,6 +738,11 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       {saveNote && (
         <p role="status" className="mb-2 text-center text-sm font-semibold text-primary">
           {saveNote}
+        </p>
+      )}
+      {uploadError && (
+        <p role="alert" className="mb-2 text-center text-sm font-semibold text-[var(--color-danger)]">
+          {uploadError}
         </p>
       )}
       {email ? (

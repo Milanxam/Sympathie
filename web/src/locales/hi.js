@@ -688,7 +688,7 @@ export default {
   "premium.checkoutFailed": "Checkout could not start. Try again.",
   "premium.confirmFailed": "The payment could not be confirmed. If you paid, open the account again.",
   "premium.unlocked": "Premium subscription is on for this account.",
-  "lobby.roomFull": "This room is full. It can have {limit} players.",
+  "lobby.roomFull": "यह कमरा भर चुका है। इसमें {limit} खिलाड़ी आ सकते हैं।",
   "premium.manage": "Manage subscription",
   "premium.portalFailed": "The subscription page could not open. Try again.",
   "premium.previewPrompts": "Example prompts",
@@ -715,4 +715,7 @@ export default {
   "pin.freeCap": "Free searches go up to 100 pictures.",
   "pin.premiumCap": "Premium searches go up to 200 pictures.",
   "pin.needPremium": "More than 100 pictures is Premium",
+  "game.joinSlow": "गेम सर्वर जवाब देने में समय ले रहा है। अगर वह सो रहा था, थोड़ा रुकें और यह पेज खुला रखें।",
+  "deck.uploadFailed": "वे तस्वीरें अपलोड नहीं हो सकीं। कनेक्शन जाँचें और फिर कोशिश करें।",
+  "deck.uploadPartial": "{done} / {total} तस्वीरें जोड़ी गईं। बाकी नहीं जुड़ीं।",
 };

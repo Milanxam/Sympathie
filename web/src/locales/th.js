@@ -688,7 +688,7 @@ export default {
   "premium.checkoutFailed": "Checkout could not start. Try again.",
   "premium.confirmFailed": "The payment could not be confirmed. If you paid, open the account again.",
   "premium.unlocked": "Premium subscription is on for this account.",
-  "lobby.roomFull": "This room is full. It can have {limit} players.",
+  "lobby.roomFull": "ห้องนี้เต็มแล้ว รับได้ {limit} คน",
   "premium.manage": "Manage subscription",
   "premium.portalFailed": "The subscription page could not open. Try again.",
   "premium.previewPrompts": "Example prompts",
@@ -715,4 +715,7 @@ export default {
   "pin.freeCap": "Free searches go up to 100 pictures.",
   "pin.premiumCap": "Premium searches go up to 200 pictures.",
   "pin.needPremium": "More than 100 pictures is Premium",
+  "game.joinSlow": "เซิร์ฟเวอร์เกมตอบช้า หากเพิ่งพักเครื่อง รอสักครู่และเปิดหน้านี้ไว้",
+  "deck.uploadFailed": "อัปโหลดรูปเหล่านั้นไม่ได้ ตรวจการเชื่อมต่อแล้วลองอีกครั้ง",
+  "deck.uploadPartial": "เพิ่มรูปแล้ว {done} จาก {total} รูป ที่เหลือไม่สำเร็จ",
 };

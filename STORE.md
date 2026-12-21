@@ -60,3 +60,4 @@ This Windows machine can generate the iOS project but cannot produce an IPA.
 - Sold: no
 
 Do not submit until the privacy pages and `/auth/delete` are live on production.
+Account deletion must also cancel a Premium subscription on the live server.

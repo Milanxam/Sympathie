@@ -40,6 +40,10 @@ func handleAuthRequest(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "bad_email"})
 		return
 	}
+	if accounts.loginCodeLocked(email) {
+		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate_limited"})
+		return
+	}
 	code, err := accounts.saveLoginCode(email)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "server"})
@@ -61,6 +65,10 @@ func handleAuthRequest(w http.ResponseWriter, r *http.Request) {
 func handleAuthVerify(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if !authLimit.allow("verify:"+clientIP(r), 20, time.Minute) {
+		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate_limited"})
 		return
 	}
 	var body struct {
@@ -131,6 +139,10 @@ func handleAuthDelete(w http.ResponseWriter, r *http.Request) {
 	user, ok := accountFromRequest(r)
 	if !ok {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "auth"})
+		return
+	}
+	if err := cancelAccountBilling(user); err != nil {
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "cancel_failed"})
 		return
 	}
 	if err := accounts.deleteUser(user); err != nil {
@@ -301,7 +313,8 @@ func sendResend(to, code string) error {
 	}
 	req.Header.Set("Authorization", "Bearer "+strings.TrimSpace(os.Getenv("RESEND_API_KEY")))
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(req)
+	client := &http.Client{Timeout: 15 * time.Second}
+	resp, err := client.Do(req)
 	if err != nil {
 		return err
 	}

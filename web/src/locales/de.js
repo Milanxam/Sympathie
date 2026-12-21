@@ -715,4 +715,7 @@ export default {
   "pin.freeCap": "Gratis-Suchen gehen bis 100 Bilder.",
   "pin.premiumCap": "Premium-Suchen gehen bis 200 Bilder.",
   "pin.needPremium": "Mehr als 100 Bilder ist Premium",
+  "game.joinSlow": "Der Spielserver antwortet gerade langsam. Wenn er geschlafen hat, warte kurz und lass die Seite offen.",
+  "deck.uploadFailed": "Die Bilder konnten nicht hochgeladen werden. Prüf die Verbindung und versuch es noch einmal.",
+  "deck.uploadPartial": "{done} von {total} Bildern wurden hinzugefügt. Der Rest ist fehlgeschlagen.",
 };

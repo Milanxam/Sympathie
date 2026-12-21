@@ -1,11 +1,16 @@
 package main
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -213,9 +218,29 @@ func validStripeID(id, prefix string) bool {
 	return true
 }
 
+func publicSiteOrigin() string {
+	if origin := strings.TrimRight(strings.TrimSpace(os.Getenv("PUBLIC_ORIGIN")), "/"); origin != "" {
+		return origin
+	}
+	for _, origin := range allowedOrigins() {
+		if strings.HasPrefix(origin, "https://") {
+			return strings.TrimRight(origin, "/")
+		}
+	}
+	if os.Getenv("RENDER") != "" {
+		return "https://sympathie.vercel.app"
+	}
+	return ""
+}
+
 func checkoutOrigin(r *http.Request) string {
 	origin := strings.TrimRight(strings.TrimSpace(r.Header.Get("Origin")), "/")
 	if origin != "" && originAllowed(origin, allowedOrigins()) {
+		if strings.HasPrefix(origin, "https://") || strings.HasPrefix(origin, "http://localhost") || strings.HasPrefix(origin, "http://127.0.0.1") {
+			return origin
+		}
+	}
+	if origin := publicSiteOrigin(); origin != "" {
 		return origin
 	}
 	return "http://localhost:5173"
@@ -237,13 +262,24 @@ func validCheckoutID(id string) bool {
 }
 
 func stripeForm(secret, method, endpoint string, form url.Values) (map[string]any, error) {
+	parsed, status, err := stripeCall(secret, method, endpoint, form)
+	if err != nil {
+		return nil, err
+	}
+	if status >= 300 {
+		return nil, errCheckout
+	}
+	return parsed, nil
+}
+
+func stripeCall(secret, method, endpoint string, form url.Values) (map[string]any, int, error) {
 	var body io.Reader
 	if form != nil {
 		body = strings.NewReader(form.Encode())
 	}
 	req, err := http.NewRequest(method, endpoint, body)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	req.SetBasicAuth(secret, "")
 	if form != nil {
@@ -252,21 +288,205 @@ func stripeForm(secret, method, endpoint string, form url.Values) (map[string]an
 	client := &http.Client{Timeout: 20 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	defer resp.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
-		return nil, err
-	}
-	if resp.StatusCode >= 300 {
-		return nil, errCheckout
+		return nil, resp.StatusCode, err
 	}
 	var parsed map[string]any
-	if json.Unmarshal(raw, &parsed) != nil {
-		return nil, errCheckout
+	if len(raw) > 0 && json.Unmarshal(raw, &parsed) != nil {
+		return nil, resp.StatusCode, errCheckout
 	}
-	return parsed, nil
+	return parsed, resp.StatusCode, nil
+}
+
+// cancelAccountBilling stops the Stripe subscription before the account row
+// is removed. The account stays if Stripe cannot confirm the cancellation.
+func cancelAccountBilling(user account) error {
+	_, subscriptionID := accounts.billingIDs(user)
+	if subscriptionID == "" {
+		return nil
+	}
+	secret := strings.TrimSpace(os.Getenv("STRIPE_SECRET_KEY"))
+	if secret == "" {
+		return errCheckout
+	}
+	return cancelSubscription(secret, subscriptionID)
+}
+
+func cancelSubscription(secret, subscriptionID string) error {
+	if !validStripeID(subscriptionID, "sub_") {
+		return errCheckout
+	}
+	endpoint := "https://api.stripe.com/v1/subscriptions/" + url.PathEscape(subscriptionID)
+	sub, status, err := stripeCall(secret, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return err
+	}
+	if status == http.StatusNotFound {
+		return nil
+	}
+	if status >= 300 {
+		return errCheckout
+	}
+	state, _ := sub["status"].(string)
+	if state == "canceled" || state == "incomplete_expired" {
+		return nil
+	}
+	_, status, err = stripeCall(secret, http.MethodDelete, endpoint, nil)
+	if err != nil {
+		return err
+	}
+	if status == http.StatusNotFound || status < 300 {
+		return nil
+	}
+	return errCheckout
+}
+
+func handleBillingWebhook(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	secret := strings.TrimSpace(os.Getenv("STRIPE_WEBHOOK_SECRET"))
+	if secret == "" {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "billing_unconfigured"})
+		return
+	}
+	payload, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "bad_request"})
+		return
+	}
+	if !validStripeSignature(secret, r.Header.Get("Stripe-Signature"), payload, time.Now()) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "bad_signature"})
+		return
+	}
+	var event struct {
+		Type string `json:"type"`
+		Data struct {
+			Object map[string]any `json:"object"`
+		} `json:"data"`
+	}
+	if json.Unmarshal(payload, &event) != nil || event.Data.Object == nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "bad_request"})
+		return
+	}
+	switch event.Type {
+	case "checkout.session.completed":
+		if err := applyCheckoutSession(event.Data.Object); err != nil {
+			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "webhook_failed"})
+			return
+		}
+	case "customer.subscription.updated", "customer.subscription.deleted":
+		applySubscriptionEvent(event.Data.Object)
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"ok": "true"})
+}
+
+func applyCheckoutSession(session map[string]any) error {
+	ref, _ := session["client_reference_id"].(string)
+	mode, _ := session["mode"].(string)
+	status, _ := session["status"].(string)
+	paid, _ := session["payment_status"].(string)
+	subscriptionID := stripeObjectID(session["subscription"])
+	customerID := stripeObjectID(session["customer"])
+	if ref == "" || mode != "subscription" || status != "complete" || subscriptionID == "" {
+		return nil
+	}
+	if paid != "paid" && paid != "no_payment_required" {
+		return nil
+	}
+	user, err := accounts.userByID(ref)
+	if err != nil {
+		return nil
+	}
+	secret := strings.TrimSpace(os.Getenv("STRIPE_SECRET_KEY"))
+	if secret == "" || !subscriptionActive(secret, subscriptionID) {
+		return errCheckout
+	}
+	return accounts.saveSubscription(user.ID, customerID, subscriptionID)
+}
+
+func applySubscriptionEvent(sub map[string]any) {
+	subscriptionID := stripeObjectID(sub["id"])
+	customerID := stripeObjectID(sub["customer"])
+	user, err := accounts.userByStripe(customerID, subscriptionID)
+	if err != nil {
+		return
+	}
+	savedCustomer, savedSubscription := accounts.billingIDs(user)
+	if customerID == "" {
+		customerID = savedCustomer
+	}
+	if subscriptionID == "" {
+		subscriptionID = savedSubscription
+	}
+	status, _ := sub["status"].(string)
+	active := status == "active" || status == "trialing"
+	if subscriptionID != "" {
+		_ = accounts.saveSubscriptionIDs(user.ID, customerID, subscriptionID)
+	}
+	_ = accounts.setPremiumState(user.ID, active)
+}
+
+func stripeObjectID(value any) string {
+	switch v := value.(type) {
+	case string:
+		return v
+	case map[string]any:
+		id, _ := v["id"].(string)
+		return id
+	default:
+		return ""
+	}
+}
+
+func validStripeSignature(secret, header string, payload []byte, now time.Time) bool {
+	var timestamp string
+	var signatures []string
+	for _, part := range strings.Split(header, ",") {
+		key, value, ok := strings.Cut(strings.TrimSpace(part), "=")
+		if !ok {
+			continue
+		}
+		if key == "t" {
+			timestamp = value
+		}
+		if key == "v1" {
+			signatures = append(signatures, value)
+		}
+	}
+	if timestamp == "" || len(signatures) == 0 {
+		return false
+	}
+	issued, err := strconv.ParseInt(timestamp, 10, 64)
+	if err != nil {
+		return false
+	}
+	age := now.Unix() - issued
+	if age < 0 {
+		age = -age
+	}
+	if age > 300 {
+		return false
+	}
+	mac := hmac.New(sha256.New, []byte(secret))
+	_, _ = mac.Write([]byte(timestamp + "."))
+	_, _ = mac.Write(payload)
+	expected := mac.Sum(nil)
+	for _, signature := range signatures {
+		got, err := hex.DecodeString(signature)
+		if err != nil {
+			continue
+		}
+		if subtle.ConstantTimeCompare(expected, got) == 1 {
+			return true
+		}
+	}
+	return false
 }
 
 var errCheckout = errString("stripe request failed")
