@@ -735,25 +735,40 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
               </div>
               <p className="mt-3 text-lg font-bold leading-snug text-primary">{premiumPreview.prompt}</p>
               <ol className="mt-2 flex flex-col gap-1.5">
-                {premiumPreview.cards.slice(0, 6).map((card, index) => (
+                {premiumPreview.cards.slice(0, 3).map((card, index) => (
                   <PreviewRankRow
                     key={card.id}
                     card={card}
                     rank={index + 1}
                     color={previewTones[card.id]}
-                    fade={previewFade(index)}
                   />
                 ))}
               </ol>
               {premiumPreview.cards.length > 3 && (
-                <p className="mt-3 flex items-center justify-center gap-2 text-primary">
-                  <span className="text-4xl font-black leading-none" aria-hidden="true">
-                    +
-                  </span>
-                  <span className="text-lg font-bold">
-                    {premiumPreview.cards.length - 3} {t("premium.previewMore")}
-                  </span>
-                </p>
+                <>
+                  <div className="relative mt-1.5 h-[6.25rem]" aria-hidden="true">
+                    {[0, 1, 2, 3, 4].map((slot) => (
+                      <div
+                        key={slot}
+                        className="absolute h-9 rounded-2xl bg-[color-mix(in_srgb,var(--color-border)_58%,var(--color-surface))] ring-1 ring-border"
+                        style={{
+                          top: slot * 15,
+                          left: slot * 10,
+                          right: slot * 10,
+                          opacity: 0.72 - slot * 0.13,
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <p className="mt-3 flex items-center justify-center gap-2.5 text-primary">
+                    <span className="text-7xl font-black leading-none" aria-hidden="true">
+                      +
+                    </span>
+                    <span className="text-lg font-bold">
+                      {premiumPreview.cards.length - 3} {t("premium.previewMore")}
+                    </span>
+                  </p>
+                </>
               )}
               <p className="mt-2 text-xs leading-snug text-primary">
                 {promptSuggestions(lang, premiumPreview).at(-1)}
@@ -1252,18 +1267,11 @@ function PhotoCreate({ disabled, onCreate, t }) {
   );
 }
 
-// Cards 1 and 2 stay solid. From card 3 down, each card fades more so the
-// stack reads as a long list sitting under the ones above it.
-function previewFade(index) {
-  if (index < 2) return 1;
-  return Math.max(0.16, 0.78 - (index - 2) * 0.16);
-}
-
-function PreviewRankRow({ card, rank, color, fade = 1 }) {
+function PreviewRankRow({ card, rank, color }) {
   return (
     <li
       className="relative flex h-[4.35rem] items-center gap-2 rounded-2xl px-2.5 ring-1 ring-border"
-      style={{ backgroundColor: color, opacity: fade }}
+      style={{ backgroundColor: color }}
     >
       <span
         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-bold"
