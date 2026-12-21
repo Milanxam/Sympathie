@@ -298,6 +298,14 @@ func handleUploadedFile(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if strings.HasPrefix(r.URL.Path, "/uploads/couture/") {
+		if r.URL.Path != "/uploads/couture/"+name {
+			http.NotFound(w, r)
+			return
+		}
+		http.ServeFile(w, r, filepath.Join("builtin", "couture-shoes", name))
+		return
+	}
 	http.ServeFile(w, r, filepath.Join(uploadsDir, name))
 }
 

@@ -1,5 +1,6 @@
 import { COUNTRY_FLAGS } from "./countries.js";
 import { translate } from "./i18n.js";
+import { COUTURE_SHOE_FILES, COUTURE_SHOES_ID } from "./coutureShoes.js";
 
 // Built-in emoji decks and prompt suggestions. Card ids on the built-in decks
 // stay stable. Copies the host adds get fresh ids so two copies don't collide.
@@ -519,15 +520,38 @@ function scenarioCardFromRow(deck, row, lang) {
   return { id, type: "emoji", emoji, label };
 }
 
+function coutureShoesPreset(lang) {
+  return {
+    id: COUTURE_SHOES_ID,
+    icon: "👠",
+    premium: true,
+    name: translate(lang, "scenario.couture-shoes"),
+    prompt: translate(lang, "prompt.couture-shoes.0"),
+    cards: COUTURE_SHOE_FILES.map((file, index) => ({
+      id: `couture-${String(index + 1).padStart(2, "0")}`,
+      type: "image",
+      src: `/uploads/couture/${file}`,
+      label: "",
+    })),
+  };
+}
+
+function isScenarioPresetId(id) {
+  return id === COUTURE_SHOES_ID || SCENARIOS.some((scenario) => scenario.id === id);
+}
+
 export function scenarioDeckPresets(lang) {
-  return SCENARIOS.map((deck) => ({
-    id: deck.id,
-    icon: deck.icon,
-    premium: Boolean(deck.premium),
-    name: translate(lang, `scenario.${deck.id}`),
-    prompt: translate(lang, `prompt.${deck.id}.0`),
-    cards: deck.cards.map((row) => scenarioCardFromRow(deck, row, lang)),
-  }));
+  return [
+    ...SCENARIOS.map((deck) => ({
+      id: deck.id,
+      icon: deck.icon,
+      premium: Boolean(deck.premium),
+      name: translate(lang, `scenario.${deck.id}`),
+      prompt: translate(lang, `prompt.${deck.id}.0`),
+      cards: deck.cards.map((row) => scenarioCardFromRow(deck, row, lang)),
+    })),
+    coutureShoesPreset(lang),
+  ];
 }
 
 function scenarioEmojiKey(cards) {
@@ -539,10 +563,13 @@ const SCENARIO_BY_EMOJI = new Map(SCENARIOS.map((scenario) => [scenarioEmojiKey(
 /** Which ready-made situation pack a saved deck came from, if it is still that pack. */
 export function scenarioIdForDeck(deck) {
   if (!deck) return null;
-  if (typeof deck.presetId === "string" && SCENARIOS.some((scenario) => scenario.id === deck.presetId)) {
+  if (typeof deck.presetId === "string" && isScenarioPresetId(deck.presetId)) {
     return deck.presetId;
   }
-  if (SCENARIOS.some((scenario) => scenario.id === deck.id)) return deck.id;
+  if (isScenarioPresetId(deck.id)) return deck.id;
+  if (deck.name === "Pinterest: haute couture shoes" || deck.name === "Pinterest: houte coutrure shoes") {
+    return COUTURE_SHOES_ID;
+  }
   const cards = deck.cards || [];
   if (cards.length && cards.every((card) => card?.type === "emoji")) {
     const byEmoji = SCENARIO_BY_EMOJI.get(scenarioEmojiKey(cards));
@@ -747,6 +774,16 @@ const DECK_PROMPTS = {
     ["If you had to circumnavigate the globe, rank these by the mode of transport you would want to rely on most", "Wenn du die Welt umrunden müsstest, sortiere diese danach, auf welches Verkehrsmittel du dich am meisten verlassen wollen würdest"],
     ["If you missed the last train, rank these from the one you would trust to get home to the one you would not", "Wenn du den letzten Zug verpasst hättest, sortiere diese von dem, dem du für den Heimweg vertrauen würdest, bis zu dem, dem du nicht vertrauen würdest"],
     ["If this group had only one travel day left, rank these from the one you would choose to the one you would skip", "Wenn diese Gruppe nur noch einen Reisetag hätte, sortiere diese von dem, den du wählen würdest, bis zu dem, den du auslassen würdest"],
+  ],
+  "couture-shoes": [
+    ["Rank these shoes from the pair you would wear first to last", "Sortiere diese Schuhe von dem Paar, das du zuerst tragen würdest, bis zuletzt"],
+    ["Rank from most to least comfortable", "Sortiere von am bequemsten bis am unbequemsten"],
+    ["Rank by which pair this group would notice first", "Sortiere danach, welches Paar diese Gruppe zuerst bemerken würde"],
+    ["Rank these shoes from the pair you would keep to the pair you would pass on", "Sortiere diese Schuhe von dem Paar, das du behalten würdest, bis zu dem, das du weitergeben würdest"],
+    ["If you could wear only one of these pairs for a year, rank them from the one you would choose to the one you would skip", "Wenn du ein Jahr lang nur eines dieser Paare tragen dürftest, sortiere sie von dem, das du wählen würdest, bis zu dem, das du auslassen würdest"],
+    ["Rank from the most dressed-up pair to the most everyday pair", "Sortiere vom festlichsten Paar bis zum alltäglichsten"],
+    ["Rank by which pair you would pack for a trip with this group", "Sortiere danach, welches Paar du für eine Reise mit dieser Gruppe einpacken würdest"],
+    ["If one pair had to be the group's favorite, rank these from most to least likely", "Wenn ein Paar der Favorit der Gruppe werden müsste, sortiere diese von am wahrscheinlichsten bis am unwahrscheinlichsten"],
   ],
   "bad-situations": [
     ["Rank from worst to least bad", "Sortiere von am schlimmsten bis am erträglichsten"],

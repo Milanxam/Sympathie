@@ -665,6 +665,7 @@ export default {
   "scenario.night-out": "Night out",
   "scenario.dream-jobs": "Dream jobs",
   "scenario.travel": "Travel days",
+  "scenario.couture-shoes": "Pinterest: オートクチュールの靴",
   "prompt.night-out.0": "Rank these nights from the one you want most to least",
   "prompt.night-out.1": "Rank from most to least fun with this group",
   "prompt.night-out.2": "Rank by what you would actually do tonight",
