@@ -616,18 +616,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                   prompts: promptSuggestions(lang, premiumPreview).length,
                 })}
               </p>
-              <p className="mt-2 text-sm font-semibold leading-snug text-primary">{premiumPreview.prompt}</p>
-              <ul className="mt-2 grid grid-cols-2 gap-1">
-                {premiumPreview.cards.map((card) => (
-                  <li key={card.id} className="flex min-w-0 items-center gap-1.5 rounded-lg bg-surface-muted px-1.5 py-1 ring-1 ring-border">
-                    <span className="emoji-tile emoji-tile-sm shrink-0">{card.emoji}</span>
-                    <span className="min-w-0 text-xs font-semibold leading-tight text-primary">{card.label}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-2 text-xs leading-snug text-primary">
-                {promptSuggestions(lang, premiumPreview).at(-1)}
-              </p>
+              <CardFan cards={premiumPreview.cards} />
               {previewError && (
                 <p role="alert" className="mt-2 text-center text-sm font-semibold text-[var(--color-danger)]">
                   {previewError}
@@ -738,6 +727,57 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       )}
     </div>
     </>
+  );
+}
+
+// Premium preview fan: three center cards stay fully colored, and each card
+// further to the side is rotated outward and less saturated.
+function CardFan({ cards }) {
+  const shown = (cards || []).slice(0, 7);
+  const mid = (shown.length - 1) / 2;
+  return (
+    <div className="relative mx-auto mt-2 h-60 w-full max-w-md origin-top scale-[0.92] sm:h-64 sm:scale-100">
+      {shown.map((card, index) => {
+        const offset = index - mid;
+        const distance = Math.abs(offset);
+        const saturation = Math.max(0.4, 1 - distance * 0.18);
+        const rotate = offset * 9;
+        const shift = offset === 0 ? 0 : Math.sign(offset) * (74 + (distance - 1) * 26);
+        const drop = distance * 5;
+        const featured = distance <= 1;
+        const tone = swatches[index % swatches.length];
+        return (
+          <div
+            key={card.id}
+            className="absolute left-1/2 top-2 flex h-48 w-[6.6rem] flex-col items-center rounded-[1.35rem] px-2 pb-2 pt-3 shadow-sm ring-1 ring-black/5"
+            style={{
+              backgroundColor: tone,
+              zIndex: 20 - Math.round(distance * 2),
+              transform: `translateX(calc(-50% + ${shift}px)) translateY(${drop}px) rotate(${rotate}deg)`,
+              filter: `saturate(${saturation})`,
+            }}
+          >
+            <span className="flex min-h-0 flex-1 items-center justify-center text-5xl leading-none" aria-hidden>
+              {card.emoji}
+            </span>
+            {featured && (
+              <span
+                className={`mt-1 max-w-[4.6rem] rounded-full bg-white/90 px-1.5 py-0.5 text-center text-[11px] font-bold leading-tight text-primary ${
+                  offset < 0 ? "self-start" : offset > 0 ? "self-end" : ""
+                }`}
+              >
+                {card.label}
+              </span>
+            )}
+          </div>
+        );
+      })}
+      <ul className="sr-only">
+        {(cards || []).map((card) => (
+          <li key={card.id}>{card.label}</li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
