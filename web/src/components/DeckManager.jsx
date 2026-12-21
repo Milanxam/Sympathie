@@ -738,19 +738,8 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                     {t("premium.previewFunny", { prompts: promptSuggestions(lang, premiumPreview).length })}
                   </span>
                 </div>
-                <p className="mt-4 px-4 py-2 text-center text-lg font-bold leading-snug text-primary">
-                  {premiumPreview.prompt}
-                </p>
-                <div className="mx-auto mt-2 w-full max-w-[22rem] px-1.5">
-                  <PreviewFan
-                    cards={premiumPreview.cards}
-                    tones={previewTones}
-                    remainingLabel={
-                      premiumPreview.cards.length > PREVIEW_CLEAR_CARDS
-                        ? `${premiumPreview.cards.length - PREVIEW_CLEAR_CARDS} ${t("premium.previewMore")}`
-                        : ""
-                    }
-                  />
+                <div className="mx-auto mt-3 w-full max-w-[22rem] px-1.5">
+                  <PreviewFan cards={premiumPreview.cards} tones={previewTones} />
                 </div>
                 {previewError && (
                   <p role="alert" className="mt-2 text-center text-sm font-semibold text-[var(--color-danger)]">
@@ -1249,54 +1238,50 @@ function PhotoCreate({ disabled, onCreate, t }) {
 
 const PREVIEW_CLEAR_CARDS = 3;
 
-function PreviewFan({ cards, tones, remainingLabel }) {
-  const cardH = 88;
-  const clearPeek = 94;
-  const tailPeek = 7;
+function PreviewFan({ cards, tones }) {
+  const cardW = 124;
+  const cardH = 168;
+  const clearPeek = 148;
+  const tailPeek = 8;
   const clearCount = Math.min(PREVIEW_CLEAR_CARDS, cards.length);
   const tailCount = Math.max(0, cards.length - clearCount);
   const height = cardH + Math.max(0, clearCount - 1) * clearPeek + tailCount * tailPeek;
   return (
-    <div className="mt-1">
-      <div className="relative mx-auto w-[92%]" style={{ height }} data-preview-fan={cards.length}>
-        {cards.map((card, index) => {
-          const color = tones[card.id];
-          const clear = index < clearCount;
-          const top =
-            index < clearCount
-              ? height - cardH - index * clearPeek
-              : height - cardH - Math.max(0, clearCount - 1) * clearPeek - (index - clearCount + 1) * tailPeek;
-          const rotate = index === 0 ? -2.6 : index === 1 ? 3.1 : index === 2 ? -3.6 : index % 2 === 0 ? -3.2 - index * 0.15 : 3.4 + index * 0.14;
-          const shift = index === 0 ? 0 : index === 1 ? -10 : index === 2 ? 11 : index % 2 === 0 ? -7 - index * 0.3 : 8 + index * 0.25;
-          return (
-            <div
-              key={card.id}
-              data-preview-card={index + 1}
-              className="absolute left-1/2 flex items-center gap-3 overflow-hidden rounded-2xl px-3 ring-1 ring-border"
-              style={{
-                width: `${Math.max(82, 100 - index * 1.4)}%`,
-                height: cardH,
-                top,
-                zIndex: cards.length - index,
-                opacity: clear ? 1 : Math.max(0.12, 0.74 - (index - clearCount) * 0.07),
-                transform: `translateX(calc(-50% + ${shift}px)) rotate(${rotate}deg)`,
-                backgroundColor: `color-mix(in srgb, ${color} ${clear ? 82 : Math.max(34, 78 - (index - clearCount) * 5)}%, var(--color-surface))`,
-              }}
-            >
-              <CardMedia card={card} size="lg" />
-              <span className="min-w-0 flex-1 text-left text-base font-bold leading-tight text-primary">
-                {card.label}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-      {remainingLabel && (
-        <p className="mt-3 text-center text-sm font-bold text-primary">
-          <span aria-hidden="true">+ </span>
-          {remainingLabel}
-        </p>
-      )}
+    <div className="relative mx-auto w-full" style={{ height }} data-preview-fan={cards.length}>
+      {cards.map((card, index) => {
+        const color = tones[card.id];
+        const clear = index < clearCount;
+        const depth = Math.max(0, index - clearCount + 1);
+        const top =
+          index < clearCount
+            ? height - cardH - index * clearPeek
+            : height - cardH - Math.max(0, clearCount - 1) * clearPeek - (index - clearCount + 1) * tailPeek;
+        const rotate = index === 0 ? -3 : index === 1 ? 4 : index === 2 ? -5 : index % 2 === 0 ? -3.5 - index * 0.2 : 3.8 + index * 0.16;
+        const shift = index === 0 ? 0 : index === 1 ? -16 : index === 2 ? 18 : index % 2 === 0 ? -10 - index * 0.4 : 12 + index * 0.3;
+        const wash = clear ? 82 : Math.max(8, 70 - depth * 7);
+        return (
+          <div
+            key={card.id}
+            data-preview-card={index + 1}
+            className="absolute left-1/2 flex flex-col items-center overflow-hidden rounded-[1.15rem] px-2 pb-3 pt-2.5 ring-1 ring-border"
+            style={{
+              width: cardW,
+              height: cardH,
+              top,
+              zIndex: cards.length - index,
+              opacity: 1,
+              filter: clear ? "none" : `saturate(${Math.max(0.05, 1 - depth * 0.11)})`,
+              transform: `translateX(calc(-50% + ${shift}px)) rotate(${rotate}deg)`,
+              backgroundColor: `color-mix(in srgb, ${color} ${wash}%, var(--color-surface))`,
+            }}
+          >
+            <CardMedia card={card} size="xl" />
+            <span className="mt-2 max-w-full rounded-full bg-surface px-2 py-0.5 text-center text-xs font-bold leading-tight text-primary ring-1 ring-border">
+              {card.label}
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }
