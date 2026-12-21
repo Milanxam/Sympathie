@@ -736,16 +736,17 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
               <p className="mt-4 px-4 py-2 text-center text-lg font-bold leading-snug text-primary">
                 {premiumPreview.prompt}
               </p>
-              <ol className="mt-2 flex flex-col gap-1.5">
-                {premiumPreview.cards.map((card, index) => (
+              <ol className="mx-auto mt-2 flex w-[92%] flex-col">
+                {premiumPreview.cards.slice(0, PREVIEW_STACK_COUNT).map((card, index, shown) => (
                   <PreviewRankRow
                     key={card.id}
                     card={card}
                     rank={index + 1}
                     color={previewTones[card.id]}
-                    fade={previewFade(index, premiumPreview.cards.length)}
-                    stacked={index > 3}
-                    layer={premiumPreview.cards.length - index}
+                    fade={previewFade(index, shown.length)}
+                    stacked={index > 0}
+                    peek={previewPeek(index, shown.length)}
+                    layer={shown.length - index}
                   />
                 ))}
               </ol>
@@ -1256,51 +1257,60 @@ function PhotoCreate({ disabled, onCreate, t }) {
   );
 }
 
-// The first three cards stay solid. Each later card keeps the ranking-card
-// shape, steps down in opacity until it disappears, and tucks under the card
-// above it so its name stays visible in the strip below that card.
-function previewFade(index, total) {
-  if (index < 3) return 1;
-  const steps = Math.max(1, total - 3);
-  return Math.max(0, 1 - (index - 2) / steps);
+const PREVIEW_STACK_COUNT = 9;
+const PREVIEW_CARD_HEIGHT = 58;
+
+// Transparency starts on the first card and steps down through the nine-card stack.
+function previewFade(index, shown) {
+  if (shown <= 1) return 1;
+  return Math.max(0.2, 0.92 - (index * 0.72) / (shown - 1));
 }
 
-function PreviewRankRow({ card, rank, color, fade = 1, stacked = false, layer = 1 }) {
-  const gone = fade <= 0;
+// Each card below is covered more than the card above it. The visible strip
+// shrinks down the stack, and the name stays in that strip while it fits.
+function previewPeek(index, shown) {
+  if (index <= 0) return PREVIEW_CARD_HEIGHT;
+  const stacked = Math.max(1, shown - 1);
+  const firstPeek = 40;
+  const lastPeek = 20;
+  if (stacked === 1) return firstPeek;
+  return Math.round(firstPeek - ((firstPeek - lastPeek) * (index - 1)) / (stacked - 1));
+}
+
+function PreviewRankRow({ card, rank, color, fade = 1, stacked = false, peek = PREVIEW_CARD_HEIGHT, layer = 1 }) {
+  const compact = stacked && peek < 32;
+  const wash = Math.round(fade * 100);
   return (
     <li
-      className={`relative flex gap-2 rounded-2xl px-2.5 ring-1 ring-border ${
-        gone
-          ? "pointer-events-none h-0 overflow-hidden border-0 p-0 ring-0"
-          : stacked
-            ? "h-[4.35rem] items-end pb-2"
-            : "h-[4.35rem] items-center"
+      className={`relative flex gap-2 overflow-hidden rounded-2xl px-2 ring-1 ring-border ${
+        stacked ? "items-end pb-0.5" : "items-center"
       }`}
       style={{
-        backgroundColor: gone ? "transparent" : color,
-        opacity: fade,
-        marginTop: gone ? -6 : stacked ? -42 : undefined,
+        height: PREVIEW_CARD_HEIGHT,
+        backgroundColor: `color-mix(in srgb, ${color} ${wash}%, var(--color-surface))`,
+        marginTop: stacked ? peek - PREVIEW_CARD_HEIGHT : undefined,
         zIndex: layer,
       }}
-      aria-hidden={gone || undefined}
     >
-      <span
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-bold"
-        style={{ color: swatchInk(color) }}
-      >
-        {rank}
+      <span className="flex w-full items-center gap-2" style={{ opacity: fade }}>
+        {!compact && (
+          <span
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface text-xs font-bold"
+            style={{ color: swatchInk(color) }}
+          >
+            {rank}
+          </span>
+        )}
+        {!compact && (
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-muted ring-1 ring-border">
+            <span className="emoji-tile">{card.emoji}</span>
+          </span>
+        )}
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-primary">
+          {card.label}
+        </span>
+        {!compact && <GripVertical className="h-4 w-4 shrink-0 text-soft" aria-hidden="true" />}
       </span>
-      <span
-        className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-muted ring-1 ring-border ${
-          stacked ? "h-8 w-8" : "h-14 w-14"
-        }`}
-      >
-        <span className={stacked ? "emoji-tile" : "emoji-tile emoji-tile-lg"}>{card.emoji}</span>
-      </span>
-      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-primary">
-        {card.label}
-      </span>
-      <GripVertical className="h-5 w-5 shrink-0 text-soft" aria-hidden="true" />
     </li>
   );
 }
