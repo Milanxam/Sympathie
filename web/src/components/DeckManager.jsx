@@ -757,6 +757,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                     <PreviewRemainStack
                       cards={premiumPreview.cards.slice(PREVIEW_VISIBLE_CARDS)}
                       tones={previewTones}
+                      startRank={PREVIEW_VISIBLE_CARDS + 1}
                       label={`${premiumPreview.cards.length - PREVIEW_VISIBLE_CARDS} ${t("premium.previewMore")}`}
                     />
                   )}
@@ -1258,29 +1259,47 @@ function PhotoCreate({ disabled, onCreate, t }) {
 
 const PREVIEW_VISIBLE_CARDS = 4;
 
-function PreviewRemainStack({ cards, tones, label }) {
+function PreviewRemainStack({ cards, tones, startRank, label }) {
   const layers = cards.slice(0, 6);
+  const peek = 6;
+  const inset = layers.length * peek;
   return (
-    <div className="relative mt-1.5" style={{ paddingBottom: `${layers.length * 9}px` }}>
+    <div className="relative mt-3" style={{ paddingTop: `${inset}px` }}>
       {layers.map((card, index) => {
-        const depth = layers.length - index;
+        const depth = index + 1;
         const color = tones[card.id];
         return (
-          <span
+          <div
             key={card.id}
             aria-hidden="true"
-            className="absolute left-1/2 h-[3.15rem] -translate-x-1/2 rounded-2xl ring-1 ring-border"
+            className="pointer-events-none absolute left-1/2 flex h-[3.15rem] -translate-x-1/2 items-center gap-2 overflow-hidden rounded-2xl px-2 ring-1 ring-border"
             style={{
-              width: `${100 - depth * 3.5}%`,
-              top: `${depth * 9}px`,
-              zIndex: index + 1,
-              opacity: Math.max(0.38, 0.96 - depth * 0.09),
-              backgroundColor: `color-mix(in srgb, ${color} 78%, var(--color-surface))`,
+              width: `${100 - depth * 2.4}%`,
+              top: `${inset - depth * peek}px`,
+              zIndex: layers.length - index,
+              backgroundColor: `color-mix(in srgb, ${color} ${Math.max(26, 82 - (depth - 1) * 11)}%, var(--color-surface))`,
             }}
-          />
+          >
+            <span
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-bold"
+              style={{ color: swatchInk(color) }}
+            >
+              {startRank + index}
+            </span>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-muted ring-1 ring-border">
+              <span className="emoji-tile">{card.emoji}</span>
+            </span>
+            <span className="min-w-0 flex-1 truncate text-center text-sm font-semibold text-primary">
+              {card.label}
+            </span>
+            <GripVertical className="h-5 w-5 shrink-0 text-soft" aria-hidden="true" />
+          </div>
         );
       })}
-      <p className="relative z-10 flex min-h-[3.15rem] items-center justify-center gap-1.5 rounded-2xl bg-surface px-2 py-1.5 text-center text-sm font-bold text-primary ring-2 ring-[var(--color-text-muted)]">
+      <p
+        className="relative flex min-h-[3.15rem] items-center justify-center gap-1.5 rounded-2xl bg-surface px-2 py-1.5 text-center text-sm font-bold text-primary ring-1 ring-border"
+        style={{ zIndex: layers.length + 1 }}
+      >
         <span className="text-base font-bold leading-none" aria-hidden="true">
           +
         </span>
