@@ -745,8 +745,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                     color={previewTones[card.id]}
                     fade={previewFade(index, premiumPreview.cards.length)}
                     stacked={index > 3}
-                    stackIndex={index - 4}
-                    stackCount={Math.max(0, premiumPreview.cards.length - 4)}
+                    layer={premiumPreview.cards.length - index}
                   />
                 ))}
               </ol>
@@ -1258,15 +1257,15 @@ function PhotoCreate({ disabled, onCreate, t }) {
 }
 
 // The first three cards stay solid. Each later card keeps the ranking-card
-// shape, steps down in opacity until it disappears, and stacks so its name
-// stays visible in the strip below the card above it.
+// shape, steps down in opacity until it disappears, and tucks under the card
+// above it so its name stays visible in the strip below that card.
 function previewFade(index, total) {
   if (index < 3) return 1;
   const steps = Math.max(1, total - 3);
   return Math.max(0, 1 - (index - 2) / steps);
 }
 
-function PreviewRankRow({ card, rank, color, fade = 1, stacked = false, stackIndex = 0, stackCount = 0 }) {
+function PreviewRankRow({ card, rank, color, fade = 1, stacked = false, layer = 1 }) {
   const gone = fade <= 0;
   return (
     <li
@@ -1280,8 +1279,8 @@ function PreviewRankRow({ card, rank, color, fade = 1, stacked = false, stackInd
       style={{
         backgroundColor: gone ? "transparent" : color,
         opacity: fade,
-        marginTop: gone ? -6 : stacked ? (stackIndex === 0 ? -28 : -42) : undefined,
-        zIndex: stacked ? stackCount - stackIndex : undefined,
+        marginTop: gone ? -6 : stacked ? -42 : undefined,
+        zIndex: layer,
       }}
       aria-hidden={gone || undefined}
     >
