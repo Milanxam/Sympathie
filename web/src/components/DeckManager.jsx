@@ -733,15 +733,20 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                   {t("premium.previewFunny", { prompts: promptSuggestions(lang, premiumPreview).length })}
                 </span>
               </div>
-              <p className="mt-3 text-lg font-bold leading-snug text-primary">{premiumPreview.prompt}</p>
+              <p className="mt-4 px-4 py-2 text-center text-lg font-bold leading-snug text-primary">
+                {premiumPreview.prompt}
+              </p>
               <ol className="mt-2 flex flex-col gap-1.5">
-                {premiumPreview.cards.slice(0, 7).map((card, index) => (
+                {premiumPreview.cards.map((card, index) => (
                   <PreviewRankRow
                     key={card.id}
                     card={card}
                     rank={index + 1}
                     color={previewTones[card.id]}
-                    fade={previewFade(index)}
+                    fade={previewFade(index, premiumPreview.cards.length)}
+                    stacked={index > 3}
+                    stackIndex={index - 4}
+                    stackCount={Math.max(0, premiumPreview.cards.length - 4)}
                   />
                 ))}
               </ol>
@@ -1252,18 +1257,33 @@ function PhotoCreate({ disabled, onCreate, t }) {
   );
 }
 
-// The first three cards stay solid. Each card after that keeps the same
-// ranking-card size and shape, and only the opacity drops as the stack goes down.
-function previewFade(index) {
+// The first three cards stay solid. Each later card keeps the ranking-card
+// shape, steps down in opacity until it disappears, and stacks so its name
+// stays visible in the strip below the card above it.
+function previewFade(index, total) {
   if (index < 3) return 1;
-  return Math.max(0.16, 0.7 - (index - 3) * 0.16);
+  const steps = Math.max(1, total - 3);
+  return Math.max(0, 1 - (index - 2) / steps);
 }
 
-function PreviewRankRow({ card, rank, color, fade = 1 }) {
+function PreviewRankRow({ card, rank, color, fade = 1, stacked = false, stackIndex = 0, stackCount = 0 }) {
+  const gone = fade <= 0;
   return (
     <li
-      className="relative flex h-[4.35rem] items-center gap-2 rounded-2xl px-2.5 ring-1 ring-border"
-      style={{ backgroundColor: color, opacity: fade }}
+      className={`relative flex gap-2 rounded-2xl px-2.5 ring-1 ring-border ${
+        gone
+          ? "pointer-events-none h-0 overflow-hidden border-0 p-0 ring-0"
+          : stacked
+            ? "h-[4.35rem] items-end pb-2"
+            : "h-[4.35rem] items-center"
+      }`}
+      style={{
+        backgroundColor: gone ? "transparent" : color,
+        opacity: fade,
+        marginTop: gone ? -6 : stacked ? (stackIndex === 0 ? -28 : -42) : undefined,
+        zIndex: stacked ? stackCount - stackIndex : undefined,
+      }}
+      aria-hidden={gone || undefined}
     >
       <span
         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-bold"
@@ -1271,8 +1291,12 @@ function PreviewRankRow({ card, rank, color, fade = 1 }) {
       >
         {rank}
       </span>
-      <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-muted ring-1 ring-border">
-        <span className="emoji-tile emoji-tile-lg">{card.emoji}</span>
+      <span
+        className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-muted ring-1 ring-border ${
+          stacked ? "h-8 w-8" : "h-14 w-14"
+        }`}
+      >
+        <span className={stacked ? "emoji-tile" : "emoji-tile emoji-tile-lg"}>{card.emoji}</span>
       </span>
       <span className="min-w-0 flex-1 truncate text-sm font-semibold text-primary">
         {card.label}
