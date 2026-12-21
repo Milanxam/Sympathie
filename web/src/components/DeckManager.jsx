@@ -719,7 +719,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
           {premiumEnabled && premiumPreview && !premium && (
             <div
               ref={previewRef}
-              className="mt-4 overflow-hidden rounded-[1.4rem] bg-surface text-center ring-2 ring-[var(--color-text-muted)]"
+              className="mt-4 overflow-hidden rounded-[1.4rem] bg-surface text-center ring-1 ring-border"
             >
               <div className="border-b border-border bg-[color-mix(in_srgb,var(--color-accent)_22%,var(--color-surface))] px-3 py-2.5">
                 <p className="text-center text-sm font-black text-primary">
@@ -730,16 +730,15 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                 </p>
               </div>
               <div className="px-3 py-3">
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  <span className="rounded-full bg-accent px-3.5 py-1.5 text-sm font-black text-on-accent ring-1 ring-[var(--color-accent-text)]">
-                    {t("premium.previewCards", { cards: premiumPreview.cards.length })}
-                  </span>
-                  <span className="rounded-full bg-surface px-3.5 py-1.5 text-sm font-black text-primary ring-1 ring-[var(--color-text-muted)]">
-                    {t("premium.previewFunny", { prompts: promptSuggestions(lang, premiumPreview).length })}
-                  </span>
-                </div>
-                <div className="mx-auto mt-3 w-[calc(100%+0.75rem)] max-w-[22rem] -mx-1.5">
-                  <PreviewFan cards={premiumPreview.cards} tones={previewTones} />
+                <p className="text-center text-sm font-semibold text-primary">
+                  {t("premium.previewCards", { cards: premiumPreview.cards.length })}
+                  {" + "}
+                  {t("premium.previewFunny", { prompts: promptSuggestions(lang, premiumPreview).length })}
+                </p>
+                <div className="mx-auto mt-3 w-full max-w-[22rem]">
+                  <div className="-mx-1.5 w-[calc(100%+0.75rem)]">
+                    <PreviewFan cards={premiumPreview.cards} tones={previewTones} />
+                  </div>
                 </div>
                 {previewError && (
                   <p role="alert" className="mt-2 text-center text-sm font-semibold text-[var(--color-danger)]">
