@@ -747,11 +747,11 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                 ))}
               </ol>
               {premiumPreview.cards.length > PREVIEW_VISIBLE_CARDS && (
-                <p className="mt-1.5 flex h-[4.35rem] items-center justify-center gap-2 rounded-2xl border border-dashed border-border px-2.5 text-primary">
-                  <span className="text-2xl font-bold leading-none" aria-hidden="true">
+                <p className="mt-1.5 flex min-h-[4.35rem] items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed border-[var(--color-text-muted)] px-2.5 py-2 text-center text-primary">
+                  <span className="text-3xl font-bold leading-none" aria-hidden="true">
                     +
                   </span>
-                  <span className="text-sm font-bold">
+                  <span className="text-xl font-bold leading-tight">
                     {premiumPreview.cards.length - PREVIEW_VISIBLE_CARDS} {t("premium.previewMore")}
                   </span>
                 </p>
