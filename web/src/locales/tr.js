@@ -740,7 +740,7 @@ export default {
   "premium.previewPrompts": "Example prompts",
   "premium.previewCount": "{cards} new cards and {prompts} funny prompts",
   "premium.previewMore": "benzersiz kart daha",
-  "premium.previewFunny": "{prompts} benzersiz soru",
+  "premium.previewFunny": "{prompts} seçilmiş soru",
   "premium.previewCards": "{cards} yeni kart",
   "premium.signInToSubscribe": "Sign in to subscribe.",
   "premium.sheetTitle": "Pro for the whole table",

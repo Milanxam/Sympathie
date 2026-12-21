@@ -740,7 +740,7 @@ export default {
   "premium.previewPrompts": "Example prompts",
   "premium.previewCount": "{cards} new cards and {prompts} funny prompts",
   "premium.previewMore": "kartu unik lagi",
-  "premium.previewFunny": "{prompts} pertanyaan unik",
+  "premium.previewFunny": "{prompts} pertanyaan terkurasi",
   "premium.previewCards": "{cards} kartu baru",
   "premium.signInToSubscribe": "Sign in to subscribe.",
   "premium.sheetTitle": "Pro for the whole table",

@@ -747,7 +747,7 @@ export default {
   "premium.previewPrompts": "Beispiel-Fragen",
   "premium.previewCount": "{cards} neue Karten und {prompts} lustige Fragen",
   "premium.previewMore": "weitere einzigartige Karten",
-  "premium.previewFunny": "{prompts} einzigartige Fragen",
+  "premium.previewFunny": "{prompts} kuratierte Fragen",
   "premium.previewCards": "{cards} neue Karten",
   "premium.signInToSubscribe": "Melde dich an, um zu abonnieren.",
   "premium.sheetTitle": "Pro für den ganzen Tisch",

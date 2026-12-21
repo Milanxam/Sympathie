@@ -740,7 +740,7 @@ export default {
   "premium.previewPrompts": "Example prompts",
   "premium.previewCount": "{cards} new cards and {prompts} funny prompts",
   "premium.previewMore": "枚のユニークなカード",
-  "premium.previewFunny": "ユニークな質問{prompts}つ",
+  "premium.previewFunny": "厳選した質問{prompts}つ",
   "premium.previewCards": "新しいカード{cards}枚",
   "premium.signInToSubscribe": "Sign in to subscribe.",
   "premium.sheetTitle": "Pro for the whole table",

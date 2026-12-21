@@ -52,7 +52,6 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const fileRef = useRef(null);
-  const previewRef = useRef(null);
   const decksRef = useRef(decks);
   decksRef.current = decks;
   const deletedIdsRef = useRef(new Set());
@@ -561,7 +560,9 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
         onClick={(e) => {
           if (premiumEnabled && preset.premium && !premium) {
             setSaveNote("");
-            setPremiumPreviewId((current) => (current === preset.id ? "" : preset.id));
+            keepScroll(() => {
+              setPremiumPreviewId((current) => (current === preset.id ? "" : preset.id));
+            }, e.currentTarget);
             return;
           }
           setPremiumPreviewId("");
@@ -582,12 +583,13 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
         }}
         disabled={!!uploading}
         aria-pressed={added || previewing}
+        data-premium-selected={previewing ? "true" : undefined}
         style={{
           backgroundColor: added ? `color-mix(in srgb, ${tone} 58%, #c9c4b6)` : tone,
           opacity: added ? 0.78 : 1,
         }}
         className={`inline-flex min-h-11 items-center rounded-full px-3 py-2 text-sm font-bold text-primary ${
-          previewing ? "ring-2 ring-[var(--color-accent-text)]" : "ring-1 ring-border"
+          previewing ? "ring-2 ring-[var(--color-text)]" : "ring-1 ring-border"
         }`}
       >
         {added && <Check className="mr-1 h-3.5 w-3.5 shrink-0 text-success" aria-hidden />}
@@ -716,49 +718,58 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
               </div>
             </section>
           )}
-          {premiumEnabled && premiumPreview && !premium && (
-            <div
-              ref={previewRef}
-              className="mt-4 overflow-hidden rounded-[1.4rem] bg-surface text-center ring-1 ring-border"
-            >
-              <div className="border-b border-border bg-[color-mix(in_srgb,var(--color-accent)_22%,var(--color-surface))] px-3 py-2.5">
-                <p className="text-center text-sm font-black text-primary">
-                  <span className="mr-1.5" aria-hidden>
-                    {premiumPreview.icon}
-                  </span>
-                  {premiumPreview.name}
-                </p>
-              </div>
-              <div className="px-3 py-3">
-                <p className="text-center text-sm font-semibold text-primary">
-                  {t("premium.previewCards", { cards: premiumPreview.cards.length })}
-                  {" + "}
-                  {t("premium.previewFunny", { prompts: promptSuggestions(lang, premiumPreview).length })}
-                </p>
-                <div className="mx-auto mt-3 w-full max-w-[22rem]">
-                  <div className="-mx-1.5 w-[calc(100%+0.75rem)]">
-                    <PreviewFan cards={premiumPreview.cards} tones={previewTones} />
+          <AnimatePresence initial={false}>
+            {premiumEnabled && premiumPreview && !premium && (
+              <motion.div
+                key="premium-preview"
+                data-premium-preview=""
+                initial={{ height: 0, opacity: 0, y: -10 }}
+                animate={{ height: "auto", opacity: 1, y: 0 }}
+                exit={{ height: 0, opacity: 0, y: -8 }}
+                transition={{ duration: 0.16, ease: "easeOut" }}
+                className="overflow-hidden"
+              >
+                <div className="mt-4 overflow-hidden rounded-[1.4rem] bg-surface text-center ring-1 ring-border">
+                  <div className="border-b border-border bg-[color-mix(in_srgb,var(--color-accent)_22%,var(--color-surface))] px-3 py-2.5">
+                    <p className="text-center text-sm font-black text-primary">
+                      <span className="mr-1.5" aria-hidden>
+                        {premiumPreview.icon}
+                      </span>
+                      {premiumPreview.name}
+                    </p>
+                  </div>
+                  <div className="px-3 py-3">
+                    <p className="text-center text-lg font-semibold leading-snug text-primary">
+                      {t("premium.previewCards", { cards: premiumPreview.cards.length })}
+                      {" + "}
+                      {t("premium.previewFunny", { prompts: promptSuggestions(lang, premiumPreview).length })}
+                    </p>
+                    <div className="mx-auto mt-3 w-full max-w-[22rem]">
+                      <div className="-mx-1.5 w-[calc(100%+0.75rem)]">
+                        <PreviewFan cards={premiumPreview.cards} tones={previewTones} />
+                      </div>
+                    </div>
+                    {previewError && (
+                      <p role="alert" className="mt-2 text-center text-sm font-semibold text-[var(--color-danger)]">
+                        {previewError}
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPreviewError("");
+                        setSaveNote("");
+                        openPremium();
+                      }}
+                      className="mx-auto mt-3 flex min-h-10 w-fit items-center justify-center rounded-2xl bg-accent px-4 py-2 text-sm font-black text-on-accent ring-1 ring-border disabled:opacity-60"
+                    >
+                      {t("premium.buy")}
+                    </button>
                   </div>
                 </div>
-                {previewError && (
-                  <p role="alert" className="mt-2 text-center text-sm font-semibold text-[var(--color-danger)]">
-                    {previewError}
-                  </p>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPreviewError("");
-                    setSaveNote("");
-                    openPremium();
-                  }}
-                  className="mt-3 min-h-12 w-full rounded-2xl bg-accent px-3 text-sm font-black text-on-accent ring-1 ring-border disabled:opacity-60"
-                >
-                  {t("premium.buy")}
-                </button>
-              </div>
-            </div>
-          )}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </AddPanel>
         <AddPanel
           id="photos"
@@ -1154,7 +1165,11 @@ function PhotoCreate({ disabled, onCreate, t }) {
       <p className="mb-3 text-xs leading-relaxed text-muted">{t("deck.photosHint")}</p>
       {files.length === 0 ? (
         <label
+<<<<<<< HEAD
           className={`flex min-h-28 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--tone-blush)_52%,var(--color-surface))] px-4 py-5 text-sm font-bold text-primary active:opacity-90 ${
+=======
+          className={`flex min-h-28 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--tone-blush)_46%,var(--color-surface))] px-4 py-5 text-sm font-bold text-primary active:opacity-90 ${
+>>>>>>> dc4b394 (Keep the Premium preview steady and tighten its pack controls.)
             disabled ? "pointer-events-none opacity-50" : ""
           }`}
         >

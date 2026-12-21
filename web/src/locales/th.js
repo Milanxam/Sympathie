@@ -740,7 +740,7 @@ export default {
   "premium.previewPrompts": "Example prompts",
   "premium.previewCount": "{cards} new cards and {prompts} funny prompts",
   "premium.previewMore": "การ์ดไม่ซ้ำเพิ่ม",
-  "premium.previewFunny": "คำถามไม่ซ้ำ {prompts} ข้อ",
+  "premium.previewFunny": "คำถามที่คัดสรร {prompts} ข้อ",
   "premium.previewCards": "การ์ดใหม่ {cards} ใบ",
   "premium.signInToSubscribe": "Sign in to subscribe.",
   "premium.sheetTitle": "Pro for the whole table",

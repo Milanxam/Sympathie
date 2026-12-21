@@ -740,7 +740,7 @@ export default {
   "premium.previewPrompts": "Example prompts",
   "premium.previewCount": "{cards} new cards and {prompts} funny prompts",
   "premium.previewMore": "fler unika kort",
-  "premium.previewFunny": "{prompts} unika frågor",
+  "premium.previewFunny": "{prompts} utvalda frågor",
   "premium.previewCards": "{cards} nya kort",
   "premium.signInToSubscribe": "Sign in to subscribe.",
   "premium.sheetTitle": "Pro for the whole table",

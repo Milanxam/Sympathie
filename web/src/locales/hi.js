@@ -740,7 +740,7 @@ export default {
   "premium.previewPrompts": "Example prompts",
   "premium.previewCount": "{cards} new cards and {prompts} funny prompts",
   "premium.previewMore": "और अनोखे कार्ड",
-  "premium.previewFunny": "{prompts} अनोखे सवाल",
+  "premium.previewFunny": "{prompts} चुने हुए सवाल",
   "premium.previewCards": "{cards} नए कार्ड",
   "premium.signInToSubscribe": "Sign in to subscribe.",
   "premium.sheetTitle": "Pro for the whole table",

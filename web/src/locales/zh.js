@@ -740,7 +740,7 @@ export default {
   "premium.previewPrompts": "Example prompts",
   "premium.previewCount": "{cards} new cards and {prompts} funny prompts",
   "premium.previewMore": "张独特卡片",
-  "premium.previewFunny": "{prompts} 个独特问题",
+  "premium.previewFunny": "{prompts} 个精选问题",
   "premium.previewCards": "{cards} 张新牌",
   "premium.signInToSubscribe": "Sign in to subscribe.",
   "premium.sheetTitle": "Pro for the whole table",

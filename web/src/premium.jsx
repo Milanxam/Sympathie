@@ -265,10 +265,10 @@ function PremiumSheet({ onClose }) {
                   inputMode="numeric"
                   value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  placeholder={t("account.code")}
+                  placeholder="000000"
                   aria-label={t("account.code")}
                   autoComplete="one-time-code"
-                  className="mt-2 w-full rounded-xl bg-surface px-3 py-3 text-center text-base font-semibold tracking-[0.3em] text-primary outline-none ring-1 ring-border"
+                  className="mt-2 w-full rounded-xl bg-surface px-3 py-3 text-center text-base font-semibold tracking-[0.3em] text-primary outline-none ring-1 ring-border placeholder:tracking-[0.3em] placeholder:text-faint"
                 />
               )}
               <button

@@ -740,7 +740,7 @@ export default {
   "premium.previewPrompts": "Example prompts",
   "premium.previewCount": "{cards} new cards and {prompts} funny prompts",
   "premium.previewMore": "thẻ độc đáo nữa",
-  "premium.previewFunny": "{prompts} câu hỏi độc đáo",
+  "premium.previewFunny": "{prompts} câu hỏi được tuyển chọn",
   "premium.previewCards": "{cards} thẻ mới",
   "premium.signInToSubscribe": "Sign in to subscribe.",
   "premium.sheetTitle": "Pro for the whole table",

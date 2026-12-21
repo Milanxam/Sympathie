@@ -740,7 +740,7 @@ export default {
   "premium.previewPrompts": "Example prompts",
   "premium.previewCount": "{cards} new cards and {prompts} funny prompts",
   "premium.previewMore": "개의 고유 카드 더",
-  "premium.previewFunny": "고유 질문 {prompts}개",
+  "premium.previewFunny": "엄선된 질문 {prompts}개",
   "premium.previewCards": "새 카드 {cards}장",
   "premium.signInToSubscribe": "Sign in to subscribe.",
   "premium.sheetTitle": "Pro for the whole table",
