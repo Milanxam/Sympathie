@@ -570,6 +570,39 @@ func TestPremiumDeckStaysOutUntilHostUnlocks(t *testing.T) {
 	}
 }
 
+func TestClassicRoundRecordsDeckSynergy(t *testing.T) {
+	r := NewRoom("1234", func() {})
+	r.phase = "prompt"
+	r.rankerID = "ranker01"
+	r.players["ranker01"] = &Player{ID: "ranker01", Name: "Michaela"}
+	r.players["guesser1"] = &Player{ID: "guesser1", Name: "Max"}
+	r.decks = []Deck{{ID: "animals", Name: "Animals", Cards: []Card{{ID: "c1"}, {ID: "c2"}}}}
+	ranker := &Client{id: "ranker01", send: make(chan []byte, 4)}
+	guesser := &Client{id: "guesser1", send: make(chan []byte, 4)}
+	r.clients[ranker] = true
+	r.clients[guesser] = true
+	r.conns[ranker.id] = ranker
+	r.conns[guesser.id] = guesser
+
+	r.handle(envelope{client: ranker, msg: Incoming{
+		Type: "startRound", Prompt: "Favorite?", DeckID: "animals",
+		Cards: []Card{{ID: "c1"}, {ID: "c2"}},
+	}})
+	r.handle(envelope{client: ranker, msg: Incoming{Type: "lockIn", Order: []string{"c1", "c2"}}})
+	r.handle(envelope{client: guesser, msg: Incoming{Type: "lockIn", Order: []string{"c1", "c2"}}})
+
+	deckBonds := r.deckBondList()
+	if len(deckBonds) != 1 {
+		t.Fatalf("deck bonds = %#v", deckBonds)
+	}
+	if deckBonds[0].DeckName != "Animals" || deckBonds[0].KnowerName != "Max" || deckBonds[0].KnownName != "Michaela" {
+		t.Fatalf("deck bond = %#v", deckBonds[0])
+	}
+	if !strings.Contains(string(r.snapshot()), `"deckName":"Animals"`) {
+		t.Fatal("snapshot missing deck synergy")
+	}
+}
+
 func TestClassicRoundRecordsWhoKnewTheRanker(t *testing.T) {
 	r := NewRoom("1234", func() {})
 	r.phase = "ranking"

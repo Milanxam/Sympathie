@@ -69,7 +69,7 @@ export default function PromptScreen({ state, isRanker, isHost, rankerId, startR
 
   function start() {
     if (!ready) return;
-    startRound(prompt.trim(), cards);
+    startRound(prompt.trim(), cards, selectedDeck?.id || "");
   }
 
   return (

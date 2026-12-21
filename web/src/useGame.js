@@ -198,7 +198,7 @@ export function useGame(code, name, playerId) {
   }, []);
 
   const startRound = useCallback(
-    (prompt, cards) => send({ type: "startRound", prompt, cards }),
+    (prompt, cards, deckId) => send({ type: "startRound", prompt, cards, deckId }),
     [send]
   );
   const lockIn = useCallback((order) => send({ type: "lockIn", order }), [send]);
