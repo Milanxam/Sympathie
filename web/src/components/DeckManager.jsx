@@ -752,7 +752,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                     +
                   </span>
                   <span className="text-lg font-bold">
-                    {premiumPreview.cards.length - 3} {t("premium.previewMore")}
+                    {premiumPreview.cards.length - PREVIEW_VISIBLE_CARDS} {t("premium.previewMore")}
                   </span>
                 </p>
               )}
