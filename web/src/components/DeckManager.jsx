@@ -8,21 +8,20 @@ import {
   Check,
   Link2,
   Pencil,
-  GripVertical,
   Search,
   Trash2,
   UserRound,
   X,
 } from "lucide-react";
 import { DECK_CARD_FREE, PEOPLE_DECK_ID, deckCardLimit, deckPlayable, emojiDeckPresets, isPeopleDeck, isPremadeDeck, newCardId, newId, peopleDeckFromPlayers, promptSuggestions, scenarioDeckPresets, scenarioIdForDeck } from "../decks.js";
-import { assignTones, deckToneOrder, swatchInk, swatches } from "../theme.js";
+import { assignTones, deckToneOrder, swatches } from "../theme.js";
 import { useI18n } from "../i18n.js";
 import { uploadImage, resolveSrc, importSearchedImage, searchBoard } from "../net.js";
 import { useAuth } from "../auth.js";
 import AccountBox from "./AccountBox.jsx";
 import { useFeatures } from "../features.js";
 import { usePremiumSheet } from "../premium.jsx";
-import { Button, SafeImage, Spinner, useCardTones } from "./ui.jsx";
+import { Button, CardMedia, SafeImage, Spinner, useCardTones } from "./ui.jsx";
 import EmojiTextDeck from "./EmojiTextDeck.jsx";
 import PinterestBoard from "./PinterestBoard.jsx";
 import PinterestPicker from "./PinterestPicker.jsx";
@@ -743,24 +742,15 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                   {premiumPreview.prompt}
                 </p>
                 <div className="mx-auto mt-2 w-full max-w-[22rem] px-1.5">
-                  <ol className="flex flex-col gap-1.5">
-                    {premiumPreview.cards.slice(0, PREVIEW_VISIBLE_CARDS).map((card, index) => (
-                      <PreviewRankRow
-                        key={card.id}
-                        card={card}
-                        rank={index + 1}
-                        color={previewTones[card.id]}
-                      />
-                    ))}
-                  </ol>
-                  {premiumPreview.cards.length > PREVIEW_VISIBLE_CARDS && (
-                    <PreviewRemainStack
-                      cards={premiumPreview.cards.slice(PREVIEW_VISIBLE_CARDS)}
-                      tones={previewTones}
-                      startRank={PREVIEW_VISIBLE_CARDS + 1}
-                      label={`${premiumPreview.cards.length - PREVIEW_VISIBLE_CARDS} ${t("premium.previewMore")}`}
-                    />
-                  )}
+                  <PreviewFan
+                    cards={premiumPreview.cards}
+                    tones={previewTones}
+                    remainingLabel={
+                      premiumPreview.cards.length > PREVIEW_CLEAR_CARDS
+                        ? `${premiumPreview.cards.length - PREVIEW_CLEAR_CARDS} ${t("premium.previewMore")}`
+                        : ""
+                    }
+                  />
                 </div>
                 {previewError && (
                   <p role="alert" className="mt-2 text-center text-sm font-semibold text-[var(--color-danger)]">
@@ -1257,78 +1247,57 @@ function PhotoCreate({ disabled, onCreate, t }) {
   );
 }
 
-const PREVIEW_VISIBLE_CARDS = 4;
+const PREVIEW_CLEAR_CARDS = 3;
 
-function PreviewRemainStack({ cards, tones, startRank, label }) {
-  const layers = cards.slice(0, 6);
-  const peek = 6;
-  const inset = layers.length * peek;
+function PreviewFan({ cards, tones, remainingLabel }) {
+  const cardH = 88;
+  const clearPeek = 94;
+  const tailPeek = 7;
+  const clearCount = Math.min(PREVIEW_CLEAR_CARDS, cards.length);
+  const tailCount = Math.max(0, cards.length - clearCount);
+  const height = cardH + Math.max(0, clearCount - 1) * clearPeek + tailCount * tailPeek;
   return (
-    <div className="relative mt-3" style={{ paddingTop: `${inset}px` }}>
-      {layers.map((card, index) => {
-        const depth = index + 1;
-        const color = tones[card.id];
-        return (
-          <div
-            key={card.id}
-            aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 flex h-[3.15rem] -translate-x-1/2 items-center gap-2 overflow-hidden rounded-2xl px-2 ring-1 ring-border"
-            style={{
-              width: `${100 - depth * 2.4}%`,
-              top: `${inset - depth * peek}px`,
-              zIndex: layers.length - index,
-              backgroundColor: `color-mix(in srgb, ${color} ${Math.max(26, 82 - (depth - 1) * 11)}%, var(--color-surface))`,
-            }}
-          >
-            <span
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-bold"
-              style={{ color: swatchInk(color) }}
+    <div className="mt-1">
+      <div className="relative mx-auto w-[92%]" style={{ height }} data-preview-fan={cards.length}>
+        {cards.map((card, index) => {
+          const color = tones[card.id];
+          const clear = index < clearCount;
+          const top =
+            index < clearCount
+              ? height - cardH - index * clearPeek
+              : height - cardH - Math.max(0, clearCount - 1) * clearPeek - (index - clearCount + 1) * tailPeek;
+          const rotate = index === 0 ? -2.6 : index === 1 ? 3.1 : index === 2 ? -3.6 : index % 2 === 0 ? -3.2 - index * 0.15 : 3.4 + index * 0.14;
+          const shift = index === 0 ? 0 : index === 1 ? -10 : index === 2 ? 11 : index % 2 === 0 ? -7 - index * 0.3 : 8 + index * 0.25;
+          return (
+            <div
+              key={card.id}
+              data-preview-card={index + 1}
+              className="absolute left-1/2 flex items-center gap-3 overflow-hidden rounded-2xl px-3 ring-1 ring-border"
+              style={{
+                width: `${Math.max(82, 100 - index * 1.4)}%`,
+                height: cardH,
+                top,
+                zIndex: cards.length - index,
+                opacity: clear ? 1 : Math.max(0.12, 0.74 - (index - clearCount) * 0.07),
+                transform: `translateX(calc(-50% + ${shift}px)) rotate(${rotate}deg)`,
+                backgroundColor: `color-mix(in srgb, ${color} ${clear ? 82 : Math.max(34, 78 - (index - clearCount) * 5)}%, var(--color-surface))`,
+              }}
             >
-              {startRank + index}
-            </span>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-muted ring-1 ring-border">
-              <span className="emoji-tile">{card.emoji}</span>
-            </span>
-            <span className="min-w-0 flex-1 truncate text-center text-sm font-semibold text-primary">
-              {card.label}
-            </span>
-            <GripVertical className="h-5 w-5 shrink-0 text-soft" aria-hidden="true" />
-          </div>
-        );
-      })}
-      <p
-        className="relative flex min-h-[3.15rem] items-center justify-center gap-1.5 rounded-2xl bg-surface px-2 py-1.5 text-center text-sm font-bold text-primary ring-1 ring-border"
-        style={{ zIndex: layers.length + 1 }}
-      >
-        <span className="text-base font-bold leading-none" aria-hidden="true">
-          +
-        </span>
-        <span>{label}</span>
-      </p>
+              <CardMedia card={card} size="lg" />
+              <span className="min-w-0 flex-1 text-left text-base font-bold leading-tight text-primary">
+                {card.label}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      {remainingLabel && (
+        <p className="mt-3 text-center text-sm font-bold text-primary">
+          <span aria-hidden="true">+ </span>
+          {remainingLabel}
+        </p>
+      )}
     </div>
-  );
-}
-
-function PreviewRankRow({ card, rank, color }) {
-  return (
-    <li
-      className="relative flex h-[3.15rem] items-center gap-2 rounded-2xl px-2 ring-1 ring-border"
-      style={{ backgroundColor: `color-mix(in srgb, ${color} 82%, var(--color-surface))` }}
-    >
-      <span
-        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-bold"
-        style={{ color: swatchInk(color) }}
-      >
-        {rank}
-      </span>
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-muted ring-1 ring-border">
-        <span className="emoji-tile">{card.emoji}</span>
-      </span>
-      <span className="min-w-0 flex-1 truncate text-center text-sm font-semibold text-primary">
-        {card.label}
-      </span>
-      <GripVertical className="h-5 w-5 shrink-0 text-soft" aria-hidden="true" />
-    </li>
   );
 }
 
