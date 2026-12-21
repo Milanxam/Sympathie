@@ -77,13 +77,20 @@ export default function AccountBox({ quiet = false, bare = false }) {
           <p className={`text-sm font-semibold text-primary ${quiet ? "min-w-0 flex-1 truncate" : ""}`}>
             {t("account.signedIn", { email })}
           </p>
-          <button
-            type="button"
+          <span
+            role="button"
+            tabIndex={0}
             onClick={logout}
-            className={`appearance-none border-0 bg-transparent px-1 py-2 text-sm font-medium text-[#6b6b6b] shadow-none ring-0 hover:text-[#4a4a4a] ${quiet ? "shrink-0" : "mt-2"}`}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                logout();
+              }
+            }}
+            className={`logout-plain ${quiet ? "shrink-0" : "mt-2"}`}
           >
             {t("account.logout")}
-          </button>
+          </span>
         </div>
         <p className="text-left text-xs leading-relaxed text-muted">
           {premium
