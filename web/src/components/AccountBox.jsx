@@ -80,7 +80,7 @@ export default function AccountBox({ quiet = false, bare = false }) {
           <button
             type="button"
             onClick={logout}
-            className={`text-sm font-bold text-soft ${quiet ? "shrink-0" : "mt-2"}`}
+            className={`appearance-none border-0 bg-transparent px-1 py-2 text-sm font-medium text-[#6b6b6b] shadow-none ring-0 hover:text-[#4a4a4a] ${quiet ? "shrink-0" : "mt-2"}`}
           >
             {t("account.logout")}
           </button>
