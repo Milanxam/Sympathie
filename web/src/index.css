@@ -363,13 +363,6 @@ textarea {
   inset: 0;
   background: color-mix(in srgb, var(--color-surface) 46%, transparent);
 }
-.rank-preview-placeholder {
-  opacity: 0.72;
-}
-.rank-preview-placeholder .rank-card-wash {
-  display: none;
-}
-
 /* Semantic theme utilities — use these so the whole app follows theme.js. */
 @layer utilities {
   .bg-page {
