@@ -459,6 +459,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   const premiumPresets = readyPresets.map((preset, index) => ({ preset, index })).filter(({ preset }) => preset.premium);
   const renderReadyPreset = (preset, index) => {
     const added = preset.people ? peopleOn : usedPresetIds.has(preset.id) || usedPresetIds.has(preset.name);
+    const previewing = Boolean(preset.premium && !premium && premiumPreviewId === preset.id);
     const tone = swatches[index % swatches.length];
     return (
       <button
@@ -471,6 +472,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
             setPremiumPreviewId((current) => (current === preset.id ? "" : preset.id));
             return;
           }
+          setPremiumPreviewId("");
           if (preset.people) {
             const anchor = e.currentTarget;
             keepScroll(() => {
@@ -487,12 +489,14 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
           addEmojiDeck(preset, e.currentTarget);
         }}
         disabled={!!uploading}
-        aria-pressed={added}
+        aria-pressed={added || previewing}
         style={{
           backgroundColor: added ? `color-mix(in srgb, ${tone} 58%, #c9c4b6)` : tone,
           opacity: added ? 0.78 : 1,
         }}
-        className="inline-flex min-h-11 items-center rounded-full px-3 py-2 text-sm font-bold text-primary ring-1 ring-border"
+        className={`inline-flex min-h-11 items-center rounded-full px-3 py-2 text-sm font-bold text-primary ${
+          previewing ? "ring-2 ring-[var(--color-accent-text)]" : "ring-1 ring-border"
+        }`}
       >
         {added && <Check className="mr-1 h-3.5 w-3.5 shrink-0 text-success" aria-hidden />}
         <span className="mr-1.5" aria-hidden>
@@ -520,7 +524,10 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
               <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => commit(decks, d.id)}
+                  onClick={() => {
+                    setPremiumPreviewId("");
+                    commit(decks, d.id);
+                  }}
                   className="flex min-h-11 min-w-0 flex-1 touch-manipulation items-center gap-2 rounded-lg text-left"
                 >
                   <span
