@@ -51,16 +51,19 @@ export default function AccountBox({ quiet = false, bare = false }) {
   if (email) {
     return (
       <div
-        className={`paper flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl px-3 py-1.5 text-left ${
-          premiumEnabled && premium ? "ring-2 ring-[var(--color-accent-text)]" : ""
+        className={`flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-2xl bg-surface-muted px-3 py-2 text-left ${
+          premiumEnabled && premium ? "ring-2 ring-[var(--color-accent-text)]" : "ring-1 ring-border"
         }`}
       >
         {premiumEnabled && premium && (
-          <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-black uppercase tracking-wide text-on-accent">
+          <span
+            className="shrink-0 text-[13px] font-black tracking-wide"
+            style={{ color: "color-mix(in srgb, var(--color-chart-1) 38%, var(--color-text))" }}
+          >
             {t("premium.badge")}
           </span>
         )}
-        <p className="min-w-0 flex-1 basis-36 truncate text-sm font-semibold text-primary" title={email}>
+        <p className="max-w-full text-[13px] font-semibold text-primary [overflow-wrap:anywhere]" title={email}>
           {t("account.signedIn", { email })}
         </p>
         <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -77,7 +80,7 @@ export default function AccountBox({ quiet = false, bare = false }) {
                   setPayError(t("premium.portalFailed"));
                 }
               }}
-              className="min-h-8 text-xs font-semibold text-soft underline decoration-[var(--color-border)] underline-offset-2"
+              className="min-h-8 text-[13px] font-bold text-soft"
             >
               {t("premium.manage")}
             </button>
@@ -85,7 +88,7 @@ export default function AccountBox({ quiet = false, bare = false }) {
           <button
             type="button"
             onClick={logout}
-            className="min-h-8 rounded-full bg-surface px-2.5 text-xs font-bold text-soft ring-1 ring-border"
+            className="min-h-8 rounded-2xl bg-surface px-2.5 text-[13px] font-bold text-primary ring-1 ring-border"
           >
             {t("account.logout")}
           </button>
