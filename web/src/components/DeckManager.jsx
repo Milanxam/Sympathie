@@ -726,17 +726,17 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                 {premiumPreview.name}
               </p>
               <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
-                <span className="rounded-full bg-accent px-3 py-1 text-sm font-black text-on-accent">
+                <span className="rounded-full bg-accent px-3.5 py-1.5 text-sm font-black text-on-accent ring-1 ring-[var(--color-accent-text)]">
                   {t("premium.previewCards", { cards: premiumPreview.cards.length })}
                 </span>
-                <span className="rounded-full bg-surface-muted px-3 py-1 text-sm font-bold text-primary ring-1 ring-border">
+                <span className="rounded-full bg-surface px-3.5 py-1.5 text-sm font-black text-primary ring-1 ring-[var(--color-text-muted)]">
                   {t("premium.previewFunny", { prompts: promptSuggestions(lang, premiumPreview).length })}
                 </span>
               </div>
               <p className="mt-4 px-4 py-2 text-center text-lg font-bold leading-snug text-primary">
                 {premiumPreview.prompt}
               </p>
-              <div className="mx-auto mt-2 w-full max-w-[22rem] px-3">
+              <div className="mx-auto mt-2 w-full max-w-[22rem] px-1.5">
                 <ol className="flex flex-col gap-1.5">
                   {premiumPreview.cards.slice(0, PREVIEW_VISIBLE_CARDS).map((card, index) => (
                     <PreviewRankRow
@@ -748,7 +748,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                   ))}
                 </ol>
                 {premiumPreview.cards.length > PREVIEW_VISIBLE_CARDS && (
-                  <p className="mt-1.5 flex min-h-[3.75rem] items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-[var(--color-text-muted)] px-2 py-2 text-center text-sm font-bold text-primary">
+                  <p className="mt-1.5 flex min-h-[3.15rem] items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-[var(--color-text-muted)] px-2 py-1.5 text-center text-sm font-bold text-primary">
                     <span className="text-base font-bold leading-none" aria-hidden="true">
                       +
                     </span>
@@ -1257,8 +1257,8 @@ const PREVIEW_VISIBLE_CARDS = 6;
 function PreviewRankRow({ card, rank, color }) {
   return (
     <li
-      className="relative flex h-[3.75rem] items-center gap-2 rounded-2xl px-2 ring-1 ring-border"
-      style={{ backgroundColor: color }}
+      className="relative flex h-[3.15rem] items-center gap-2 rounded-2xl px-2 ring-1 ring-border"
+      style={{ backgroundColor: `color-mix(in srgb, ${color} 82%, var(--color-surface))` }}
     >
       <span
         className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-bold"
@@ -1266,7 +1266,7 @@ function PreviewRankRow({ card, rank, color }) {
       >
         {rank}
       </span>
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-muted ring-1 ring-border">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-muted ring-1 ring-border">
         <span className="emoji-tile">{card.emoji}</span>
       </span>
       <span className="min-w-0 flex-1 truncate text-center text-sm font-semibold text-primary">
