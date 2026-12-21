@@ -7,6 +7,7 @@
 #   RESEND_FROM=Piko <login@yourdomain.com>
 #   PINTEREST_ACCESS_TOKEN=...  optional
 #   DATA_DIR=/var/data          only after a disk is mounted at /var/data
+#   ADMIN_PASSWORD=...          private dashboard at /admin
 #   STRIPE_SECRET_KEY=          server-only Stripe secret
 #   STRIPE_WEBHOOK_SECRET=      from the Stripe webhook for /billing/webhook
 #   PIKO_PROMO_CODES=           owner-only promo codes, never commit real values
@@ -41,6 +42,8 @@ services:
       - key: PINTEREST_ACCESS_TOKEN
         sync: false
       - key: DATA_DIR
+        sync: false
+      - key: ADMIN_PASSWORD
         sync: false
       - key: STRIPE_SECRET_KEY
         sync: false
