@@ -718,62 +718,66 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
             </section>
           )}
           {premiumEnabled && premiumPreview && !premium && (
-            <div ref={previewRef} className="mt-3 rounded-2xl bg-surface px-3 py-3 text-center ring-1 ring-border">
-              <p className="text-center text-sm font-bold text-primary">
-                <span className="mr-1.5" aria-hidden>
-                  {premiumPreview.icon}
-                </span>
-                {premiumPreview.name}
-              </p>
-              <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
-                <span className="rounded-full bg-accent px-3.5 py-1.5 text-sm font-black text-on-accent ring-1 ring-[var(--color-accent-text)]">
-                  {t("premium.previewCards", { cards: premiumPreview.cards.length })}
-                </span>
-                <span className="rounded-full bg-surface px-3.5 py-1.5 text-sm font-black text-primary ring-1 ring-[var(--color-text-muted)]">
-                  {t("premium.previewFunny", { prompts: promptSuggestions(lang, premiumPreview).length })}
-                </span>
+            <div
+              ref={previewRef}
+              className="mt-4 overflow-hidden rounded-[1.4rem] bg-surface text-center ring-2 ring-[var(--color-text-muted)]"
+            >
+              <div className="border-b border-border bg-[color-mix(in_srgb,var(--color-accent)_22%,var(--color-surface))] px-3 py-2.5">
+                <p className="text-center text-sm font-black text-primary">
+                  <span className="mr-1.5" aria-hidden>
+                    {premiumPreview.icon}
+                  </span>
+                  {premiumPreview.name}
+                </p>
               </div>
-              <p className="mt-4 px-4 py-2 text-center text-lg font-bold leading-snug text-primary">
-                {premiumPreview.prompt}
-              </p>
-              <div className="mx-auto mt-2 w-full max-w-[22rem] px-1.5">
-                <ol className="flex flex-col gap-1.5">
-                  {premiumPreview.cards.slice(0, PREVIEW_VISIBLE_CARDS).map((card, index) => (
-                    <PreviewRankRow
-                      key={card.id}
-                      card={card}
-                      rank={index + 1}
-                      color={previewTones[card.id]}
+              <div className="px-3 py-3">
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <span className="rounded-full bg-accent px-3.5 py-1.5 text-sm font-black text-on-accent ring-1 ring-[var(--color-accent-text)]">
+                    {t("premium.previewCards", { cards: premiumPreview.cards.length })}
+                  </span>
+                  <span className="rounded-full bg-surface px-3.5 py-1.5 text-sm font-black text-primary ring-1 ring-[var(--color-text-muted)]">
+                    {t("premium.previewFunny", { prompts: promptSuggestions(lang, premiumPreview).length })}
+                  </span>
+                </div>
+                <p className="mt-4 px-4 py-2 text-center text-lg font-bold leading-snug text-primary">
+                  {premiumPreview.prompt}
+                </p>
+                <div className="mx-auto mt-2 w-full max-w-[22rem] px-1.5">
+                  <ol className="flex flex-col gap-1.5">
+                    {premiumPreview.cards.slice(0, PREVIEW_VISIBLE_CARDS).map((card, index) => (
+                      <PreviewRankRow
+                        key={card.id}
+                        card={card}
+                        rank={index + 1}
+                        color={previewTones[card.id]}
+                      />
+                    ))}
+                  </ol>
+                  {premiumPreview.cards.length > PREVIEW_VISIBLE_CARDS && (
+                    <PreviewRemainStack
+                      cards={premiumPreview.cards.slice(PREVIEW_VISIBLE_CARDS)}
+                      tones={previewTones}
+                      label={`${premiumPreview.cards.length - PREVIEW_VISIBLE_CARDS} ${t("premium.previewMore")}`}
                     />
-                  ))}
-                </ol>
-                {premiumPreview.cards.length > PREVIEW_VISIBLE_CARDS && (
-                  <p className="mt-1.5 flex min-h-[3.15rem] items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-[var(--color-text-muted)] px-2 py-1.5 text-center text-sm font-bold text-primary">
-                    <span className="text-base font-bold leading-none" aria-hidden="true">
-                      +
-                    </span>
-                    <span>
-                      {premiumPreview.cards.length - PREVIEW_VISIBLE_CARDS} {t("premium.previewMore")}
-                    </span>
+                  )}
+                </div>
+                {previewError && (
+                  <p role="alert" className="mt-2 text-center text-sm font-semibold text-[var(--color-danger)]">
+                    {previewError}
                   </p>
                 )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPreviewError("");
+                    setSaveNote("");
+                    openPremium();
+                  }}
+                  className="mt-3 min-h-12 w-full rounded-2xl bg-accent px-3 text-sm font-black text-on-accent ring-1 ring-border disabled:opacity-60"
+                >
+                  {t("premium.buy")}
+                </button>
               </div>
-              {previewError && (
-                <p role="alert" className="mt-2 text-center text-sm font-semibold text-[var(--color-danger)]">
-                  {previewError}
-                </p>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setPreviewError("");
-                  setSaveNote("");
-                  openPremium();
-                }}
-                className="mt-3 min-h-12 w-full rounded-2xl bg-accent px-3 text-sm font-black text-on-accent ring-1 ring-border disabled:opacity-60"
-              >
-                {t("premium.buy")}
-              </button>
             </div>
           )}
         </AddPanel>
@@ -1252,7 +1256,39 @@ function PhotoCreate({ disabled, onCreate, t }) {
   );
 }
 
-const PREVIEW_VISIBLE_CARDS = 6;
+const PREVIEW_VISIBLE_CARDS = 4;
+
+function PreviewRemainStack({ cards, tones, label }) {
+  const layers = cards.slice(0, 6);
+  return (
+    <div className="relative mt-1.5" style={{ paddingBottom: `${layers.length * 9}px` }}>
+      {layers.map((card, index) => {
+        const depth = layers.length - index;
+        const color = tones[card.id];
+        return (
+          <span
+            key={card.id}
+            aria-hidden="true"
+            className="absolute left-1/2 h-[3.15rem] -translate-x-1/2 rounded-2xl ring-1 ring-border"
+            style={{
+              width: `${100 - depth * 3.5}%`,
+              top: `${depth * 9}px`,
+              zIndex: index + 1,
+              opacity: Math.max(0.38, 0.96 - depth * 0.09),
+              backgroundColor: `color-mix(in srgb, ${color} 78%, var(--color-surface))`,
+            }}
+          />
+        );
+      })}
+      <p className="relative z-10 flex min-h-[3.15rem] items-center justify-center gap-1.5 rounded-2xl bg-surface px-2 py-1.5 text-center text-sm font-bold text-primary ring-2 ring-[var(--color-text-muted)]">
+        <span className="text-base font-bold leading-none" aria-hidden="true">
+          +
+        </span>
+        <span>{label}</span>
+      </p>
+    </div>
+  );
+}
 
 function PreviewRankRow({ card, rank, color }) {
   return (
