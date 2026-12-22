@@ -3,6 +3,7 @@ import Home from "./screens/Home.jsx";
 import { Screen, Spinner } from "./components/ui.jsx";
 import { useI18n } from "./i18n.js";
 import { useAuth } from "./auth.js";
+import { useFeatures } from "./features.js";
 
 // Game pulls in the lobby, ranking, and charts. Home stays in the first load.
 const Game = lazy(() => import("./Game.jsx"));
@@ -127,10 +128,11 @@ function bootstrap() {
 export default function App() {
   const { t } = useI18n();
   const { ready, email, confirmCheckout } = useAuth();
+  const { premiumEnabled } = useFeatures();
   const [premiumNote, setPremiumNote] = useState("");
 
   useEffect(() => {
-    if (!ready || !email) return undefined;
+    if (!premiumEnabled || !ready || !email) return undefined;
     const sessionId = new URLSearchParams(window.location.search).get("premium_session") || "";
     if (!sessionId) return undefined;
     let gone = false;
@@ -150,7 +152,7 @@ export default function App() {
     return () => {
       gone = true;
     };
-  }, [ready, email, confirmCheckout, t]);
+  }, [premiumEnabled, ready, email, confirmCheckout, t]);
   const [boot] = useState(bootstrap);
   const [session, setSession] = useState(boot.session);
   const [initialCode] = useState(boot.initialCode);

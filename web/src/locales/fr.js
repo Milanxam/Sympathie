@@ -717,4 +717,7 @@ export default {
   "pin.premiumCap": "Les recherches Premium vont jusqu’à 200 images.",
   "pin.needPremium": "Obtenir plus de 100 images avec Premium",
   "deck.needPremium": "Plus de 100 cartes, c’est Premium",
+  "game.joinSlow": "Le serveur met du temps à répondre. S’il était en veille, attendez un instant et laissez cette page ouverte.",
+  "deck.uploadFailed": "Ces images n’ont pas pu être envoyées. Vérifiez la connexion et réessayez.",
+  "deck.uploadPartial": "{done} images sur {total} ont été ajoutées. Les autres ont échoué.",
 };

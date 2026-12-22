@@ -5,6 +5,7 @@ import PinCountSlider, { PIN_COUNT_DEFAULT, PIN_COUNT_FREE } from "./PinCountSli
 import { useI18n } from "../i18n.js";
 import { searchImages } from "../net.js";
 import { useAuth } from "../auth.js";
+import { useFeatures } from "../features.js";
 import { usePremiumSheet } from "../premium.jsx";
 
 const ERROR_KEYS = {
@@ -21,6 +22,7 @@ const ERROR_KEYS = {
 export default function PinterestPicker({ onAdd, onSave, disabled, addLabel, embedded }) {
   const { t } = useI18n();
   const { premium } = useAuth();
+  const { premiumEnabled } = useFeatures();
   const { openPremium } = usePremiumSheet();
   const [query, setQuery] = useState("");
   const [items, setItems] = useState([]);
@@ -33,13 +35,13 @@ export default function PinterestPicker({ onAdd, onSave, disabled, addLabel, emb
   const [count, setCount] = useState(PIN_COUNT_DEFAULT);
 
   const selected = items.filter((item) => picked[item.id]);
-  const needsPremium = !premium && count > PIN_COUNT_FREE;
+  const needsPremium = premiumEnabled && !premium && count > PIN_COUNT_FREE;
 
   async function search(event) {
     event?.preventDefault();
     const q = query.trim();
     if (loading || disabled) return;
-    if (!premium && count > PIN_COUNT_FREE) {
+    if (needsPremium) {
       openPremium();
       return;
     }

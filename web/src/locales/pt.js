@@ -688,7 +688,7 @@ export default {
   "premium.checkoutFailed": "Checkout could not start. Try again.",
   "premium.confirmFailed": "The payment could not be confirmed. If you paid, open the account again.",
   "premium.unlocked": "Premium subscription is on for this account.",
-  "lobby.roomFull": "This room is full. It can have {limit} players.",
+  "lobby.roomFull": "Esta sala está cheia. Ela pode ter {limit} jogadores.",
   "premium.manage": "Manage subscription",
   "premium.portalFailed": "The subscription page could not open. Try again.",
   "premium.previewPrompts": "Example prompts",
@@ -717,4 +717,7 @@ export default {
   "pin.premiumCap": "Premium searches go up to 200 pictures.",
   "pin.needPremium": "Get more than 100 pictures with Premium",
   "deck.needPremium": "More than 100 cards is Premium",
+  "game.joinSlow": "O servidor está demorando para responder. Se estava ocioso, espere um pouco e mantenha esta página aberta.",
+  "deck.uploadFailed": "Não foi possível enviar essas fotos. Verifique a conexão e tente de novo.",
+  "deck.uploadPartial": "{done} de {total} fotos foram adicionadas. O resto falhou.",
 };

@@ -138,7 +138,7 @@ export default function Home({
               src="/home-mark.webp"
               alt={t("home.artAlt")}
               decoding="async"
-              fetchPriority="high"
+              fetchpriority="high"
               className="max-h-[min(42svh,22rem)] w-full object-contain short:max-h-[min(26svh,10.5rem)]"
             />
           </div>

@@ -18,6 +18,7 @@ import { useI18n } from "../i18n.js";
 import { uploadImage, resolveSrc, importSearchedImage, searchBoard } from "../net.js";
 import { useAuth } from "../auth.js";
 import AccountBox from "./AccountBox.jsx";
+import { useFeatures } from "../features.js";
 import { usePremiumSheet } from "../premium.jsx";
 import { SafeImage, Spinner } from "./ui.jsx";
 import EmojiTextDeck from "./EmojiTextDeck.jsx";
@@ -33,11 +34,13 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   const { email, premium, saveDeck, listDecks } = useAuth();
   const { openPremium } = usePremiumSheet();
   const cardLimit = deckCardLimit(premium);
+  const { premiumEnabled } = useFeatures();
   const [saveNote, setSaveNote] = useState("");
+  const [uploadError, setUploadError] = useState("");
   const [previewError, setPreviewError] = useState("");
   const [premiumPreviewId, setPremiumPreviewId] = useState("");
   const premiumPreview =
-    premiumPreviewId && !premium
+    premiumEnabled && premiumPreviewId && !premium
       ? scenarioDeckPresets(lang).find((preset) => preset.id === premiumPreviewId && preset.premium) || null
       : null;
   const [editingId, setEditingId] = useState(null);
@@ -51,7 +54,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   const editing = decks.find((d) => d.id === editingId);
 
   useEffect(() => {
-    if (!premiumPreviewId || premium) return undefined;
+    if (!premiumEnabled || !premiumPreviewId || premium) return undefined;
     let settle = 0;
     const timer = window.setTimeout(() => {
       const card = previewRef.current;
@@ -77,7 +80,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       window.clearTimeout(timer);
       window.clearTimeout(settle);
     };
-  }, [premiumPreviewId, premium]);
+  }, [premiumEnabled, premiumPreviewId, premium]);
 
   async function pullSavedDecks() {
     if (!email) return;
@@ -129,13 +132,13 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
         })
           .then(() => setSaveNote(""))
           .catch((err) => {
-            if (err.code === "deck_limit") setSaveNote(t("premium.deckLimit"));
+            if (err.code === "deck_limit") setSaveNote(t(premiumEnabled ? "premium.deckLimit" : "account.deckLimit"));
             if (err.code === "deck_size") setSaveNote(t("deck.needPremium"));
           });
       }
     }, 700);
     return () => clearTimeout(timer);
-  }, [email, decks, saveDeck]);
+  }, [email, decks, saveDeck, premiumEnabled, t]);
 
   function commit(nextDecks, nextActive = activeDeckId) {
     let active = nextActive;
@@ -209,6 +212,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     if (list.length === 0 || !deckName) return false;
     const allowed = list.slice(0, cardLimit);
     if (allowed.length < list.length && !premium) openPremium();
+    setUploadError("");
     setUploading({ done: 0, total: allowed.length });
     const cards = [];
     for (const file of allowed) {
@@ -221,7 +225,13 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       setUploading((u) => (u ? { ...u, done: u.done + 1 } : u));
     }
     setUploading(null);
-    if (cards.length === 0) return false;
+    if (cards.length === 0) {
+      setUploadError(t("deck.uploadFailed"));
+      return false;
+    }
+    if (cards.length < allowed.length) {
+      setUploadError(t("deck.uploadPartial", { done: cards.length, total: allowed.length }));
+    }
     const deck = {
       id: newId("deck"),
       name: deckName.slice(0, 40),
@@ -349,17 +359,22 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     const current = decksRef.current.find((d) => d.id === deckId)?.cards.length || 0;
     const allowed = takeCards(current, files);
     if (!allowed.length) return;
+    setUploadError("");
     setUploading({ done: 0, total: allowed.length });
+    let added = 0;
     for (const file of allowed) {
       try {
         const url = await uploadImage(file);
         commitAddCard(deckId, { id: newCardId(), type: "image", src: url, label: "" });
+        added += 1;
       } catch {
         /* ignore a failed upload */
       }
       setUploading((u) => (u ? { ...u, done: u.done + 1 } : u));
     }
     setUploading(null);
+    if (added === 0) setUploadError(t("deck.uploadFailed"));
+    else if (added < allowed.length) setUploadError(t("deck.uploadPartial", { done: added, total: allowed.length }));
   }
 
   if (editing) {
@@ -402,6 +417,11 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
               <div className="mb-3 rounded-xl bg-surface-muted px-4 py-2.5 text-center text-sm font-semibold text-primary ring-1 ring-border">
                 {t("deck.uploading", uploading)}
               </div>
+            )}
+            {uploadError && (
+              <p role="alert" className="mb-3 text-center text-sm font-semibold text-[var(--color-danger)]">
+                {uploadError}
+              </p>
             )}
           </>
         )}
@@ -482,6 +502,65 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     decks.flatMap((deck) => [deck.name, deck.id, deck.presetId, scenarioIdForDeck(deck)].filter(Boolean))
   );
   const deckTones = assignTones(decks.map((d) => d.id), deckToneOrder);
+  const readyPresets = [
+    { id: PEOPLE_DECK_ID, icon: "👥", name: t("deck.people"), people: true },
+    ...emojiDeckPresets(lang),
+    ...scenarioDeckPresets(lang),
+  ];
+  const freePresets = readyPresets.map((preset, index) => ({ preset, index })).filter(({ preset }) => !preset.premium);
+  const premiumPresets = premiumEnabled
+    ? readyPresets.map((preset, index) => ({ preset, index })).filter(({ preset }) => preset.premium)
+    : [];
+  const renderReadyPreset = (preset, index) => {
+    const added = preset.people ? peopleOn : usedPresetIds.has(preset.id) || usedPresetIds.has(preset.name);
+    const previewing = Boolean(premiumEnabled && preset.premium && !premium && premiumPreviewId === preset.id);
+    const tone = swatches[index % swatches.length];
+    return (
+      <button
+        key={preset.id}
+        type="button"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={(e) => {
+          if (premiumEnabled && preset.premium && !premium) {
+            setSaveNote("");
+            setPremiumPreviewId((current) => (current === preset.id ? "" : preset.id));
+            return;
+          }
+          setPremiumPreviewId("");
+          if (preset.people) {
+            const anchor = e.currentTarget;
+            keepScroll(() => {
+              if (peopleOn) {
+                const next = decks.filter((d) => d.id !== PEOPLE_DECK_ID);
+                commit(next, activeDeckId === PEOPLE_DECK_ID ? next[0]?.id || "" : activeDeckId);
+                return;
+              }
+              const deck = peopleDeckFromPlayers(players, lang);
+              commit([...decks, deck], activeDeckId || deck.id);
+            }, anchor);
+            return;
+          }
+          addEmojiDeck(preset, e.currentTarget);
+        }}
+        disabled={!!uploading}
+        aria-pressed={added || previewing}
+        style={{
+          backgroundColor: added ? `color-mix(in srgb, ${tone} 58%, #c9c4b6)` : tone,
+          opacity: added ? 0.78 : 1,
+        }}
+        className={`inline-flex min-h-11 items-center rounded-full px-3 py-2 text-sm font-bold text-primary ${
+          previewing ? "ring-2 ring-[var(--color-accent-text)]" : "ring-1 ring-border"
+        }`}
+      >
+        {added && <Check className="mr-1 h-3.5 w-3.5 shrink-0 text-success" aria-hidden />}
+        <span className="mr-1.5" aria-hidden>
+          {preset.icon}
+        </span>
+        {preset.name}
+        {premiumEnabled && preset.premium && !premium ? " · " + t("premium.badge") : ""}
+      </button>
+    );
+  };
   return (
     <>
     <div className="paper rounded-2xl p-4">
@@ -499,7 +578,10 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
               <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => commit(decks, d.id)}
+                  onClick={() => {
+                    setPremiumPreviewId("");
+                    commit(decks, d.id);
+                  }}
                   className="flex min-h-11 min-w-0 flex-1 touch-manipulation items-center gap-2 rounded-lg text-left"
                 >
                   <span
@@ -583,58 +665,20 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
         >
           <p className="mb-3 text-center text-xs leading-relaxed text-muted">{t("deck.readyHint")}</p>
           <div className="flex flex-wrap justify-center gap-2">
-            {[
-              { id: PEOPLE_DECK_ID, icon: "👥", name: t("deck.people"), people: true },
-              ...emojiDeckPresets(lang),
-              ...scenarioDeckPresets(lang),
-            ].map((preset, index) => {
-              const added = preset.people ? peopleOn : usedPresetIds.has(preset.id) || usedPresetIds.has(preset.name);
-              const tone = swatches[index % swatches.length];
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={(e) => {
-                    if (preset.premium && !premium) {
-                      setSaveNote("");
-                      setPremiumPreviewId((current) => (current === preset.id ? "" : preset.id));
-                      return;
-                    }
-                    if (preset.people) {
-                      const anchor = e.currentTarget;
-                      keepScroll(() => {
-                        if (peopleOn) {
-                          const next = decks.filter((d) => d.id !== PEOPLE_DECK_ID);
-                          commit(next, activeDeckId === PEOPLE_DECK_ID ? next[0]?.id || "" : activeDeckId);
-                          return;
-                        }
-                        const deck = peopleDeckFromPlayers(players, lang);
-                        commit([...decks, deck], activeDeckId || deck.id);
-                      }, anchor);
-                      return;
-                    }
-                    addEmojiDeck(preset, e.currentTarget);
-                  }}
-                  disabled={!!uploading}
-                  aria-pressed={added}
-                  style={{
-                    backgroundColor: added ? `color-mix(in srgb, ${tone} 58%, #c9c4b6)` : tone,
-                    opacity: added ? 0.78 : 1,
-                  }}
-                  className="inline-flex min-h-11 items-center rounded-full px-3 py-2 text-sm font-bold text-primary ring-1 ring-border"
-                >
-                  {added && <Check className="mr-1 h-3.5 w-3.5 shrink-0 text-success" aria-hidden />}
-                  <span className="mr-1.5" aria-hidden>
-                    {preset.icon}
-                  </span>
-                  {preset.name}
-                  {preset.premium && !premium ? " · " + t("premium.badge") : ""}
-                </button>
-              );
-            })}
+            {freePresets.map(({ preset, index }) => renderReadyPreset(preset, index))}
           </div>
-          {premiumPreview && !premium && (
+          {premiumEnabled && premiumPresets.length > 0 && (
+            <section className="mt-3" aria-labelledby="ready-premium-heading">
+              <div className="mb-3 border-t border-border" role="separator" />
+              <h3 id="ready-premium-heading" className="mb-2 text-center text-xs font-bold text-muted">
+                {t("premium.rowPremiumDecks")}
+              </h3>
+              <div className="flex flex-wrap justify-center gap-2">
+                {premiumPresets.map(({ preset, index }) => renderReadyPreset(preset, index))}
+              </div>
+            </section>
+          )}
+          {premiumEnabled && premiumPreview && !premium && (
             <div ref={previewRef} className="mt-3 rounded-2xl bg-surface px-3 py-3 text-left ring-1 ring-border">
               <p className="text-center text-sm font-bold text-primary">
                 <span className="mr-1.5" aria-hidden>
@@ -648,18 +692,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                   prompts: promptSuggestions(lang, premiumPreview).length,
                 })}
               </p>
-              <p className="mt-2 text-sm font-semibold leading-snug text-primary">{premiumPreview.prompt}</p>
-              <ul className="mt-2 grid grid-cols-2 gap-1">
-                {premiumPreview.cards.map((card) => (
-                  <li key={card.id} className="flex min-w-0 items-center gap-1.5 rounded-lg bg-surface-muted px-1.5 py-1 ring-1 ring-border">
-                    <span className="emoji-tile emoji-tile-sm shrink-0">{card.emoji}</span>
-                    <span className="min-w-0 text-xs font-semibold leading-tight text-primary">{card.label}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-2 text-xs leading-snug text-primary">
-                {promptSuggestions(lang, premiumPreview).at(-1)}
-              </p>
+              <CardFan cards={premiumPreview.cards} />
               {previewError && (
                 <p role="alert" className="mt-2 text-center text-sm font-semibold text-[var(--color-danger)]">
                   {previewError}
@@ -758,6 +791,11 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
           {saveNote}
         </p>
       )}
+      {uploadError && (
+        <p role="alert" className="mb-2 text-center text-sm font-semibold text-[var(--color-danger)]">
+          {uploadError}
+        </p>
+      )}
       {email ? (
         <AccountBox />
       ) : (
@@ -774,6 +812,57 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       )}
     </div>
     </>
+  );
+}
+
+// Premium preview fan: three center cards stay fully colored, and each card
+// further to the side is rotated outward and less saturated.
+function CardFan({ cards }) {
+  const shown = (cards || []).slice(0, 7);
+  const mid = (shown.length - 1) / 2;
+  return (
+    <div className="relative mx-auto mt-2 h-60 w-full max-w-md origin-top scale-[0.92] sm:h-64 sm:scale-100">
+      {shown.map((card, index) => {
+        const offset = index - mid;
+        const distance = Math.abs(offset);
+        const saturation = Math.max(0.4, 1 - distance * 0.18);
+        const rotate = offset * 9;
+        const shift = offset === 0 ? 0 : Math.sign(offset) * (74 + (distance - 1) * 26);
+        const drop = distance * 5;
+        const featured = distance <= 1;
+        const tone = swatches[index % swatches.length];
+        return (
+          <div
+            key={card.id}
+            className="absolute left-1/2 top-2 flex h-48 w-[6.6rem] flex-col items-center rounded-[1.35rem] px-2 pb-2 pt-3 shadow-sm ring-1 ring-black/5"
+            style={{
+              backgroundColor: tone,
+              zIndex: 20 - Math.round(distance * 2),
+              transform: `translateX(calc(-50% + ${shift}px)) translateY(${drop}px) rotate(${rotate}deg)`,
+              filter: `saturate(${saturation})`,
+            }}
+          >
+            <span className="flex min-h-0 flex-1 items-center justify-center text-5xl leading-none" aria-hidden>
+              {card.emoji}
+            </span>
+            {featured && (
+              <span
+                className={`mt-1 max-w-[4.6rem] rounded-full bg-white/90 px-1.5 py-0.5 text-center text-[11px] font-bold leading-tight text-primary ${
+                  offset < 0 ? "self-start" : offset > 0 ? "self-end" : ""
+                }`}
+              >
+                {card.label}
+              </span>
+            )}
+          </div>
+        );
+      })}
+      <ul className="sr-only">
+        {(cards || []).map((card) => (
+          <li key={card.id}>{card.label}</li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

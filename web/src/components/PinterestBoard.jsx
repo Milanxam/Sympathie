@@ -3,6 +3,7 @@ import { Link2 } from "lucide-react";
 import PinCountSlider, { PIN_COUNT_DEFAULT, PIN_COUNT_FREE } from "./PinCountSlider.jsx";
 import { useI18n } from "../i18n.js";
 import { useAuth } from "../auth.js";
+import { useFeatures } from "../features.js";
 import { usePremiumSheet } from "../premium.jsx";
 
 const ERRORS = {
@@ -17,18 +18,19 @@ const ERRORS = {
 export default function PinterestBoard({ onCreate, disabled, embedded }) {
   const { t } = useI18n();
   const { premium } = useAuth();
+  const { premiumEnabled } = useFeatures();
   const { openPremium } = usePremiumSheet();
   const [link, setLink] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [count, setCount] = useState(PIN_COUNT_DEFAULT);
-  const needsPremium = !premium && count > PIN_COUNT_FREE;
+  const needsPremium = premiumEnabled && !premium && count > PIN_COUNT_FREE;
 
   async function submit(event) {
     event?.preventDefault();
     const url = link.trim();
     if (busy || disabled) return;
-    if (!premium && count > PIN_COUNT_FREE) {
+    if (needsPremium) {
       openPremium();
       return;
     }

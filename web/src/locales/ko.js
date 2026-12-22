@@ -688,7 +688,7 @@ export default {
   "premium.checkoutFailed": "Checkout could not start. Try again.",
   "premium.confirmFailed": "The payment could not be confirmed. If you paid, open the account again.",
   "premium.unlocked": "Premium subscription is on for this account.",
-  "lobby.roomFull": "This room is full. It can have {limit} players.",
+  "lobby.roomFull": "이 방은 가득 찼습니다. 최대 {limit}명까지 들어올 수 있습니다.",
   "premium.manage": "Manage subscription",
   "premium.portalFailed": "The subscription page could not open. Try again.",
   "premium.previewPrompts": "Example prompts",
@@ -717,4 +717,7 @@ export default {
   "pin.premiumCap": "Premium searches go up to 200 pictures.",
   "pin.needPremium": "Get more than 100 pictures with Premium",
   "deck.needPremium": "More than 100 cards is Premium",
+  "game.joinSlow": "게임 서버 응답이 늦어지고 있습니다. 서버가 잠들어 있었다면 잠시 기다린 뒤 이 페이지를 열어 두세요.",
+  "deck.uploadFailed": "사진을 올리지 못했습니다. 연결을 확인한 뒤 다시 시도하세요.",
+  "deck.uploadPartial": "사진 {done}/{total}장을 추가했습니다. 나머지는 실패했습니다.",
 };

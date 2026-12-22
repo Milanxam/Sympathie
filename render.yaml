@@ -7,6 +7,13 @@
 #   RESEND_FROM=Sympathie <login@yourdomain.com>
 #   PINTEREST_ACCESS_TOKEN=...  optional
 #   DATA_DIR=/var/data          only after a disk is mounted at /var/data
+#   STRIPE_SECRET_KEY=          server-only Stripe secret
+#   STRIPE_WEBHOOK_SECRET=      from the Stripe webhook for /billing/webhook
+#   PUBLIC_ORIGIN=https://sympathie.vercel.app
+#
+# The free plan sleeps when idle and cannot keep a disk. A paid commercial
+# launch needs a paid instance plus a persistent disk. Do not change the plan
+# here until the owner decides to spend money.
 #
 # Vercel (Root Directory = web), set before building:
 #   VITE_WS_BASE=wss://sympathie.onrender.com
@@ -31,4 +38,10 @@ services:
       - key: PINTEREST_ACCESS_TOKEN
         sync: false
       - key: DATA_DIR
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: PUBLIC_ORIGIN
         sync: false

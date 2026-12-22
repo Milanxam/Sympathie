@@ -48,38 +48,23 @@ function StoryCard({ kicker, title, body }) {
   );
 }
 
-function shareText(t, { rounds, ranked, stories }) {
+function shareText(t, { rounds, ranked, storyCards }) {
   const lines = [t("over.shareLead"), t("over.subtitle", { rounds })];
   ranked.forEach((p, i) => {
     lines.push(`${i + 1}. ${displayName(p)} — ${t("over.points", { score: p.score })}`);
   });
-  if (stories.knows) {
-    lines.push(
-      `${t("over.knowsKicker")}: ${t("over.knowsTitle", {
-        a: stories.knows.knowerName,
-        b: stories.knows.knownName,
-      })}`
-    );
-  }
-  if (stories.most) {
-    lines.push(
-      `${t("over.syncKicker")}: ${t("over.syncTitle", { a: stories.most.aName, b: stories.most.bName })}`
-    );
-  }
-  if (stories.least) {
-    lines.push(
-      `${t("over.driftKicker")}: ${t("over.driftTitle", { a: stories.least.aName, b: stories.least.bName })}`
-    );
-  }
+  storyCards.forEach((card) => {
+    lines.push(`${card.kicker}: ${card.title}`);
+  });
   return lines.join("\n");
 }
 
-async function posterBlob({ title, subtitle, ranked, stories, t }) {
+async function posterBlob({ title, subtitle, ranked, storyCards }) {
   const canvas = document.createElement("canvas");
   const width = 1080;
   const row = 78;
   const storyH = 150;
-  const storyCount = [stories.knows, stories.most, stories.least].filter(Boolean).length;
+  const storyCount = storyCards.length;
   const height = 280 + ranked.length * row + storyCount * storyH + 80;
   canvas.width = width;
   canvas.height = height;
@@ -116,20 +101,9 @@ async function posterBlob({ title, subtitle, ranked, stories, t }) {
     y += row;
   });
 
-  const cards = [];
-  if (stories.knows) {
-    cards.push([
-      t("over.knowsKicker"),
-      t("over.knowsTitle", { a: stories.knows.knowerName, b: stories.knows.knownName }),
-    ]);
-  }
-  if (stories.most) {
-    cards.push([t("over.syncKicker"), t("over.syncTitle", { a: stories.most.aName, b: stories.most.bName })]);
-  }
-  if (stories.least) {
-    cards.push([t("over.driftKicker"), t("over.driftTitle", { a: stories.least.aName, b: stories.least.bName })]);
-  }
-  cards.forEach(([kicker, line]) => {
+  storyCards.forEach((card) => {
+    const kicker = card.kicker;
+    const line = card.title;
     y += 16;
     ctx.fillStyle = surface;
     roundRect(ctx, 48, y, width - 96, 120, 22);
@@ -160,32 +134,16 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
   const { t } = useI18n();
   const playerTones = usePlayerTones();
   const ranked = useMemo(() => seatedRanking(state.players), [state.players]);
-  const stories = useMemo(() => tableStories(state.bonds), [state.bonds]);
-  const storyCards = useMemo(() => {
-    const cards = [];
-    if (stories.knows) {
-      cards.push({
-        kicker: t("over.knowsKicker"),
-        title: t("over.knowsTitle", { a: stories.knows.knowerName, b: stories.knows.knownName }),
-        body: t("over.knowsBody", { n: stories.knows.matches, total: stories.knows.spots }),
-      });
-    }
-    if (stories.most) {
-      cards.push({
-        kicker: t("over.syncKicker"),
-        title: t("over.syncTitle", { a: stories.most.aName, b: stories.most.bName }),
-        body: t("over.syncBody", { n: stories.most.matches, total: stories.most.spots }),
-      });
-    }
-    if (stories.least) {
-      cards.push({
-        kicker: t("over.driftKicker"),
-        title: t("over.driftTitle", { a: stories.least.aName, b: stories.least.bName }),
-        body: t("over.driftBody", { n: stories.least.matches, total: stories.least.spots }),
-      });
-    }
-    return cards;
-  }, [stories, t]);
+  const stories = useMemo(() => tableStories(state.bonds, state.deckBonds), [state.bonds, state.deckBonds]);
+  const storyCards = useMemo(
+    () =>
+      stories.map((story) => ({
+        kicker: t(story.kicker, story.vars),
+        title: t(story.title, story.vars),
+        body: t(story.body, story.vars),
+      })),
+    [stories, t]
+  );
 
   const me = ranked.find((p) => p.id === myId);
   const winner = ranked[0];
@@ -194,15 +152,14 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
   const [sharing, setSharing] = useState(false);
   const [shareNote, setShareNote] = useState("");
 
-  const text = shareText(t, { rounds: state.round, ranked, stories });
+  const text = shareText(t, { rounds: state.round, ranked, storyCards });
 
   async function shareResults() {
     const blob = await posterBlob({
       title: t("over.shareScreen"),
       subtitle: t("over.subtitle", { rounds: state.round }),
       ranked,
-      stories,
-      t,
+      storyCards,
     });
     const file = blob ? new File([blob], "sympathie-results.png", { type: "image/png" }) : null;
     try {
@@ -232,8 +189,7 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
       title: t("over.shareScreen"),
       subtitle: t("over.subtitle", { rounds: state.round }),
       ranked,
-      stories,
-      t,
+      storyCards,
     });
     if (!blob) return;
     const url = URL.createObjectURL(blob);

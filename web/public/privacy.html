@@ -59,6 +59,9 @@
           Game traffic goes to the Sympathie server. If you search Pinterest or
           public boards, the server contacts those services to fetch pictures.
           Login codes are sent by email when a mail server is configured.
+          If you subscribe to Premium, Stripe processes the payment. The game
+          server stores the Stripe customer and subscription ids so Premium can
+          stay in sync. Card numbers are not stored on the game server.
           Hosting providers process the data only to run the service.
         </p>
 
@@ -66,14 +69,16 @@
         <p>
           Live game state is temporary. Uploaded photos remain on the server
           until they are no longer needed for saved decks or rooms. Account
-          email, sessions, and saved decks stay until you delete the account.
+          email, sessions, saved decks, and billing ids stay until you delete
+          the account. Stripe keeps payment records under its own policy.
         </p>
 
         <h2>Your choices</h2>
         <p>
           You can play without an account. If you have an account, you can
           delete it in the app: sign in, then tap <strong>Delete account</strong>.
-          Deletion removes the email, sessions, and decks saved on that account.
+          Deletion cancels an active Premium subscription, then removes the
+          email, sessions, and decks saved on that account.
           You can also start from
           <a href="/delete-account.html">the account deletion page</a>.
         </p>

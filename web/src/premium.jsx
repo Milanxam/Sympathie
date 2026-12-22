@@ -1,13 +1,18 @@
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { Check, X } from "lucide-react";
 import { useAuth } from "./auth.js";
+import { useFeatures } from "./features.js";
 import { useI18n } from "./i18n.js";
 
 const PremiumContext = createContext(null);
 
 export function PremiumProvider({ children }) {
+  const { premiumEnabled } = useFeatures();
   const [open, setOpen] = useState(false);
-  const openPremium = useCallback(() => setOpen(true), []);
+  const openPremium = useCallback(() => {
+    if (!premiumEnabled) return;
+    setOpen(true);
+  }, [premiumEnabled]);
   const closePremium = useCallback(() => setOpen(false), []);
   const value = useMemo(
     () => ({ open, openPremium, closePremium }),
@@ -16,7 +21,7 @@ export function PremiumProvider({ children }) {
   return (
     <PremiumContext.Provider value={value}>
       {children}
-      {open && <PremiumSheet onClose={closePremium} />}
+      {premiumEnabled && open && <PremiumSheet onClose={closePremium} />}
     </PremiumContext.Provider>
   );
 }

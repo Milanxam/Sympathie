@@ -688,7 +688,7 @@ export default {
   "premium.checkoutFailed": "Checkout could not start. Try again.",
   "premium.confirmFailed": "The payment could not be confirmed. If you paid, open the account again.",
   "premium.unlocked": "Premium subscription is on for this account.",
-  "lobby.roomFull": "This room is full. It can have {limit} players.",
+  "lobby.roomFull": "Ruang ini penuh. Maksimal {limit} pemain.",
   "premium.manage": "Manage subscription",
   "premium.portalFailed": "The subscription page could not open. Try again.",
   "premium.previewPrompts": "Example prompts",
@@ -717,4 +717,7 @@ export default {
   "pin.premiumCap": "Premium searches go up to 200 pictures.",
   "pin.needPremium": "Get more than 100 pictures with Premium",
   "deck.needPremium": "More than 100 cards is Premium",
+  "game.joinSlow": "Server game lama menjawab. Jika sedang tidur, tunggu sebentar dan biarkan halaman ini terbuka.",
+  "deck.uploadFailed": "Foto itu tidak bisa diunggah. Periksa koneksi lalu coba lagi.",
+  "deck.uploadPartial": "{done} dari {total} foto ditambahkan. Sisanya gagal.",
 };

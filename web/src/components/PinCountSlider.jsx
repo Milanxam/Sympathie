@@ -1,5 +1,6 @@
 import { useI18n } from "../i18n.js";
 import { useAuth } from "../auth.js";
+import { useFeatures } from "../features.js";
 
 export const PIN_COUNT_DEFAULT = 80;
 export const PIN_COUNT_MIN = 10;
@@ -10,8 +11,11 @@ export const PIN_COUNT_MAX = 200;
 export default function PinCountSlider({ value, onChange, disabled }) {
   const { t } = useI18n();
   const { premium } = useAuth();
-  const span = PIN_COUNT_MAX - PIN_COUNT_MIN;
-  const freeStop = ((PIN_COUNT_FREE - PIN_COUNT_MIN) / span) * 100;
+  const { premiumEnabled } = useFeatures();
+  const premiumOn = premiumEnabled && premium;
+  const cap = premiumEnabled ? PIN_COUNT_MAX : PIN_COUNT_FREE;
+  const span = cap - PIN_COUNT_MIN;
+  const freeStop = ((Math.min(PIN_COUNT_FREE, cap) - PIN_COUNT_MIN) / span) * 100;
   const valueStop = ((value - PIN_COUNT_MIN) / span) * 100;
   const freeFill = "var(--color-success-soft)";
   const premiumFill = "var(--color-chart-1)";
@@ -30,13 +34,13 @@ export default function PinCountSlider({ value, onChange, disabled }) {
         <input
           type="range"
           min={PIN_COUNT_MIN}
-          max={PIN_COUNT_MAX}
+          max={cap}
           step={5}
           value={value}
           disabled={disabled}
           onChange={(e) => onChange(Number(e.target.value))}
           aria-valuemin={PIN_COUNT_MIN}
-          aria-valuemax={PIN_COUNT_MAX}
+          aria-valuemax={cap}
           aria-valuenow={value}
           aria-label={t("pin.countLabel")}
           className={`pin-count-slider mt-1 w-full ${value > PIN_COUNT_FREE ? "pin-count-slider-premium" : ""}`}
@@ -44,7 +48,7 @@ export default function PinCountSlider({ value, onChange, disabled }) {
         />
       </label>
       <p className="mt-1 text-[11px] leading-snug text-muted">
-        {premium ? t("pin.premiumCap") : t("pin.freeCap")}
+        {premiumOn ? t("pin.premiumCap") : t("pin.freeCap")}
       </p>
     </div>
   );
