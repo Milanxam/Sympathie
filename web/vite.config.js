@@ -88,6 +88,7 @@ export default defineConfig({
       "/auth": "http://localhost:8080",
       "/library": "http://localhost:8080",
       "/billing": "http://localhost:8080",
+      "/features": "http://localhost:8080",
     },
   },
 });

@@ -19,6 +19,10 @@ func handleBillingCheckout(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	if !premiumEnabled {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "premium_off"})
+		return
+	}
 	user, ok := accountFromRequest(r)
 	if !ok {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "auth"})
@@ -78,6 +82,10 @@ func handleBillingConfirm(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	if !premiumEnabled {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "premium_off"})
+		return
+	}
 	user, ok := accountFromRequest(r)
 	if !ok {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "auth"})
@@ -130,6 +138,10 @@ func handleBillingPortal(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	if !premiumEnabled {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "premium_off"})
+		return
+	}
 	user, ok := accountFromRequest(r)
 	if !ok {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "auth"})
@@ -165,6 +177,9 @@ func handleBillingPortal(w http.ResponseWriter, r *http.Request) {
 // subscription. A one-time Premium flag from the earlier prototype does not
 // count. If Stripe cannot be reached, the last saved flag stays as it is.
 func refreshPremium(user account) bool {
+	if !premiumEnabled {
+		return false
+	}
 	_, subscriptionID := accounts.billingIDs(user)
 	secret := strings.TrimSpace(os.Getenv("STRIPE_SECRET_KEY"))
 	if subscriptionID == "" {
