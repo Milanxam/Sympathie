@@ -34,8 +34,15 @@ func TestFreeDeckLimitStopsNewSaves(t *testing.T) {
 	if err := st.setPremium(user.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := st.saveDeck(user, "deck-extra", "Extra", "", cards); err != nil {
-		t.Fatal(err)
+	_, err = st.saveDeck(user, "deck-extra", "Extra", "", cards)
+	if premiumEnabled {
+		if err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	if err != errDeckLimit {
+		t.Fatalf("premium is hidden, so the free deck limit should stay, got %v", err)
 	}
 }
 

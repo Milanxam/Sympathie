@@ -1,5 +1,6 @@
 import { useI18n } from "../i18n.js";
 import { useAuth } from "../auth.js";
+import { useFeatures } from "../features.js";
 import { usePremiumSheet } from "../premium.jsx";
 
 export const PIN_COUNT_DEFAULT = 80;
@@ -11,8 +12,11 @@ export const PIN_COUNT_MAX = 200;
 export default function PinCountSlider({ value, onChange, disabled }) {
   const { t } = useI18n();
   const { premium } = useAuth();
+  const { premiumEnabled } = useFeatures();
   const { openPremium } = usePremiumSheet();
-  const overFree = !premium && value > PIN_COUNT_FREE;
+  const premiumOn = premiumEnabled && premium;
+  const cap = premiumEnabled ? PIN_COUNT_MAX : PIN_COUNT_FREE;
+  const overFree = premiumEnabled && !premium && value > PIN_COUNT_FREE;
   return (
     <div className="mb-2">
       <label className="block text-xs font-semibold text-soft">
@@ -23,7 +27,7 @@ export default function PinCountSlider({ value, onChange, disabled }) {
         <input
           type="range"
           min={PIN_COUNT_MIN}
-          max={PIN_COUNT_MAX}
+          max={cap}
           step={5}
           value={value}
           disabled={disabled}
@@ -36,7 +40,7 @@ export default function PinCountSlider({ value, onChange, disabled }) {
         />
       </label>
       <p className="mt-1 text-[11px] leading-snug text-muted">
-        {premium ? t("pin.premiumCap") : t("pin.freeCap")}
+        {premiumOn ? t("pin.premiumCap") : t("pin.freeCap")}
       </p>
       {overFree && (
         <button

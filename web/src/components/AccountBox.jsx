@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "../auth.js";
 import { useI18n } from "../i18n.js";
+import { useFeatures } from "../features.js";
 import { usePremiumSheet } from "../premium.jsx";
 
 // Sign-in is an email plus a 6-digit code. On localhost, with no mail server
@@ -9,6 +10,7 @@ export default function AccountBox({ quiet = false, bare = false }) {
   const { t } = useI18n();
   const { email, premium, playerLimit, deckLimit, requestCode, verify, logout, deleteAccount, openPortal } = useAuth();
   const { openPremium } = usePremiumSheet();
+  const { premiumEnabled } = useFeatures();
   const [payError, setPayError] = useState("");
   const [address, setAddress] = useState("");
   const [code, setCode] = useState("");
@@ -93,11 +95,11 @@ export default function AccountBox({ quiet = false, bare = false }) {
           </span>
         </div>
         <p className="text-left text-xs leading-relaxed text-muted">
-          {premium
+          {premiumEnabled && premium
             ? t("premium.active", { players: playerLimit, decks: deckLimit })
             : t("premium.free", { players: playerLimit, decks: deckLimit })}
         </p>
-        {!premium && (
+        {premiumEnabled && !premium && (
           <button
             type="button"
             onClick={openPremium}
@@ -106,7 +108,7 @@ export default function AccountBox({ quiet = false, bare = false }) {
             {t("premium.buy")}
           </button>
         )}
-        {premium && (
+        {premiumEnabled && premium && (
           <button
             type="button"
             onClick={async () => {
