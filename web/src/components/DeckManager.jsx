@@ -52,7 +52,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   const editing = decks.find((d) => d.id === editingId);
 
   useEffect(() => {
-    if (!premiumPreviewId || premium) return undefined;
+    if (!premiumEnabled || !premiumPreviewId || premium) return undefined;
     let settle = 0;
     const timer = window.setTimeout(() => {
       const card = previewRef.current;
@@ -78,7 +78,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       window.clearTimeout(timer);
       window.clearTimeout(settle);
     };
-  }, [premiumPreviewId, premium]);
+  }, [premiumEnabled, premiumPreviewId, premium]);
 
   async function pullSavedDecks() {
     if (!email) return;
@@ -452,6 +452,65 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     decks.flatMap((deck) => [deck.name, deck.id, deck.presetId, scenarioIdForDeck(deck)].filter(Boolean))
   );
   const deckTones = assignTones(decks.map((d) => d.id), deckToneOrder);
+  const readyPresets = [
+    { id: PEOPLE_DECK_ID, icon: "👥", name: t("deck.people"), people: true },
+    ...emojiDeckPresets(lang),
+    ...scenarioDeckPresets(lang),
+  ];
+  const freePresets = readyPresets.map((preset, index) => ({ preset, index })).filter(({ preset }) => !preset.premium);
+  const premiumPresets = premiumEnabled
+    ? readyPresets.map((preset, index) => ({ preset, index })).filter(({ preset }) => preset.premium)
+    : [];
+  const renderReadyPreset = (preset, index) => {
+    const added = preset.people ? peopleOn : usedPresetIds.has(preset.id) || usedPresetIds.has(preset.name);
+    const previewing = Boolean(premiumEnabled && preset.premium && !premium && premiumPreviewId === preset.id);
+    const tone = swatches[index % swatches.length];
+    return (
+      <button
+        key={preset.id}
+        type="button"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={(e) => {
+          if (premiumEnabled && preset.premium && !premium) {
+            setSaveNote("");
+            setPremiumPreviewId((current) => (current === preset.id ? "" : preset.id));
+            return;
+          }
+          setPremiumPreviewId("");
+          if (preset.people) {
+            const anchor = e.currentTarget;
+            keepScroll(() => {
+              if (peopleOn) {
+                const next = decks.filter((d) => d.id !== PEOPLE_DECK_ID);
+                commit(next, activeDeckId === PEOPLE_DECK_ID ? next[0]?.id || "" : activeDeckId);
+                return;
+              }
+              const deck = peopleDeckFromPlayers(players, lang);
+              commit([...decks, deck], activeDeckId || deck.id);
+            }, anchor);
+            return;
+          }
+          addEmojiDeck(preset, e.currentTarget);
+        }}
+        disabled={!!uploading}
+        aria-pressed={added || previewing}
+        style={{
+          backgroundColor: added ? `color-mix(in srgb, ${tone} 58%, #c9c4b6)` : tone,
+          opacity: added ? 0.78 : 1,
+        }}
+        className={`inline-flex min-h-11 items-center rounded-full px-3 py-2 text-sm font-bold text-primary ${
+          previewing ? "ring-2 ring-[var(--color-accent-text)]" : "ring-1 ring-border"
+        }`}
+      >
+        {added && <Check className="mr-1 h-3.5 w-3.5 shrink-0 text-success" aria-hidden />}
+        <span className="mr-1.5" aria-hidden>
+          {preset.icon}
+        </span>
+        {preset.name}
+        {premiumEnabled && preset.premium && !premium ? " · " + t("premium.badge") : ""}
+      </button>
+    );
+  };
   return (
     <>
     <div className="paper rounded-2xl p-4">
@@ -469,7 +528,10 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
               <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => commit(decks, d.id)}
+                  onClick={() => {
+                    setPremiumPreviewId("");
+                    commit(decks, d.id);
+                  }}
                   className="flex min-h-11 min-w-0 flex-1 touch-manipulation items-center gap-2 rounded-lg text-left"
                 >
                   <span
@@ -553,57 +615,19 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
         >
           <p className="mb-3 text-center text-xs leading-relaxed text-muted">{t("deck.readyHint")}</p>
           <div className="flex flex-wrap justify-center gap-2">
-            {[
-              { id: PEOPLE_DECK_ID, icon: "👥", name: t("deck.people"), people: true },
-              ...emojiDeckPresets(lang),
-              ...scenarioDeckPresets(lang).filter((preset) => premiumEnabled || !preset.premium),
-            ].map((preset, index) => {
-              const added = preset.people ? peopleOn : usedPresetIds.has(preset.id) || usedPresetIds.has(preset.name);
-              const tone = swatches[index % swatches.length];
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={(e) => {
-                    if (premiumEnabled && preset.premium && !premium) {
-                      setSaveNote("");
-                      setPremiumPreviewId((current) => (current === preset.id ? "" : preset.id));
-                      return;
-                    }
-                    if (preset.people) {
-                      const anchor = e.currentTarget;
-                      keepScroll(() => {
-                        if (peopleOn) {
-                          const next = decks.filter((d) => d.id !== PEOPLE_DECK_ID);
-                          commit(next, activeDeckId === PEOPLE_DECK_ID ? next[0]?.id || "" : activeDeckId);
-                          return;
-                        }
-                        const deck = peopleDeckFromPlayers(players, lang);
-                        commit([...decks, deck], activeDeckId || deck.id);
-                      }, anchor);
-                      return;
-                    }
-                    addEmojiDeck(preset, e.currentTarget);
-                  }}
-                  disabled={!!uploading}
-                  aria-pressed={added}
-                  style={{
-                    backgroundColor: added ? `color-mix(in srgb, ${tone} 58%, #c9c4b6)` : tone,
-                    opacity: added ? 0.78 : 1,
-                  }}
-                  className="inline-flex min-h-11 items-center rounded-full px-3 py-2 text-sm font-bold text-primary ring-1 ring-border"
-                >
-                  {added && <Check className="mr-1 h-3.5 w-3.5 shrink-0 text-success" aria-hidden />}
-                  <span className="mr-1.5" aria-hidden>
-                    {preset.icon}
-                  </span>
-                  {preset.name}
-                  {premiumEnabled && preset.premium && !premium ? " · " + t("premium.badge") : ""}
-                </button>
-              );
-            })}
+            {freePresets.map(({ preset, index }) => renderReadyPreset(preset, index))}
           </div>
+          {premiumEnabled && premiumPresets.length > 0 && (
+            <section className="mt-3" aria-labelledby="ready-premium-heading">
+              <div className="mb-3 border-t border-border" role="separator" />
+              <h3 id="ready-premium-heading" className="mb-2 text-center text-xs font-bold text-muted">
+                {t("premium.rowPremiumDecks")}
+              </h3>
+              <div className="flex flex-wrap justify-center gap-2">
+                {premiumPresets.map(({ preset, index }) => renderReadyPreset(preset, index))}
+              </div>
+            </section>
+          )}
           {premiumEnabled && premiumPreview && !premium && (
             <div ref={previewRef} className="mt-3 rounded-2xl bg-surface px-3 py-3 text-left ring-1 ring-border">
               <p className="text-center text-sm font-bold text-primary">
