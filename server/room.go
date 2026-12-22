@@ -69,6 +69,8 @@ type Bond struct {
 	Matches    int    `json:"matches"`
 	Spots      int    `json:"spots"`
 	Rounds     int    `json:"rounds"`
+	DeckID     string `json:"deckId,omitempty"`
+	DeckName   string `json:"deckName,omitempty"`
 }
 
 // Callout is a player challenging one of the chooser's picks during the reveal;
@@ -95,6 +97,7 @@ type GameState struct {
 	Result       *Result             `json:"result"`
 	Callouts     []Callout           `json:"callouts"`
 	Bonds        []Bond              `json:"bonds"`
+	DeckBonds    []Bond              `json:"deckBonds"`
 	Mode         string              `json:"mode"` // "classic" | "personal"
 	MaxPlayers   int                 `json:"maxPlayers"`
 	Premium      bool                `json:"premium"`
@@ -144,7 +147,10 @@ type Room struct {
 	activeDeckID string
 	lockedIn     map[string][]string
 	result       *Result
-	bonds        map[string]*Bond // knower + known, accumulated across rounds
+	bonds         map[string]*Bond // knower + known, accumulated across rounds
+	deckBonds     map[string]*Bond // same pairs, split by the deck used that round
+	roundDeckID   string
+	roundDeckName string
 	knownNames   map[string]string
 	callouts     []Callout
 	calloutSeq   int
@@ -182,6 +188,7 @@ func NewRoom(code string, onEmpty func()) *Room {
 		graceGen:   make(map[string]int),
 		lockedIn:   make(map[string][]string),
 		bonds:      make(map[string]*Bond),
+		deckBonds:  make(map[string]*Bond),
 		knownNames: make(map[string]string),
 		phase:      "lobby",
 		mode:       "classic",
@@ -479,6 +486,7 @@ func (r *Room) handle(e envelope) {
 		}
 		r.prompt = clipRunes(prompt, 200)
 		r.cards = cards
+		r.rememberRoundDeck(e.msg.DeckID)
 		r.lockedIn = make(map[string][]string)
 		r.result = nil
 		r.callouts = nil
@@ -755,6 +763,8 @@ func (r *Room) advanceRound() {
 	r.rankerID = next
 	r.prompt = ""
 	r.cards = nil
+	r.roundDeckID = ""
+	r.roundDeckName = ""
 	r.lockedIn = make(map[string][]string)
 	r.result = nil
 	r.callouts = nil
@@ -826,6 +836,7 @@ func (r *Room) maybeFinalize() {
 		}
 		if n > 0 && len(order) > 0 {
 			r.recordBond(pid, r.rankerID, s, n)
+			r.recordDeckBond(pid, r.rankerID, s, n)
 		}
 	}
 
@@ -860,6 +871,8 @@ func (r *Room) finalizePersonal() {
 			}
 			r.recordBond(a, b, s, spots)
 			r.recordBond(b, a, s, spots)
+			r.recordDeckBond(a, b, s, spots)
+			r.recordDeckBond(b, a, s, spots)
 		}
 	}
 	for pid, p := range r.players {
@@ -880,16 +893,57 @@ func (r *Room) playerName(id string) string {
 	return "Player"
 }
 
+// rememberRoundDeck records which deck this round used, so the final stories
+// can say who was in sync on Animals, Food, or another deck.
+func (r *Room) rememberRoundDeck(deckID string) {
+	deckID = strings.TrimSpace(deckID)
+	if name := r.deckName(deckID); name != "" {
+		r.roundDeckID = deckID
+		r.roundDeckName = name
+		return
+	}
+	if name := r.deckName(r.activeDeckID); name != "" {
+		r.roundDeckID = r.activeDeckID
+		r.roundDeckName = name
+		return
+	}
+	r.roundDeckID = ""
+	r.roundDeckName = ""
+}
+
+func (r *Room) deckName(id string) string {
+	if id == "" {
+		return ""
+	}
+	for _, deck := range r.decks {
+		if deck.ID == id {
+			return deck.Name
+		}
+	}
+	return ""
+}
+
 // recordBond adds one round of matching spots between two players.
 func (r *Room) recordBond(knower, known string, matches, spots int) {
+	r.addBond(r.bonds, knower+"\x00"+known, knower, known, matches, spots, "", "")
+}
+
+func (r *Room) recordDeckBond(knower, known string, matches, spots int) {
+	if r.roundDeckName == "" {
+		return
+	}
+	key := knower + "\x00" + known + "\x00" + r.roundDeckID
+	r.addBond(r.deckBonds, key, knower, known, matches, spots, r.roundDeckID, r.roundDeckName)
+}
+
+func (r *Room) addBond(store map[string]*Bond, key, knower, known string, matches, spots int, deckID, deckName string) {
 	if knower == "" || known == "" || knower == known || spots <= 0 {
 		return
 	}
-	key := knower + "\x00" + known
-	bond := r.bonds[key]
+	bond := store[key]
 	if bond == nil {
-		bond = &Bond{Knower: knower, Known: known}
-		r.bonds[key] = bond
+		bond = &Bond{Knower: knower, Known: known, DeckID: deckID, DeckName: deckName}
+		store[key] = bond
 	}
 	bond.KnowerName = r.playerName(knower)
 	bond.KnownName = r.playerName(known)
@@ -899,14 +953,25 @@ func (r *Room) recordBond(knower, known string, matches, spots int) {
 }
 
 func (r *Room) bondList() []Bond {
-	out := make([]Bond, 0, len(r.bonds))
-	for _, bond := range r.bonds {
+	return bondValues(r.bonds, r.playerName)
+}
+
+func (r *Room) deckBondList() []Bond {
+	return bondValues(r.deckBonds, r.playerName)
+}
+
+func bondValues(store map[string]*Bond, nameOf func(string) string) []Bond {
+	out := make([]Bond, 0, len(store))
+	for _, bond := range store {
 		cp := *bond
-		cp.KnowerName = r.playerName(bond.Knower)
-		cp.KnownName = r.playerName(bond.Known)
+		cp.KnowerName = nameOf(bond.Knower)
+		cp.KnownName = nameOf(bond.Known)
 		out = append(out, cp)
 	}
 	sort.Slice(out, func(i, j int) bool {
+		if out[i].DeckID != out[j].DeckID {
+			return out[i].DeckID < out[j].DeckID
+		}
 		if out[i].Knower != out[j].Knower {
 			return out[i].Knower < out[j].Knower
 		}
@@ -968,7 +1033,7 @@ func (r *Room) snapshot() []byte {
 		Phase: r.phase, HostID: r.hostID, RankerID: r.chooserID(), Round: r.round,
 		Prompt: r.prompt, Players: players, Cards: r.cards,
 		Decks: r.decks, ActiveDeckID: r.activeDeckID,
-		LockedIn: locked, Result: r.result, Callouts: callouts, Bonds: r.bondList(), Mode: mode,
+		LockedIn: locked, Result: r.result, Callouts: callouts, Bonds: r.bondList(), DeckBonds: r.deckBondList(), Mode: mode,
 		MaxPlayers: r.maxPlayers, Premium: r.hostPremium,
 	}
 	data, err := json.Marshal(map[string]any{"type": "state", "state": state})
