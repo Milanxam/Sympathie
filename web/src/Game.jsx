@@ -1,5 +1,4 @@
-import { Component } from "react";
-import { useEffect } from "react";
+import { Component, useEffect, useState } from "react";
 import { useGame } from "./useGame.js";
 import { useAuth } from "./auth.js";
 import { useI18n } from "./i18n.js";
@@ -91,6 +90,16 @@ export default function Game({ code, name, playerId, onLeave }) {
   const game = useGame(code, name, playerId);
   const { state, status, roomFull } = game;
   const { email, premium } = useAuth();
+  const [joinSlow, setJoinSlow] = useState(false);
+
+  useEffect(() => {
+    if (state || roomFull) {
+      setJoinSlow(false);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setJoinSlow(true), 8000);
+    return () => window.clearTimeout(timer);
+  }, [state, roomFull]);
 
   useEffect(() => {
     if (email) game.identify();
@@ -134,6 +143,11 @@ export default function Game({ code, name, playerId, onLeave }) {
               <Spinner />
               {t("game.joining", { code })}
             </p>
+            {joinSlow && (
+              <p role="status" className="max-w-xs text-center text-sm leading-relaxed text-muted">
+                {t("game.joinSlow")}
+              </p>
+            )}
             <button
               type="button"
               onClick={handleLeave}

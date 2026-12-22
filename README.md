@@ -150,8 +150,11 @@ the site when the Render address changes.
 1. **Render.** Use the blueprint in `render.yaml`, or open the existing service
    and deploy this repo with root directory `server`. In Environment, set:
    - `ALLOWED_ORIGINS` = `https://<your-app>.vercel.app` (no `*`)
+   - `PUBLIC_ORIGIN` = the same public site, used when Checkout has no browser origin
    - `RESEND_API_KEY` and `RESEND_FROM` so login codes are emailed
    - `PINTEREST_ACCESS_TOKEN` if keyword search should use that token
+   - `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` before charging for Premium
+     Point the Stripe webhook at `https://<render-host>/billing/webhook`.
    The free instance sleeps when idle and its disk is replaced on a new
    deploy, which clears accounts and pictures. To keep them, add a Render disk
    mounted at `/var/data` and set `DATA_DIR=/var/data`.
@@ -234,8 +237,15 @@ The native build talks to `https://sympathie.onrender.com`. Privacy, support,
 and account-deletion pages live at `/privacy.html`, `/support.html`, and
 `/delete-account.html`.
 
-## Production hardening (TODO)
+## Production hardening
 
-- Restrict `CheckOrigin` to your frontend origin.
-- Rate-limit room creation and uploads.
-- The join code is validated to 4 digits; consider collision/abuse handling.
+- `ALLOWED_ORIGINS` must list the public site. On Render a `*` origin is ignored.
+- Uploads, login, image import, and websocket connects are rate-limited per client IP.
+  Behind Render the server reads the proxy client IP.
+- Login codes lock after 5 failed attempts, including across a new code request
+  while the old code is still valid.
+- Account deletion cancels a stored Stripe subscription before the account is removed.
+- Stripe webhooks at `/billing/webhook` keep Premium in sync after checkout,
+  renewal, and cancellation. Set `STRIPE_WEBHOOK_SECRET` on the server.
+- The join code is still 4 digits. Collision and guessing remain possible;
+  rooms live only in memory on one instance.

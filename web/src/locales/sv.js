@@ -688,7 +688,7 @@ export default {
   "premium.checkoutFailed": "Checkout could not start. Try again.",
   "premium.confirmFailed": "The payment could not be confirmed. If you paid, open the account again.",
   "premium.unlocked": "Premium subscription is on for this account.",
-  "lobby.roomFull": "This room is full. It can have {limit} players.",
+  "lobby.roomFull": "Det här rummet är fullt. Det kan ha {limit} spelare.",
   "premium.manage": "Manage subscription",
   "premium.portalFailed": "The subscription page could not open. Try again.",
   "premium.previewPrompts": "Example prompts",
@@ -715,4 +715,7 @@ export default {
   "pin.freeCap": "Free searches go up to 100 pictures.",
   "pin.premiumCap": "Premium searches go up to 200 pictures.",
   "pin.needPremium": "More than 100 pictures is Premium",
+  "game.joinSlow": "Spelservern tar tid på sig att svara. Om den vilade, vänta en stund och låt sidan vara öppen.",
+  "deck.uploadFailed": "Bilderna kunde inte laddas upp. Kontrollera anslutningen och försök igen.",
+  "deck.uploadPartial": "{done} av {total} bilder lades till. Resten misslyckades.",
 };

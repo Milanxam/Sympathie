@@ -688,7 +688,7 @@ export default {
   "premium.checkoutFailed": "Checkout could not start. Try again.",
   "premium.confirmFailed": "The payment could not be confirmed. If you paid, open the account again.",
   "premium.unlocked": "Premium subscription is on for this account.",
-  "lobby.roomFull": "This room is full. It can have {limit} players.",
+  "lobby.roomFull": "Phòng này đã đầy. Phòng chứa được {limit} người chơi.",
   "premium.manage": "Manage subscription",
   "premium.portalFailed": "The subscription page could not open. Try again.",
   "premium.previewPrompts": "Example prompts",
@@ -715,4 +715,7 @@ export default {
   "pin.freeCap": "Free searches go up to 100 pictures.",
   "pin.premiumCap": "Premium searches go up to 200 pictures.",
   "pin.needPremium": "More than 100 pictures is Premium",
+  "game.joinSlow": "Máy chủ trò chơi đang phản hồi chậm. Nếu máy chủ vừa ngủ, hãy đợi một lát và giữ trang này mở.",
+  "deck.uploadFailed": "Không tải lên được những ảnh đó. Kiểm tra kết nối rồi thử lại.",
+  "deck.uploadPartial": "Đã thêm {done}/{total} ảnh. Phần còn lại bị lỗi.",
 };

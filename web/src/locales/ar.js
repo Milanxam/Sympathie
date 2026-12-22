@@ -688,7 +688,7 @@ export default {
   "premium.checkoutFailed": "Checkout could not start. Try again.",
   "premium.confirmFailed": "The payment could not be confirmed. If you paid, open the account again.",
   "premium.unlocked": "Premium subscription is on for this account.",
-  "lobby.roomFull": "This room is full. It can have {limit} players.",
+  "lobby.roomFull": "هذه الغرفة ممتلئة. يمكن أن تضم {limit} لاعبين.",
   "premium.manage": "Manage subscription",
   "premium.portalFailed": "The subscription page could not open. Try again.",
   "premium.previewPrompts": "Example prompts",
@@ -715,4 +715,7 @@ export default {
   "pin.freeCap": "Free searches go up to 100 pictures.",
   "pin.premiumCap": "Premium searches go up to 200 pictures.",
   "pin.needPremium": "More than 100 pictures is Premium",
+  "game.joinSlow": "خادم اللعبة يتأخر في الرد. إذا كان في وضع السكون، انتظر قليلاً واترك هذه الصفحة مفتوحة.",
+  "deck.uploadFailed": "تعذر رفع تلك الصور. تحقق من الاتصال وحاول مرة أخرى.",
+  "deck.uploadPartial": "تمت إضافة {done} من {total} صور. فشل الباقي.",
 };

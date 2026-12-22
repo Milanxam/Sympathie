@@ -142,9 +142,16 @@ func (s *Store) saveLoginCode(email string) (string, error) {
 			code_hash=excluded.code_hash,
 			salt=excluded.salt,
 			expires_at=excluded.expires_at,
-			attempts=0
-	`, email, hash, salt, expires)
+			attempts=CASE WHEN login_codes.expires_at < ? THEN 0 ELSE login_codes.attempts END
+	`, email, hash, salt, expires, time.Now().Unix())
 	return code, err
+}
+
+func (s *Store) loginCodeLocked(email string) bool {
+	var expires int64
+	var attempts int
+	err := s.db.QueryRow(`SELECT expires_at, attempts FROM login_codes WHERE email=?`, email).Scan(&expires, &attempts)
+	return err == nil && time.Now().Unix() <= expires && attempts >= 5
 }
 
 func (s *Store) verifyLoginCode(email, code string) bool {
@@ -253,12 +260,47 @@ func (s *Store) saveSubscription(userID, customerID, subscriptionID string) erro
 	return err
 }
 
+func (s *Store) saveSubscriptionIDs(userID, customerID, subscriptionID string) error {
+	_, err := s.db.Exec(
+		`UPDATE users SET stripe_customer=?, stripe_subscription=? WHERE id=?`,
+		customerID, subscriptionID, userID,
+	)
+	return err
+}
+
 func (s *Store) billingIDs(user account) (string, string) {
 	var customer, subscription sql.NullString
 	_ = s.db.QueryRow(
 		`SELECT stripe_customer, stripe_subscription FROM users WHERE id=?`, user.ID,
 	).Scan(&customer, &subscription)
 	return customer.String, subscription.String
+}
+
+func (s *Store) userByID(id string) (account, error) {
+	var a account
+	err := s.db.QueryRow(`SELECT id, email FROM users WHERE id=?`, id).Scan(&a.ID, &a.Email)
+	return a, err
+}
+
+func (s *Store) userByStripe(customerID, subscriptionID string) (account, error) {
+	var a account
+	var err error
+	if subscriptionID != "" {
+		err = s.db.QueryRow(`SELECT id, email FROM users WHERE stripe_subscription=?`, subscriptionID).Scan(&a.ID, &a.Email)
+		if err == nil {
+			return a, nil
+		}
+	}
+	if customerID != "" {
+		err = s.db.QueryRow(`SELECT id, email FROM users WHERE stripe_customer=?`, customerID).Scan(&a.ID, &a.Email)
+		if err == nil {
+			return a, nil
+		}
+	}
+	if err == nil {
+		err = sql.ErrNoRows
+	}
+	return account{}, err
 }
 
 func (s *Store) deckCount(user account) (int, error) {

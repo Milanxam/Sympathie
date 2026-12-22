@@ -51,7 +51,12 @@ func originAllowed(origin string, allowed []string) bool {
 		return os.Getenv("RENDER") == ""
 	}
 	for _, o := range allowed {
-		if o == "*" || strings.EqualFold(o, origin) {
+		// A wildcard is fine for a private test host. On Render it would let
+		// any website open the game, so production ignores "*".
+		if o == "*" && os.Getenv("RENDER") == "" {
+			return true
+		}
+		if strings.EqualFold(o, origin) {
 			return true
 		}
 	}
@@ -98,7 +103,10 @@ func withCORS(allowed []string, next http.HandlerFunc) http.HandlerFunc {
 
 var uploadsDir = "uploads"
 
-var uploadLimit = newIPLimiter()
+var (
+	uploadLimit = newIPLimiter()
+	wsLimit     = newIPLimiter()
+)
 
 func main() {
 	loadEnvFiles()
@@ -117,6 +125,10 @@ func main() {
 	// ----- WebSocket endpoint ------------------------------------------------
 	http.HandleFunc("/ws", func(w http.ResponseWriter, r *http.Request) {
 		// client connects to /ws?code=ABCD&name=Sam
+		if !wsLimit.allow(clientIP(r), 120, time.Minute) {
+			http.Error(w, "too many connections", http.StatusTooManyRequests)
+			return
+		}
 		code := normalizeCode(r.URL.Query().Get("code"))
 		name := r.URL.Query().Get("name")
 		if code == "" {
@@ -167,6 +179,7 @@ func main() {
 	http.HandleFunc("/billing/checkout", withCORS(allowed, handleBillingCheckout))
 	http.HandleFunc("/billing/confirm", withCORS(allowed, handleBillingConfirm))
 	http.HandleFunc("/billing/portal", withCORS(allowed, handleBillingPortal))
+	http.HandleFunc("/billing/webhook", handleBillingWebhook)
 
 	// Serve uploaded images statically.
 	if err := os.MkdirAll(uploadsDir, 0o755); err != nil {
@@ -206,7 +219,14 @@ func main() {
 		log.Println("no mailer configured; login codes will not be emailed")
 	}
 	log.Println("Kindred server listening on", addr)
-	log.Fatal(http.ListenAndServe(addr, nil))
+	server := &http.Server{
+		Addr:              addr,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       2 * time.Minute,
+		IdleTimeout:       2 * time.Minute,
+		// No WriteTimeout: websocket connections stay open for the whole game.
+	}
+	log.Fatal(server.ListenAndServe())
 }
 
 // handleUpload stores a single multipart image file under ./uploads.

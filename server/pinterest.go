@@ -96,6 +96,13 @@ func (l *ipLimiter) allow(ip string, max int, window time.Duration) bool {
 	defer l.mu.Unlock()
 	now := time.Now()
 	cut := now.Add(-window)
+	if len(l.hits) > 4096 {
+		for key, times := range l.hits {
+			if len(times) == 0 || !times[len(times)-1].After(cut) {
+				delete(l.hits, key)
+			}
+		}
+	}
 	prev := l.hits[ip]
 	kept := prev[:0]
 	for _, t := range prev {
@@ -146,7 +153,41 @@ func loadEnvFile(path string) {
 	}
 }
 
+func trustProxyHeaders() bool {
+	if os.Getenv("RENDER") != "" {
+		return true
+	}
+	return strings.TrimSpace(os.Getenv("TRUST_PROXY")) == "1"
+}
+
+func firstForwardedIP(raw string) string {
+	for _, part := range strings.Split(raw, ",") {
+		ip := strings.TrimSpace(part)
+		if host, _, err := net.SplitHostPort(ip); err == nil {
+			ip = host
+		}
+		ip = strings.Trim(ip, "[]")
+		if parsed := net.ParseIP(ip); parsed != nil {
+			return parsed.String()
+		}
+	}
+	return ""
+}
+
 func clientIP(r *http.Request) string {
+	// Render and similar hosts sit behind a proxy, so RemoteAddr is the proxy.
+	// Trust forwarded headers only there; a direct client could otherwise spoof them.
+	if trustProxyHeaders() {
+		if ip := firstForwardedIP(r.Header.Get("CF-Connecting-IP")); ip != "" {
+			return ip
+		}
+		if ip := firstForwardedIP(r.Header.Get("True-Client-IP")); ip != "" {
+			return ip
+		}
+		if ip := firstForwardedIP(r.Header.Get("X-Forwarded-For")); ip != "" {
+			return ip
+		}
+	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr
