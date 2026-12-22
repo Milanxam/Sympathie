@@ -684,6 +684,7 @@ export default {
   "premium.free": "Free account: {players} players in a room, {decks} saved decks.",
   "premium.locked": "This deck is part of Premium.",
   "premium.badge": "Premium",
+  "account.deckLimit": "This account has saved as many decks as it can.",
   "premium.deckLimit": "This account has saved as many decks as it can. Premium raises that limit.",
   "premium.checkoutFailed": "Checkout could not start. Try again.",
   "premium.confirmFailed": "The payment could not be confirmed. If you paid, open the account again.",

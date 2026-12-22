@@ -18,6 +18,7 @@ import { useI18n } from "../i18n.js";
 import { uploadImage, resolveSrc, importSearchedImage, searchBoard } from "../net.js";
 import { useAuth } from "../auth.js";
 import AccountBox from "./AccountBox.jsx";
+import { useFeatures } from "../features.js";
 import { usePremiumSheet } from "../premium.jsx";
 import { SafeImage, Spinner } from "./ui.jsx";
 import EmojiTextDeck from "./EmojiTextDeck.jsx";
@@ -32,11 +33,12 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   const peopleOn = decks.some((d) => d.id === PEOPLE_DECK_ID);
   const { email, premium, saveDeck, listDecks } = useAuth();
   const { openPremium } = usePremiumSheet();
+  const { premiumEnabled } = useFeatures();
   const [saveNote, setSaveNote] = useState("");
   const [previewError, setPreviewError] = useState("");
   const [premiumPreviewId, setPremiumPreviewId] = useState("");
   const premiumPreview =
-    premiumPreviewId && !premium
+    premiumEnabled && premiumPreviewId && !premium
       ? scenarioDeckPresets(lang).find((preset) => preset.id === premiumPreviewId && preset.premium) || null
       : null;
   const [editingId, setEditingId] = useState(null);
@@ -128,12 +130,12 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
         })
           .then(() => setSaveNote(""))
           .catch((err) => {
-            if (err.code === "deck_limit") setSaveNote(t("premium.deckLimit"));
+            if (err.code === "deck_limit") setSaveNote(t(premiumEnabled ? "premium.deckLimit" : "account.deckLimit"));
           });
       }
     }, 700);
     return () => clearTimeout(timer);
-  }, [email, decks, saveDeck]);
+  }, [email, decks, saveDeck, premiumEnabled, t]);
 
   function commit(nextDecks, nextActive = activeDeckId) {
     let active = nextActive;
@@ -554,7 +556,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
             {[
               { id: PEOPLE_DECK_ID, icon: "👥", name: t("deck.people"), people: true },
               ...emojiDeckPresets(lang),
-              ...scenarioDeckPresets(lang),
+              ...scenarioDeckPresets(lang).filter((preset) => premiumEnabled || !preset.premium),
             ].map((preset, index) => {
               const added = preset.people ? peopleOn : usedPresetIds.has(preset.id) || usedPresetIds.has(preset.name);
               const tone = swatches[index % swatches.length];
@@ -564,7 +566,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={(e) => {
-                    if (preset.premium && !premium) {
+                    if (premiumEnabled && preset.premium && !premium) {
                       setSaveNote("");
                       setPremiumPreviewId((current) => (current === preset.id ? "" : preset.id));
                       return;
@@ -597,12 +599,12 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                     {preset.icon}
                   </span>
                   {preset.name}
-                  {preset.premium && !premium ? " · " + t("premium.badge") : ""}
+                  {premiumEnabled && preset.premium && !premium ? " · " + t("premium.badge") : ""}
                 </button>
               );
             })}
           </div>
-          {premiumPreview && !premium && (
+          {premiumEnabled && premiumPreview && !premium && (
             <div ref={previewRef} className="mt-3 rounded-2xl bg-surface px-3 py-3 text-left ring-1 ring-border">
               <p className="text-center text-sm font-bold text-primary">
                 <span className="mr-1.5" aria-hidden>

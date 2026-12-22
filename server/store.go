@@ -268,7 +268,7 @@ func (s *Store) deckCount(user account) (int, error) {
 }
 
 func (s *Store) deckLimit(user account) int {
-	if s.isPremium(user) {
+	if premiumEnabled && s.isPremium(user) {
 		return premiumDeckLimit
 	}
 	return freeDeckLimit

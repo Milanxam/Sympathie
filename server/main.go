@@ -180,6 +180,10 @@ func main() {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
 	}))
+	// The web app reads this so one server constant hides or shows Premium.
+	http.HandleFunc("/features", withCORS(allowed, func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]any{"premiumEnabled": premiumEnabled})
+	}))
 
 	// ----- Static frontend ---------------------------------------------------
 	// In production the built React app is copied into ./static and served from

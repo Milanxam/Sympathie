@@ -1,6 +1,7 @@
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import { AuthProvider } from "./auth.js";
+import { FeaturesProvider } from "./features.js";
 import { PremiumProvider } from "./premium.jsx";
 import { detectLang, I18nProvider, loadCatalog } from "./i18n.js";
 import { applyTheme } from "./theme.js";
@@ -33,9 +34,11 @@ function renderApp() {
   ReactDOM.createRoot(document.getElementById("root")).render(
     <I18nProvider>
       <AuthProvider>
-        <PremiumProvider>
-          <App />
-        </PremiumProvider>
+        <FeaturesProvider>
+          <PremiumProvider>
+            <App />
+          </PremiumProvider>
+        </FeaturesProvider>
       </AuthProvider>
     </I18nProvider>
   );

@@ -684,6 +684,7 @@ export default {
   "premium.free": "Kostenloses Konto: {players} Spieler in einem Raum, {decks} gespeicherte Decks.",
   "premium.locked": "Dieses Deck gehört zu Premium.",
   "premium.badge": "Premium",
+  "account.deckLimit": "Dieses Konto hat so viele Decks gespeichert, wie möglich.",
   "premium.deckLimit": "Dieses Konto hat so viele Decks gespeichert, wie möglich. Premium erhöht das Limit.",
   "premium.checkoutFailed": "Die Zahlung konnte nicht starten. Versuch es noch einmal.",
   "premium.confirmFailed": "Die Zahlung konnte nicht bestätigt werden. Wenn du bezahlt hast, öffne das Konto erneut.",
