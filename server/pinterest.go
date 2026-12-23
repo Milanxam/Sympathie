@@ -61,11 +61,12 @@ type pinImage struct {
 }
 
 type pinItem struct {
-	ID          string `json:"id"`
-	Title       string `json:"title"`
-	Description string `json:"description"`
-	AltText     string `json:"alt_text"`
-	Media       struct {
+	ID            string          `json:"id"`
+	Title         string          `json:"title"`
+	Description   string          `json:"description"`
+	AltText       string          `json:"alt_text"`
+	AIDisclosures json.RawMessage `json:"ai_disclosures"`
+	Media         struct {
 		Images map[string]pinImage `json:"images"`
 	} `json:"media"`
 }
@@ -410,6 +411,9 @@ func pinErrorMessage(body []byte) string {
 func hitsFrom(items []pinItem) []pinHit {
 	out := make([]pinHit, 0, len(items))
 	for _, p := range items {
+		if aiDisclosureMarked(p.AIDisclosures) || declaredAIText(p.Title+" "+p.AltText+" "+p.Description) {
+			continue
+		}
 		img := bestPinImage(p.Media.Images)
 		if img == "" {
 			continue
