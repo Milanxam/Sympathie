@@ -21,7 +21,7 @@ function Face({ card }) {
   }
   if (card?.emoji) {
     return (
-      <span className="flex h-full w-full items-center justify-center overflow-hidden" aria-hidden>
+      <span className="emoji-clip flex h-full w-full items-center justify-center overflow-hidden" aria-hidden>
         <span className="emoji-tile emoji-tile-lg">{card.emoji}</span>
       </span>
     );

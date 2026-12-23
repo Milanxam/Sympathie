@@ -2,9 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Melloida DEMO Extra Bold draws the Piko name. This demo file scrambles
-   some digits, so only letters use it. Other UI text, including sentences
-   with numbers, stays on the current interface fonts. */
+/* Melloida DEMO Extra Bold draws logo versions of the Piko name, including
+   the back-to-home link. Ordinary mentions of Piko stay on the interface
+   fonts. This demo file scrambles some digits, so only letters use it. */
 @font-face {
   font-family: "Melloida";
   src: url("/fonts/MelloidaDEMO-ExtraBold.ttf") format("truetype");
@@ -84,6 +84,8 @@ html {
   /* fixed attachment fights iOS browser chrome and can jitter the page. */
   background-attachment: scroll;
   color: var(--color-text);
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
 }
 body,
 #root {
@@ -185,16 +187,24 @@ textarea {
 }
 
 /* Emoji tiles: iOS paints emoji larger than the font-size box; keep them
-   visually matched to photo tiles of the same outer size. */
-.emoji-tile {
+   visually matched to photo tiles of the same outer size. The clip box is
+   a stacking context so Safari still clips a scaled child. */
+.emoji-clip {
+  overflow: hidden;
+  isolation: isolate;
+}
+.emoji-tile,
+.emoji-glyph {
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   line-height: 1;
   font-size: 1.5rem;
-  transform: scale(0.88);
   transform-origin: center;
+}
+.emoji-tile {
+  transform: scale(0.88);
 }
 .emoji-tile-sm {
   font-size: 1.05rem;
@@ -207,6 +217,50 @@ textarea {
 .emoji-tile-xl {
   font-size: 3.25rem;
   transform: scale(0.82);
+}
+/* Opened emoji card: fill a large part of the sheet, not the small tile size. */
+.emoji-zoom {
+  width: min(16rem, 58vw);
+  height: min(16rem, 58vw);
+}
+.emoji-glyph-zoom {
+  font-size: min(12.5rem, 46vw);
+}
+/* Deck builder: same 1.25rem size as the old text-xl glyph. */
+.emoji-glyph-builder {
+  font-size: 1.25rem;
+}
+/* Premium fan: same 3rem size as the old text-5xl glyph. */
+.emoji-glyph-fan {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  font-size: 3rem;
+}
+.emoji-glyph-brand {
+  font-size: 3rem;
+}
+.emoji-glyph-brand-sm {
+  font-size: 1.5rem;
+}
+/* Apple WebKit uses Apple Color Emoji, which can paint past the CSS box.
+   iOS browsers match -webkit-touch-callout; Safari also matches
+   -apple-system-body. Shrink only there so other browsers keep the previous
+   unscaled size on these surfaces. */
+@supports (-webkit-touch-callout: none) or (font: -apple-system-body) {
+  .emoji-glyph-builder {
+    transform: scale(0.88);
+  }
+  .emoji-glyph-fan {
+    transform: scale(0.85);
+  }
+  .emoji-glyph-brand,
+  .emoji-glyph-brand-sm {
+    transform: scale(0.88);
+  }
+  .emoji-glyph-zoom {
+    transform: scale(0.9);
+  }
 }
 
 /* Semantic theme utilities — use these so the whole app follows theme.js. */

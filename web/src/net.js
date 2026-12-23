@@ -95,13 +95,14 @@ export async function uploadImage(file) {
 
 // joinUrl builds the shareable URL that a QR code encodes. Scanning it opens
 // this same site with the code pre-filled. Uses the current origin so it works
-// on localhost, LAN, or the deployed Vercel domain automatically.
+// on localhost, LAN, or the live site automatically. Native apps have no
+// website origin, so they use VITE_PUBLIC_ORIGIN, then the live site.
 export function joinUrl(code) {
   const native =
     window.Capacitor?.isNativePlatform?.() ||
     /^(capacitor|ionic):/i.test(window.location.protocol);
   const origin = native
-    ? import.meta.env.VITE_PUBLIC_ORIGIN || "https://sympathie.vercel.app"
+    ? import.meta.env.VITE_PUBLIC_ORIGIN || "https://playpiko.app"
     : window.location.origin;
   return `${origin}/?join=${encodeURIComponent(code)}`;
 }

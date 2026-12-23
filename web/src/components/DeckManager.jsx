@@ -448,7 +448,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                 type="button"
                 onClick={() => onZoom?.(c)}
                 aria-label={t("a11y.enlarge", { label: c.label || t("reveal.aPhoto") })}
-                className="flex aspect-square w-full touch-manipulation items-center justify-center overflow-hidden rounded-xl bg-surface-muted ring-1 ring-border"
+                className="emoji-clip flex aspect-square w-full touch-manipulation items-center justify-center overflow-hidden rounded-xl bg-surface-muted ring-1 ring-border"
               >
                 {c.type === "image" ? (
                   <SafeImage
@@ -622,7 +622,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                       key={c.id}
                       type="button"
                       onClick={() => onZoom?.(c)}
-                      className="flex h-11 w-11 shrink-0 touch-manipulation items-center justify-center overflow-hidden rounded-md bg-surface ring-1 ring-border"
+                      className="emoji-clip flex h-11 w-11 shrink-0 touch-manipulation items-center justify-center overflow-hidden rounded-md bg-surface ring-1 ring-border"
                     >
                       {c.type === "image" ? (
                         <SafeImage
@@ -842,8 +842,8 @@ function CardFan({ cards }) {
               filter: `saturate(${saturation})`,
             }}
           >
-            <span className="flex min-h-0 flex-1 items-center justify-center text-5xl leading-none" aria-hidden>
-              {card.emoji}
+            <span className="emoji-clip flex min-h-0 w-full flex-1 items-center justify-center" aria-hidden>
+              <span className="emoji-glyph emoji-glyph-fan">{card.emoji}</span>
             </span>
             {featured && (
               <span

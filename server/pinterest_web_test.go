@@ -94,11 +94,20 @@ func TestIsAIPin(t *testing.T) {
 	if !isAIPin(webPin{Description: "Stunning AI generated car art"}) || !isAIPin(webPin{Title: "midjourney dragon"}) {
 		t.Fatal("self-declared AI pin kept")
 	}
+	if !isAIPin(webPin{Description: "AI Assisted Designs by Shelley Bates"}) {
+		t.Fatal("AI Assisted Designs pin kept")
+	}
+	if !isAIPin(webPin{Title: "AI-assisted kitchen"}) || !isAIPin(webPin{Description: "designed with AI"}) {
+		t.Fatal("similar AI-made wording kept")
+	}
 	if isAIPin(webPin{Title: "Thai street food", Description: "Bangkok market stall"}) {
 		t.Fatal("false positive on a word containing ai")
 	}
 	if isAIPin(webPin{Title: "Ai Tenshi Kaiwai"}) {
 		t.Fatal("bare ai word dropped an ordinary pin")
+	}
+	if isAIPin(webPin{Title: "kitchen interior", Description: "wooden cabinets and white counters"}) {
+		t.Fatal("ordinary kitchen photo dropped")
 	}
 }
 
@@ -123,6 +132,13 @@ func TestCollectPinsDropsLabelledAI(t *testing.T) {
 			Type:   "pin",
 			Images: map[string]webImage{"736x": {URL: "https://i.pinimg.com/736x/11/22/33/112233.jpg", Width: 736}},
 		},
+		{
+			ID:          "assisted",
+			Title:       "kitchen interior",
+			Description: "AI Assisted Designs by Shelley Bates",
+			Type:        "pin",
+			Images:      map[string]webImage{"736x": {URL: "https://i.pinimg.com/736x/4a/ce/97/4ace97.jpg", Width: 736}},
+		},
 	}
 	var pool []pinCandidate
 	added := collectPins(&pool, map[string]bool{}, pins, 10)
@@ -143,6 +159,9 @@ func TestHitsFromDropsDeclaredAI(t *testing.T) {
 		{ID: "drop", Title: "midjourney dragon", Media: struct {
 			Images map[string]pinImage `json:"images"`
 		}{Images: map[string]pinImage{"736x": {URL: "https://i.pinimg.com/736x/dd/ee/ff/ai.jpg", Width: 736}}}},
+		{ID: "assisted", Title: "kitchen", Description: "AI Assisted Designs by Shelley Bates", Media: struct {
+			Images map[string]pinImage `json:"images"`
+		}{Images: map[string]pinImage{"736x": {URL: "https://i.pinimg.com/736x/4a/ce/97/4ace97.jpg", Width: 736}}}},
 		{ID: "disclosed", Title: "portrait", AIDisclosures: []byte(`{"values":["AI_MODIFIED"]}`), Media: struct {
 			Images map[string]pinImage `json:"images"`
 		}{Images: map[string]pinImage{"736x": {URL: "https://i.pinimg.com/736x/44/55/66/445566.jpg", Width: 736}}}},
