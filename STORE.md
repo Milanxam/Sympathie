@@ -45,7 +45,7 @@ This Windows machine can generate the iOS project but cannot produce an IPA.
 
 ## Suggested listing
 
-- Name: Sympathie
+- Name: Piko
 - Category: Games / Party
 - Age: 12+ (user-chosen photos stay inside a room; no public feed)
 - Data collected: email (optional account), photos the user uploads, display name in a room

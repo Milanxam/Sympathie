@@ -20,8 +20,8 @@ function patch(file, edit) {
   }
 }
 
-const PHOTO = "Sympathie uses photos you choose so you can build a deck for the game.";
-const CAMERA = "Sympathie can take a photo so you can add it to a deck.";
+const PHOTO = "Piko uses photos you choose so you can build a deck for the game.";
+const CAMERA = "Piko can take a photo so you can add it to a deck.";
 
 patch(path.join(web, "ios/App/App/Info.plist"), (xml) => {
   let next = xml;

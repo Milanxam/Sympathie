@@ -4,7 +4,7 @@
 # Render dashboard values (Environment):
 #   ALLOWED_ORIGINS=https://your-app.vercel.app
 #   RESEND_API_KEY=...          login emails
-#   RESEND_FROM=Sympathie <login@yourdomain.com>
+#   RESEND_FROM=Piko <login@yourdomain.com>
 #   PINTEREST_ACCESS_TOKEN=...  optional
 #   DATA_DIR=/var/data          only after a disk is mounted at /var/data
 #   STRIPE_SECRET_KEY=          server-only Stripe secret

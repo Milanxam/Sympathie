@@ -68,7 +68,7 @@ func handleBillingCheckout(w http.ResponseWriter, r *http.Request) {
 	form.Set("line_items[0][price_data][currency]", "eur")
 	form.Set("line_items[0][price_data][unit_amount]", amount)
 	form.Set("line_items[0][price_data][recurring][interval]", interval)
-	form.Set("line_items[0][price_data][product_data][name]", "Sympathie Premium")
+	form.Set("line_items[0][price_data][product_data][name]", "Piko Premium")
 	session, err := stripeForm(secret, http.MethodPost, "https://api.stripe.com/v1/checkout/sessions", form)
 	if err != nil {
 		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "checkout_failed"})

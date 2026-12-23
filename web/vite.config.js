@@ -17,8 +17,8 @@ export default defineConfig({
         "apple-touch-icon.png",
       ],
       manifest: {
-        name: "Sympathie",
-        short_name: "Sympathie",
+        name: "Piko",
+        short_name: "Piko",
         description: "A party game to guess others' rankings",
         theme_color: "#ece3d0",
         background_color: "#ece3d0",
