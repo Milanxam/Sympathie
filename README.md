@@ -155,9 +155,9 @@ the site when the Render address changes.
    - `PINTEREST_ACCESS_TOKEN` if keyword search should use that token
    - `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` before charging for Premium
      Point the Stripe webhook at `https://<render-host>/billing/webhook`.
-     Turn on Stripe Tax in the Dashboard before a test payment. Checkout
-     keeps the player price at €2.99 or €24.90 and treats those amounts as
-     tax-inclusive.
+     Checkout charges €2.99 a month or €24.90 a year for Piko Pro and
+     turns automatic tax off, so those amounts are the full charge and
+     Checkout does not collect VAT.
    The free instance sleeps when idle and its disk is replaced on a new
    deploy, which clears accounts and pictures. To keep them, add a Render disk
    mounted at `/var/data` and set `DATA_DIR=/var/data`.
@@ -251,8 +251,8 @@ and account-deletion pages live at `/privacy.html`, `/support.html`, and
 - Stripe webhooks at `/billing/webhook` keep Premium in sync after checkout,
   renewal, and cancellation. Set `STRIPE_WEBHOOK_SECRET` on the server.
 - Checkout charges €2.99 a month and €24.90 a year for Piko Pro. Those
-  amounts include tax. The session turns on Stripe automatic tax and sets
-  the inline price to tax-inclusive. Stripe Tax settings, the head office
-  address, and tax registrations are configured in the Stripe Dashboard.
+  amounts are the full charge. The session turns automatic tax off and
+  does not send a tax code or tax behavior, so Checkout does not collect
+  VAT. That matches a German Kleinunternehmer, who does not charge VAT.
 - The join code is still 4 digits. Collision and guessing remain possible;
   rooms live only in memory on one instance.

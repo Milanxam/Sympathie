@@ -16,16 +16,12 @@ import (
 )
 
 // Checkout charges Piko Pro with inline prices. The listed euro amounts
-// include tax. Stripe Tax calculates the tax inside those amounts.
+// are the full charge. Automatic tax stays off so Checkout does not
+// collect VAT. That fits a German Kleinunternehmer, who does not charge VAT.
 // Managed Payments stays off so the seller remains the merchant of record.
 const (
 	pikoProMonthAmount = "299"
 	pikoProYearAmount  = "2490"
-	pikoProTaxBehavior = "inclusive"
-	// Hosted party-game access for personal use, kept only while the
-	// subscription is paid. SaaS personal use fits a browser game that
-	// players do not download as a permanent copy.
-	pikoProTaxCode = "txcd_10103000"
 )
 
 func handleBillingCheckout(w http.ResponseWriter, r *http.Request) {
@@ -80,14 +76,12 @@ func checkoutSessionForm(user account, customerID, origin, requestedInterval str
 	form := url.Values{}
 	form.Set("mode", "subscription")
 	form.Set("managed_payments[enabled]", "false")
-	form.Set("automatic_tax[enabled]", "true")
-	form.Set("billing_address_collection", "required")
+	form.Set("automatic_tax[enabled]", "false")
 	form.Set("success_url", origin+"/?premium_session={CHECKOUT_SESSION_ID}")
 	form.Set("cancel_url", origin+"/")
 	form.Set("client_reference_id", user.ID)
 	if customerID != "" {
 		form.Set("customer", customerID)
-		form.Set("customer_update[address]", "auto")
 	} else {
 		form.Set("customer_email", user.Email)
 	}
@@ -95,9 +89,7 @@ func checkoutSessionForm(user account, customerID, origin, requestedInterval str
 	form.Set("line_items[0][price_data][currency]", "eur")
 	form.Set("line_items[0][price_data][unit_amount]", amount)
 	form.Set("line_items[0][price_data][recurring][interval]", interval)
-	form.Set("line_items[0][price_data][tax_behavior]", pikoProTaxBehavior)
 	form.Set("line_items[0][price_data][product_data][name]", "Piko Pro")
-	form.Set("line_items[0][price_data][product_data][tax_code]", pikoProTaxCode)
 	return form
 }
 

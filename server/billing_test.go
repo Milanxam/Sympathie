@@ -136,52 +136,55 @@ func TestCheckoutStaysOffWhilePremiumIsHidden(t *testing.T) {
 	}
 }
 
-func TestCheckoutSessionFormKeepsTaxInclusivePikoProPrices(t *testing.T) {
+func TestCheckoutSessionFormKeepsPikoProPricesWithoutVAT(t *testing.T) {
 	user := account{ID: "user_1", Email: "player@example.com"}
 	month := checkoutSessionForm(user, "", "https://playpiko.app", "month")
-	assertCheckoutTaxForm(t, month, "299", "month")
+	assertCheckoutNoVATForm(t, month, "299", "month")
 	if month.Get("customer_email") != user.Email {
 		t.Fatalf("customer_email %q", month.Get("customer_email"))
 	}
-	if month.Get("customer") != "" || month.Get("customer_update[address]") != "" {
-		t.Fatal("new customer checkout should not update a saved customer")
+	if month.Get("customer") != "" {
+		t.Fatal("new customer checkout should not send a saved customer")
 	}
 
 	year := checkoutSessionForm(user, "cus_existing1", "https://playpiko.app", "year")
-	assertCheckoutTaxForm(t, year, "2490", "year")
+	assertCheckoutNoVATForm(t, year, "2490", "year")
 	if year.Get("customer") != "cus_existing1" {
 		t.Fatalf("customer %q", year.Get("customer"))
-	}
-	if year.Get("customer_update[address]") != "auto" {
-		t.Fatal("existing customer checkout must save the billing address used for tax")
 	}
 	if year.Get("customer_email") != "" {
 		t.Fatal("existing customer checkout should not also send customer_email")
 	}
 }
 
-func assertCheckoutTaxForm(t *testing.T, form url.Values, amount, interval string) {
+func assertCheckoutNoVATForm(t *testing.T, form url.Values, amount, interval string) {
 	t.Helper()
 	want := map[string]string{
-		"mode":                                              "subscription",
-		"managed_payments[enabled]":                         "false",
-		"automatic_tax[enabled]":                            "true",
-		"billing_address_collection":                        "required",
-		"line_items[0][quantity]":                           "1",
-		"line_items[0][price_data][currency]":               "eur",
-		"line_items[0][price_data][unit_amount]":            amount,
-		"line_items[0][price_data][recurring][interval]":    interval,
-		"line_items[0][price_data][tax_behavior]":           "inclusive",
-		"line_items[0][price_data][product_data][name]":     "Piko Pro",
-		"line_items[0][price_data][product_data][tax_code]": "txcd_10103000",
+		"mode":                                           "subscription",
+		"managed_payments[enabled]":                      "false",
+		"automatic_tax[enabled]":                         "false",
+		"line_items[0][quantity]":                        "1",
+		"line_items[0][price_data][currency]":            "eur",
+		"line_items[0][price_data][unit_amount]":         amount,
+		"line_items[0][price_data][recurring][interval]": interval,
+		"line_items[0][price_data][product_data][name]":  "Piko Pro",
 	}
 	for key, value := range want {
 		if got := form.Get(key); got != value {
 			t.Fatalf("%s = %q, want %q", key, got, value)
 		}
 	}
-	if form.Get("line_items[0][price]") != "" {
-		t.Fatal("checkout should charge inline price_data, not a dashboard price id")
+	for _, key := range []string{
+		"billing_address_collection",
+		"customer_update[address]",
+		"line_items[0][price]",
+		"line_items[0][price_data][tax_behavior]",
+		"line_items[0][price_data][product_data][tax_code]",
+		"line_items[0][tax_rates][0]",
+	} {
+		if form.Get(key) != "" {
+			t.Fatalf("checkout should skip VAT collection, %s = %q", key, form.Get(key))
+		}
 	}
 }
 
