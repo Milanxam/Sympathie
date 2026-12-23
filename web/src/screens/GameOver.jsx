@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Crown, LogOut, RotateCcw, Share2, Star } from "lucide-react";
-import { Screen, Brand, Button, Avatar, usePlayerTones } from "../components/ui.jsx";
+import { Screen, Brand, Button, Avatar, usePlayerTones, withPikoFont } from "../components/ui.jsx";
 import { useI18n } from "../i18n.js";
 import { displayName, seatedRanking, tableStories } from "../ranking.js";
 
@@ -77,7 +77,12 @@ async function posterBlob({ title, subtitle, ranked, storyCards }) {
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
   ctx.fillStyle = text;
-  ctx.font = "700 36px sans-serif";
+  try {
+    await document.fonts.load('700 36px "Grained"');
+  } catch {
+    /* Keep the poster even if the display face is unavailable. */
+  }
+  ctx.font = '700 36px "Grained", sans-serif';
   ctx.fillText("Piko", 64, 90);
   ctx.fillStyle = accent;
   ctx.font = "700 28px sans-serif";
@@ -211,7 +216,7 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
         </div>
         <div className="rounded-3xl bg-surface p-5 ring-1 ring-border">
           <p className="text-center text-sm font-semibold uppercase tracking-widest text-accent">
-            {t("over.shareLead")}
+            {withPikoFont(t("over.shareLead"))}
           </p>
           <p className="mt-1 text-center text-sm text-muted">
             {t("over.subtitle", { rounds: state.round })}

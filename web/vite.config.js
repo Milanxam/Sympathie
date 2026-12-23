@@ -15,6 +15,7 @@ export default defineConfig({
         "paper-texture.webp",
         "favicon-32.png",
         "apple-touch-icon.png",
+        "fonts/Grained-Demo.ttf",
       ],
       manifest: {
         name: "Piko",
@@ -52,7 +53,7 @@ export default defineConfig({
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//, /^\/ws/, /^\/uploads\//, /^\/auth\//, /^\/library\//, /^\/billing\//],
         // Never put API / uploads / websockets in the precache.
-        globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff2}"],
+        globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff2,ttf}"],
         // Link-preview art and the unused paper sheet are not part of play.
         globIgnores: ["**/og-banner.png", "**/paper-background.png", "**/paper-texture.jpg"],
         runtimeCaching: [
