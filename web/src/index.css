@@ -201,6 +201,14 @@ textarea {
   font-size: 3.25rem;
   transform: scale(0.82);
 }
+/* Opened emoji card: fill a large part of the sheet, not the small tile size. */
+.emoji-zoom {
+  width: min(16rem, 58vw);
+  height: min(16rem, 58vw);
+}
+.emoji-glyph-zoom {
+  font-size: min(12.5rem, 46vw);
+}
 /* Deck builder: same 1.25rem size as the old text-xl glyph. */
 .emoji-glyph-builder {
   font-size: 1.25rem;
@@ -232,6 +240,9 @@ textarea {
   .emoji-glyph-brand,
   .emoji-glyph-brand-sm {
     transform: scale(0.88);
+  }
+  .emoji-glyph-zoom {
+    transform: scale(0.9);
   }
 }
 

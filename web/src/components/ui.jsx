@@ -462,14 +462,14 @@ export function Lightbox({ card, onClose }) {
             {card.type === "image" ? (
               <ZoomableImage src={resolveSrc(card.src)} alt={card.label || ""} />
             ) : (
-              <div className="flex aspect-square w-full max-h-[min(80dvh,720px)] flex-col items-center justify-center gap-4 bg-surface-muted">
+              <div className="flex aspect-square w-full max-h-[min(80dvh,720px)] flex-col items-center justify-center gap-3 bg-surface-muted px-4 py-5">
                 {card.emoji && (
-                  <span className="emoji-clip flex h-28 w-28 items-center justify-center overflow-hidden" aria-hidden>
-                    <span className="emoji-tile emoji-tile-xl">{card.emoji}</span>
+                  <span className="emoji-clip emoji-zoom flex shrink-0 items-center justify-center overflow-hidden" aria-hidden>
+                    <span className="emoji-glyph emoji-glyph-zoom">{card.emoji}</span>
                   </span>
                 )}
                 {card.label && (
-                  <span className="px-4 text-center text-3xl font-bold text-primary">
+                  <span className="shrink-0 px-4 text-center text-2xl font-bold text-primary sm:text-3xl">
                     {card.label}
                   </span>
                 )}
