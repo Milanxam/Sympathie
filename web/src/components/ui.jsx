@@ -152,23 +152,6 @@ export function Brand({ small }) {
   );
 }
 
-/** Keep the product name in Melloida inside mixed UI sentences. */
-export function withPikoFont(text) {
-  const value = String(text ?? "");
-  const parts = value.split("Piko");
-  if (parts.length === 1) return value;
-  return parts.flatMap((part, index) =>
-    index === 0
-      ? [part]
-      : [
-          <span key={`piko-${index}`} className="piko-text">
-            Piko
-          </span>,
-          part,
-        ]
-  );
-}
-
 // ---- Buttons ---------------------------------------------------------------
 
 export function Spinner({ className = "h-4 w-4" }) {

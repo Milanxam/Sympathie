@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Crown, LogOut, RotateCcw, Share2, Star } from "lucide-react";
-import { Screen, Brand, Button, Avatar, usePlayerTones, withPikoFont } from "../components/ui.jsx";
+import { Screen, Brand, Button, Avatar, usePlayerTones } from "../components/ui.jsx";
 import { useI18n } from "../i18n.js";
 import { displayName, seatedRanking, tableStories } from "../ranking.js";
 
@@ -216,7 +216,7 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
         </div>
         <div className="rounded-3xl bg-surface p-5 ring-1 ring-border">
           <p className="text-center text-sm font-semibold uppercase tracking-widest text-accent">
-            {withPikoFont(t("over.shareLead"))}
+            {t("over.shareLead")}
           </p>
           <p className="mt-1 text-center text-sm text-muted">
             {t("over.subtitle", { rounds: state.round })}
