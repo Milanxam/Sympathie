@@ -141,7 +141,7 @@ export function Brand({ small }) {
           " font-black tracking-tight text-primary"
         }
       >
-        Sympathie
+        Piko
       </h1>
     </div>
   );

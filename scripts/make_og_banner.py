@@ -15,9 +15,21 @@ MUTED = (92, 84, 57)
 
 def load_font(size: int, bold: bool = False) -> ImageFont.ImageFont:
     candidates = (
-        [r"C:\Windows\Fonts\segoeuib.ttf", r"C:\Windows\Fonts\arialbd.ttf"]
+        [
+            r"C:\Windows\Fonts\segoeuib.ttf",
+            r"C:\Windows\Fonts\arialbd.ttf",
+            "/usr/share/fonts/truetype/macos/Inter-Bold.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        ]
         if bold
-        else [r"C:\Windows\Fonts\segoeui.ttf", r"C:\Windows\Fonts\arial.ttf"]
+        else [
+            r"C:\Windows\Fonts\segoeui.ttf",
+            r"C:\Windows\Fonts\arial.ttf",
+            "/usr/share/fonts/truetype/macos/Inter-Regular.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        ]
     )
     for path in candidates:
         if Path(path).exists():
@@ -47,7 +59,7 @@ def main() -> None:
     draw = ImageDraw.Draw(canvas)
     title_font = load_font(120, bold=True)
     sub_font = load_font(56, bold=False)
-    title = "Sympathie"
+    title = "Piko"
     subtitle = "Join the game"
 
     tb = draw.textbbox((0, 0), title, font=title_font)

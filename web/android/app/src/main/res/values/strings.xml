@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Sympathie</string>
-    <string name="title_activity_main">Sympathie</string>
+    <string name="app_name">Piko</string>
+    <string name="title_activity_main">Piko</string>
     <string name="package_name">app.sympathie.party</string>
     <string name="custom_url_scheme">app.sympathie.party</string>
-    <string name="photo_library_usage">Sympathie uses photos you choose so you can build a deck for the game.</string>
+    <string name="photo_library_usage">Piko uses photos you choose so you can build a deck for the game.</string>
 </resources>

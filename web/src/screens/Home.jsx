@@ -144,7 +144,7 @@ export default function Home({
           </div>
 
           <h1 className="mt-3 shrink-0 text-3xl font-bold tracking-tight text-primary short:mt-2 short:text-2xl">
-            Sympathie
+            Piko
           </h1>
           <p className="mx-auto mt-2 max-w-[20rem] shrink-0 px-1 text-balance text-center text-[15px] leading-snug text-muted short:mt-1.5 short:text-[13px]">
             {t("home.tagline")}
