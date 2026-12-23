@@ -16,16 +16,25 @@
       h1, h2 { line-height: 1.25; }
       a { color: #6e5520; }
       .card { background: #fbf7ec; border: 1px solid #d0c7be; border-radius: 1rem; padding: 1.25rem 1.35rem; }
+      @font-face {
+        font-family: "Melloida";
+        src: url("/fonts/MelloidaDEMO-ExtraBold.ttf") format("truetype");
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0041-005A, U+0061-007A;
+      }
+      .piko-text { font-family: "Melloida", system-ui, sans-serif; }
     </style>
   </head>
   <body>
     <main>
-      <p><a href="/">← Piko</a></p>
+      <p><a href="/">← <span class="piko-text">Piko</span></a></p>
       <div class="card">
         <h1>Privacy Policy</h1>
         <p>Last updated: 20 December 2026</p>
         <p>
-          Piko is a multiplayer party game. This policy explains what data the
+          <span class="piko-text">Piko</span> is a multiplayer party game. This policy explains what data the
           app uses on the website and in the iOS and Android apps.
         </p>
 
@@ -56,7 +65,7 @@
 
         <h2>Who we share data with</h2>
         <p>
-          Game traffic goes to the Piko server. If you search Pinterest or
+          Game traffic goes to the <span class="piko-text">Piko</span> server. If you search Pinterest or
           public boards, the server contacts those services to fetch pictures.
           Login codes are sent by email when a mail server is configured.
           If you subscribe to Premium, Stripe processes the payment. The game
@@ -85,7 +94,7 @@
 
         <h2>Children</h2>
         <p>
-          Piko is a party game for a general audience. It is not directed
+          <span class="piko-text">Piko</span> is a party game for a general audience. It is not directed
           at children under 13, and we do not knowingly collect personal data
           from children under 13.
         </p>

@@ -138,12 +138,29 @@ export function Brand({ small }) {
       <h1
         className={
           (small ? "text-2xl" : "text-4xl") +
-          " font-black tracking-tight text-primary"
+          " piko-text font-black tracking-tight text-primary"
         }
       >
         Piko
       </h1>
     </div>
+  );
+}
+
+/** Keep the product name in Melloida inside mixed UI sentences. */
+export function withPikoFont(text) {
+  const value = String(text ?? "");
+  const parts = value.split("Piko");
+  if (parts.length === 1) return value;
+  return parts.flatMap((part, index) =>
+    index === 0
+      ? [part]
+      : [
+          <span key={`piko-${index}`} className="piko-text">
+            Piko
+          </span>,
+          part,
+        ]
   );
 }
 
