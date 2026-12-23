@@ -118,21 +118,59 @@ func TestNewLoginCodeKeepsFailedAttempts(t *testing.T) {
 	}
 }
 
-func TestPremiumStaysOff(t *testing.T) {
-	if premiumEnabled {
-		t.Fatal("premiumEnabled must stay false")
+func TestPremiumIsOn(t *testing.T) {
+	if !premiumEnabled {
+		t.Fatal("premiumEnabled must be true")
 	}
 }
 
-func TestCheckoutStaysOffWhilePremiumIsHidden(t *testing.T) {
+func TestCheckoutIsNotBlockedWhenPremiumIsOn(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/billing/checkout", strings.NewReader(`{"interval":"month"}`))
 	rec := httptest.NewRecorder()
 	handleBillingCheckout(rec, req)
-	if rec.Code != http.StatusNotFound {
+	if rec.Code == http.StatusNotFound || strings.Contains(rec.Body.String(), "premium_off") {
+		t.Fatalf("checkout still blocked by premium_off: status %d body %s", rec.Code, rec.Body.String())
+	}
+	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("status %d body %s", rec.Code, rec.Body.String())
 	}
-	if !strings.Contains(rec.Body.String(), "premium_off") {
+	if !strings.Contains(rec.Body.String(), "auth") {
 		t.Fatalf("body %s", rec.Body.String())
+	}
+}
+
+func TestCheckoutWithTestStripeKeyIsNotBlockedByPremiumOff(t *testing.T) {
+	dir := t.TempDir()
+	st, err := OpenStore(filepath.Join(dir, "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	prev := accounts
+	accounts = st
+	t.Cleanup(func() { accounts = prev })
+	t.Setenv("STRIPE_SECRET_KEY", "sk_test_sandbox")
+
+	user, err := st.ensureUser("sandbox@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	token, err := st.createSession(user.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodPost, "/billing/checkout", strings.NewReader(`{"interval":"month"}`))
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec := httptest.NewRecorder()
+	handleBillingCheckout(rec, req)
+	if rec.Code == http.StatusNotFound || strings.Contains(rec.Body.String(), "premium_off") {
+		t.Fatalf("checkout still blocked by premium_off: status %d body %s", rec.Code, rec.Body.String())
+	}
+	if rec.Code == http.StatusUnauthorized {
+		t.Fatalf("signed-in checkout was rejected: %s", rec.Body.String())
+	}
+	if rec.Code == http.StatusServiceUnavailable && strings.Contains(rec.Body.String(), "billing_unconfigured") {
+		t.Fatal("test Stripe key was ignored")
 	}
 }
 
