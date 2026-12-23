@@ -15,9 +15,18 @@ import (
 	"time"
 )
 
-// Test checkout for the premium prototype. The secret key stays on the server.
-// Managed Payments is turned off for this session because the Stripe account
-// asks for a product tax code when it is left on.
+// Checkout charges Piko Pro with inline prices. The listed euro amounts
+// include tax. Stripe Tax calculates the tax inside those amounts.
+// Managed Payments stays off so the seller remains the merchant of record.
+const (
+	pikoProMonthAmount = "299"
+	pikoProYearAmount  = "2490"
+	pikoProTaxBehavior = "inclusive"
+	// Hosted party-game access for personal use, kept only while the
+	// subscription is paid. SaaS personal use fits a browser game that
+	// players do not download as a permanent copy.
+	pikoProTaxCode = "txcd_10103000"
+)
 
 func handleBillingCheckout(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
@@ -46,29 +55,8 @@ func handleBillingCheckout(w http.ResponseWriter, r *http.Request) {
 		Interval string `json:"interval"`
 	}
 	_ = json.NewDecoder(io.LimitReader(r.Body, 512)).Decode(&body)
-	interval := "month"
-	amount := "299"
-	if body.Interval == "year" {
-		interval = "year"
-		amount = "2490"
-	}
-	origin := checkoutOrigin(r)
-	form := url.Values{}
-	form.Set("mode", "subscription")
-	form.Set("managed_payments[enabled]", "false")
-	form.Set("success_url", origin+"/?premium_session={CHECKOUT_SESSION_ID}")
-	form.Set("cancel_url", origin+"/")
-	form.Set("client_reference_id", user.ID)
-	if customer, _ := accounts.billingIDs(user); customer != "" {
-		form.Set("customer", customer)
-	} else {
-		form.Set("customer_email", user.Email)
-	}
-	form.Set("line_items[0][quantity]", "1")
-	form.Set("line_items[0][price_data][currency]", "eur")
-	form.Set("line_items[0][price_data][unit_amount]", amount)
-	form.Set("line_items[0][price_data][recurring][interval]", interval)
-	form.Set("line_items[0][price_data][product_data][name]", "Piko Pro")
+	customer, _ := accounts.billingIDs(user)
+	form := checkoutSessionForm(user, customer, checkoutOrigin(r), body.Interval)
 	session, err := stripeForm(secret, http.MethodPost, "https://api.stripe.com/v1/checkout/sessions", form)
 	if err != nil {
 		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "checkout_failed"})
@@ -80,6 +68,37 @@ func handleBillingCheckout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"url": checkoutURL})
+}
+
+func checkoutSessionForm(user account, customerID, origin, requestedInterval string) url.Values {
+	interval := "month"
+	amount := pikoProMonthAmount
+	if requestedInterval == "year" {
+		interval = "year"
+		amount = pikoProYearAmount
+	}
+	form := url.Values{}
+	form.Set("mode", "subscription")
+	form.Set("managed_payments[enabled]", "false")
+	form.Set("automatic_tax[enabled]", "true")
+	form.Set("billing_address_collection", "required")
+	form.Set("success_url", origin+"/?premium_session={CHECKOUT_SESSION_ID}")
+	form.Set("cancel_url", origin+"/")
+	form.Set("client_reference_id", user.ID)
+	if customerID != "" {
+		form.Set("customer", customerID)
+		form.Set("customer_update[address]", "auto")
+	} else {
+		form.Set("customer_email", user.Email)
+	}
+	form.Set("line_items[0][quantity]", "1")
+	form.Set("line_items[0][price_data][currency]", "eur")
+	form.Set("line_items[0][price_data][unit_amount]", amount)
+	form.Set("line_items[0][price_data][recurring][interval]", interval)
+	form.Set("line_items[0][price_data][tax_behavior]", pikoProTaxBehavior)
+	form.Set("line_items[0][price_data][product_data][name]", "Piko Pro")
+	form.Set("line_items[0][price_data][product_data][tax_code]", pikoProTaxCode)
+	return form
 }
 
 func handleBillingConfirm(w http.ResponseWriter, r *http.Request) {
