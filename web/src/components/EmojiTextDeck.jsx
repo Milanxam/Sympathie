@@ -112,7 +112,9 @@ export default function EmojiTextDeck({ onCreate, disabled }) {
                 </form>
               ) : (
                 <div className="flex items-center gap-2">
-                  <span className="text-xl">{card.emoji}</span>
+                  <span className="emoji-clip flex h-7 w-7 shrink-0 items-center justify-center" aria-hidden>
+                    <span className="emoji-glyph emoji-glyph-builder">{card.emoji}</span>
+                  </span>
                   <span className="min-w-0 flex-1 truncate text-sm font-bold text-primary">
                     {card.label}
                   </span>
