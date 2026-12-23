@@ -47,10 +47,10 @@ func handleBillingCheckout(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = json.NewDecoder(io.LimitReader(r.Body, 512)).Decode(&body)
 	interval := "month"
-	amount := "499"
+	amount := "299"
 	if body.Interval == "year" {
 		interval = "year"
-		amount = "4990"
+		amount = "2490"
 	}
 	origin := checkoutOrigin(r)
 	form := url.Values{}
