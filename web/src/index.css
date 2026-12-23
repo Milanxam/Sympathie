@@ -2,6 +2,23 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Melloida DEMO Extra Bold draws the Piko name. This demo file scrambles
+   some digits, so only letters use it. Other UI text, including sentences
+   with numbers, stays on the current interface fonts. */
+@font-face {
+  font-family: "Melloida";
+  src: url("/fonts/MelloidaDEMO-ExtraBold.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0041-005A, U+0061-007A;
+}
+
+.piko-text {
+  font-family: "Melloida", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, Helvetica, Arial, sans-serif;
+}
+
 /* Fallback palette before JS runs (must match theme.js `earthy`). */
 :root {
   --color-bg: #ece3d0;

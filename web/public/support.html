@@ -15,15 +15,24 @@
       main { max-width: 42rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
       a { color: #6e5520; }
       .card { background: #fbf7ec; border: 1px solid #d0c7be; border-radius: 1rem; padding: 1.25rem 1.35rem; }
+      @font-face {
+        font-family: "Melloida";
+        src: url("/fonts/MelloidaDEMO-ExtraBold.ttf") format("truetype");
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0041-005A, U+0061-007A;
+      }
+      .piko-text { font-family: "Melloida", system-ui, sans-serif; }
     </style>
   </head>
   <body>
     <main>
-      <p><a href="/">← Piko</a></p>
+      <p><a href="/">← <span class="piko-text">Piko</span></a></p>
       <div class="card">
         <h1>Support</h1>
         <p>
-          Piko is a party game. One player ranks cards in secret and the
+          <span class="piko-text">Piko</span> is a party game. One player ranks cards in secret and the
           others guess the order. Join with a 4-digit room code.
         </p>
         <h2>Need help?</h2>
