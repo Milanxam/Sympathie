@@ -2,9 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Melloida DEMO Extra Bold draws the Piko name. This demo file scrambles
-   some digits, so only letters use it. Other UI text, including sentences
-   with numbers, stays on the current interface fonts. */
+/* Melloida DEMO Extra Bold draws logo versions of the Piko name, including
+   the back-to-home link. Ordinary mentions of Piko stay on the interface
+   fonts. This demo file scrambles some digits, so only letters use it. */
 @font-face {
   font-family: "Melloida";
   src: url("/fonts/MelloidaDEMO-ExtraBold.ttf") format("truetype");
