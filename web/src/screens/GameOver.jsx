@@ -78,7 +78,7 @@ async function posterBlob({ title, subtitle, ranked, storyCards }) {
   ctx.fillRect(0, 0, width, height);
   ctx.fillStyle = text;
   ctx.font = "700 36px sans-serif";
-  ctx.fillText("Sympathie", 64, 90);
+  ctx.fillText("Piko", 64, 90);
   ctx.fillStyle = accent;
   ctx.font = "700 28px sans-serif";
   ctx.fillText(title, 64, 140);
@@ -161,7 +161,7 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
       ranked,
       storyCards,
     });
-    const file = blob ? new File([blob], "sympathie-results.png", { type: "image/png" }) : null;
+    const file = blob ? new File([blob], "piko-results.png", { type: "image/png" }) : null;
     try {
       if (file && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ title: t("over.shareLead"), text, files: [file] });
@@ -195,7 +195,7 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "sympathie-results.png";
+    link.download = "piko-results.png";
     link.click();
     URL.revokeObjectURL(url);
   }

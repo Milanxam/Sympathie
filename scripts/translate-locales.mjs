@@ -109,7 +109,7 @@ async function translateWithPoe(target, entries) {
 Rules:
 - Keep every JSON key unchanged.
 - Keep placeholders exactly like {name}, {count}, {code}, {done}, {total}.
-- Keep the brand names "Sympathie" and "Pinterest".
+- Keep the brand names "Piko" and "Pinterest".
 - Keep emoji.
 - Use short, natural game-UI wording (buttons like Join, Back, Close, Save).
 - "Room code" means a game lobby code, not a hotel room.

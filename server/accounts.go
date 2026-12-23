@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"html"
 	"io"
 	"log"
 	"net"
@@ -287,6 +288,8 @@ func sendLoginEmail(to, code string) error {
 	return errNoMailer
 }
 
+var resendEmailsURL = "https://api.resend.com/emails"
+
 func mailFrom() string {
 	if from := strings.TrimSpace(os.Getenv("RESEND_FROM")); from != "" {
 		return from
@@ -297,6 +300,40 @@ func mailFrom() string {
 	return strings.TrimSpace(os.Getenv("SMTP_USER"))
 }
 
+const loginEmailSubject = "Your Piko code"
+
+func loginEmailText(code string) string {
+	return "Your login code is " + code + "\nIt expires in 10 minutes.\n"
+}
+
+func loginEmailHTML(code string) string {
+	safe := html.EscapeString(code)
+	return `<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:0;background:#f4f1ea;font-family:Georgia,serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f1ea;">
+    <tr>
+      <td align="center" style="padding:24px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;">
+          <tr>
+            <td style="background:#1c1917;color:#ffffff;padding:20px 24px;font-size:28px;font-weight:700;letter-spacing:0.04em;">Piko</td>
+          </tr>
+          <tr>
+            <td style="padding:28px 24px;text-align:center;">
+              <p style="margin:0 0 12px;color:#57534e;font-size:16px;">Your login code</p>
+              <p style="margin:0;font-size:36px;letter-spacing:0.18em;font-weight:700;color:#1c1917;">` + safe + `</p>
+              <p style="margin:16px 0 0;color:#78716c;font-size:14px;">It expires in 10 minutes.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+`
+}
+
 func sendResend(to, code string) error {
 	from := mailFrom()
 	if from == "" {
@@ -305,13 +342,14 @@ func sendResend(to, code string) error {
 	payload, err := json.Marshal(map[string]any{
 		"from":    from,
 		"to":      []string{to},
-		"subject": "Your Sympathie code",
-		"text":    "Your login code is " + code + "\nIt expires in 10 minutes.\n",
+		"subject": loginEmailSubject,
+		"text":    loginEmailText(code),
+		"html":    loginEmailHTML(code),
 	})
 	if err != nil {
 		return err
 	}
-	req, err := http.NewRequest(http.MethodPost, "https://api.resend.com/emails", bytes.NewReader(payload))
+	req, err := http.NewRequest(http.MethodPost, resendEmailsURL, bytes.NewReader(payload))
 	if err != nil {
 		return err
 	}
@@ -341,7 +379,7 @@ func sendSMTP(to, code string) error {
 		return errors.New("set SMTP_FROM")
 	}
 	msg := []byte("To: " + to + "\r\n" +
-		"Subject: Your Sympathie code\r\n" +
+		"Subject: " + loginEmailSubject + "\r\n" +
 		"\r\n" +
 		"Your login code is " + code + "\r\n" +
 		"It expires in 10 minutes.\r\n")

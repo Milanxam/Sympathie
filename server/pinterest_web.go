@@ -110,6 +110,8 @@ type webPin struct {
 	SEOAlt        flexString          `json:"seo_alt_text"`
 	DominantColor flexString          `json:"dominant_color"`
 	MediaSource   json.RawMessage     `json:"digital_media_source_type"`
+	MediaLabel    json.RawMessage     `json:"digital_media_source_type_label"`
+	AIDisclosures json.RawMessage     `json:"ai_disclosures"`
 	Type          string              `json:"type"`
 	Images        map[string]webImage `json:"images"`
 }
@@ -406,16 +408,56 @@ type pinCandidate struct {
 	color  string
 }
 
-var aiMarker = regexp.MustCompile(`(?i)\bai[ -]?(generated|art|image|created|made)\b|\bgenerated (by|with|using) ai\b|\b(made|created) (by|with|using) ai\b|\bmidjourney\b|stable diffusion|\bdall[- ]?e\b|\bchatgpt\b|\bai\b`)
+// Pinterest search pins carry digital_media_source_type when the site has marked
+// the image as generated or modified with AI. The official API uses
+// ai_disclosures for the creator's own AI_MODIFIED / SYNTHETIC_PERFORMER mark.
+// A bare "ai" in a title is not enough: ordinary pins use that word.
+var aiMarker = regexp.MustCompile(`(?i)\bai[ -]?(generated|art|image|created|made)\b|\bgenerated (by|with|using) ai\b|\b(made|created) (by|with|using) ai\b|\bmidjourney\b|\bstable diffusion\b|\bdall[- ]?e\b|\bgen(?:erative)?[ -]?ai\b`)
+
+func labeledMediaSource(raw json.RawMessage) bool {
+	src := strings.TrimSpace(string(raw))
+	if src == "" || src == "null" || src == "0" || src == `"0"` || src == `""` {
+		return false
+	}
+	return true
+}
+
+func aiDisclosureMarked(raw json.RawMessage) bool {
+	trim := strings.TrimSpace(string(raw))
+	if trim == "" || trim == "null" || trim == "[]" || trim == "{}" {
+		return false
+	}
+	var values []string
+	if json.Unmarshal(raw, &values) != nil {
+		var wrapped struct {
+			Values []string `json:"values"`
+		}
+		if json.Unmarshal(raw, &wrapped) != nil {
+			return false
+		}
+		values = wrapped.Values
+	}
+	for _, v := range values {
+		switch strings.ToUpper(strings.TrimSpace(v)) {
+		case "AI_MODIFIED", "SYNTHETIC_PERFORMER":
+			return true
+		}
+	}
+	return false
+}
+
+func declaredAIText(text string) bool {
+	return aiMarker.MatchString(text)
+}
 
 // isAIPin drops pins Pinterest labels as AI generated or modified, and pins
-// whose own text says so. Only real photos and artwork should become cards.
+// whose own text says so. Unlabelled photos stay, even if they look synthetic.
 func isAIPin(pin webPin) bool {
-	if src := strings.TrimSpace(string(pin.MediaSource)); src != "" && src != "null" && src != "0" {
+	if labeledMediaSource(pin.MediaSource) || labeledMediaSource(pin.MediaLabel) || aiDisclosureMarked(pin.AIDisclosures) {
 		return true
 	}
 	text := string(pin.Title) + " " + string(pin.GridTitle) + " " + string(pin.Description) + " " + string(pin.AutoAlt) + " " + string(pin.SEOAlt)
-	return aiMarker.MatchString(text)
+	return declaredAIText(text)
 }
 
 func collectPins(dst *[]pinCandidate, seen map[string]bool, pins []webPin, limit int) int {

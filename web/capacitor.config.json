@@ -1,6 +1,6 @@
 {
   "appId": "app.sympathie.party",
-  "appName": "Sympathie",
+  "appName": "Piko",
   "webDir": "dist",
   "server": {
     "androidScheme": "https",
