@@ -412,7 +412,8 @@ type pinCandidate struct {
 // the image as generated or modified with AI. The official API uses
 // ai_disclosures for the creator's own AI_MODIFIED / SYNTHETIC_PERFORMER mark.
 // A bare "ai" in a title is not enough: ordinary pins use that word.
-var aiMarker = regexp.MustCompile(`(?i)\bai[ -]?(generated|art|image|created|made)\b|\bgenerated (by|with|using) ai\b|\b(made|created) (by|with|using) ai\b|\bmidjourney\b|\bstable diffusion\b|\bdall[- ]?e\b|\bgen(?:erative)?[ -]?ai\b`)
+// "AI assisted" is an AI-made claim even when Pinterest left the pin unlabelled.
+var aiMarker = regexp.MustCompile(`(?i)\bai[ -]?(generated|assisted|art|image|created|made|designed|rendered|enhanced)\b|\b(generated|assisted|made|created|designed|rendered|enhanced) (by|with|using) ai\b|\bmidjourney\b|\bstable diffusion\b|\bdall[- ]?e\b|\bgen(?:erative)?[ -]?ai\b`)
 
 func labeledMediaSource(raw json.RawMessage) bool {
 	src := strings.TrimSpace(string(raw))
@@ -451,7 +452,9 @@ func declaredAIText(text string) bool {
 }
 
 // isAIPin drops pins Pinterest labels as AI generated or modified, and pins
-// whose own text says so. Unlabelled photos stay, even if they look synthetic.
+// whose own text says the picture is AI-made, including "AI assisted".
+// Unlabelled photos stay, even if they look synthetic. An AI picture with no
+// Pinterest mark and no AI wording cannot be detected from the search result.
 func isAIPin(pin webPin) bool {
 	if labeledMediaSource(pin.MediaSource) || labeledMediaSource(pin.MediaLabel) || aiDisclosureMarked(pin.AIDisclosures) {
 		return true
