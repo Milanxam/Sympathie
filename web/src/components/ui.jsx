@@ -132,8 +132,13 @@ export function useCardTones(cards) {
 export function Brand({ small }) {
   return (
     <div className="flex items-center justify-center gap-2">
-      <span className={small ? "text-2xl" : "text-5xl"} aria-hidden>
-        🤝
+      <span
+        className={`emoji-clip inline-flex shrink-0 items-center justify-center ${small ? "h-6 w-6" : "h-12 w-12"}`}
+        aria-hidden
+      >
+        <span className={small ? "emoji-glyph emoji-glyph-brand-sm" : "emoji-glyph emoji-glyph-brand"}>
+          🤝
+        </span>
       </span>
       <h1
         className={
@@ -267,7 +272,7 @@ export function CardMedia({ card, size = "md", className = "", imgClassName = ""
   if (card.emoji) {
     return (
       <span
-        className={`flex shrink-0 items-center justify-center overflow-hidden bg-surface-muted ring-1 ring-border ${box} ${className}`}
+        className={`emoji-clip flex shrink-0 items-center justify-center overflow-hidden bg-surface-muted ring-1 ring-border ${box} ${className}`}
         aria-hidden
       >
         <span className={emojiClass}>{card.emoji}</span>
@@ -474,14 +479,14 @@ export function Lightbox({ card, onClose }) {
             {card.type === "image" ? (
               <ZoomableImage src={resolveSrc(card.src)} alt={card.label || ""} />
             ) : (
-              <div className="flex aspect-square w-full max-h-[min(80dvh,720px)] flex-col items-center justify-center gap-4 bg-surface-muted">
+              <div className="flex aspect-square w-full max-h-[min(80dvh,720px)] flex-col items-center justify-center gap-3 bg-surface-muted px-4 py-5">
                 {card.emoji && (
-                  <span className="flex h-28 w-28 items-center justify-center overflow-hidden" aria-hidden>
-                    <span className="emoji-tile emoji-tile-xl">{card.emoji}</span>
+                  <span className="emoji-clip emoji-zoom flex shrink-0 items-center justify-center overflow-hidden" aria-hidden>
+                    <span className="emoji-glyph emoji-glyph-zoom">{card.emoji}</span>
                   </span>
                 )}
                 {card.label && (
-                  <span className="px-4 text-center text-3xl font-bold text-primary">
+                  <span className="shrink-0 px-4 text-center text-2xl font-bold text-primary sm:text-3xl">
                     {card.label}
                   </span>
                 )}
