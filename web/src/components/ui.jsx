@@ -147,7 +147,7 @@ export function Brand({ small }) {
   );
 }
 
-/** Keep the product name in Grained inside mixed UI sentences. */
+/** Keep the product name in Melloida inside mixed UI sentences. */
 export function withPikoFont(text) {
   const value = String(text ?? "");
   const parts = value.split("Piko");

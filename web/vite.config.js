@@ -15,7 +15,7 @@ export default defineConfig({
         "paper-texture.webp",
         "favicon-32.png",
         "apple-touch-icon.png",
-        "fonts/Grained-Demo.ttf",
+        "fonts/MelloidaDEMO-ExtraBold.ttf",
       ],
       manifest: {
         name: "Piko",

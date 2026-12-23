@@ -78,11 +78,11 @@ async function posterBlob({ title, subtitle, ranked, storyCards }) {
   ctx.fillRect(0, 0, width, height);
   ctx.fillStyle = text;
   try {
-    await document.fonts.load('700 36px "Grained"');
+    await document.fonts.load('700 36px "Melloida"');
   } catch {
     /* Keep the poster even if the display face is unavailable. */
   }
-  ctx.font = '700 36px "Grained", sans-serif';
+  ctx.font = '700 36px "Melloida", sans-serif';
   ctx.fillText("Piko", 64, 90);
   ctx.fillStyle = accent;
   ctx.font = "700 28px sans-serif";
