@@ -738,10 +738,38 @@ function sameDock(a, b) {
   return a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height;
 }
 
+function readPreviewFit(slot, card, gap) {
+  const limit = footerLimit();
+  const height = card.offsetHeight;
+  const inner = slot.parentElement;
+  const padBottom = inner ? parseFloat(getComputedStyle(inner).paddingBottom) || 0 : 12;
+  const slotRect = slot.getBoundingClientRect();
+  // A lifted preview collapses the slot and its top margin. Add that margin
+  // back so the fit check uses the in-flow position under the chips.
+  const collapsed = slot.style.height === "0px";
+  const naturalTop = slotRect.top + (collapsed ? 12 : 0);
+  const naturalBottom = naturalTop + height;
+  const naturalPanelBottom = naturalBottom + padBottom;
+  return {
+    limit,
+    height,
+    padBottom,
+    slotRect,
+    naturalTop,
+    naturalBottom,
+    naturalPanelBottom,
+    fits:
+      naturalTop >= 8 &&
+      naturalBottom <= limit - gap &&
+      naturalPanelBottom <= limit - gap,
+  };
+}
+
 // Keep the preview under the Pro chips when the cards, See Pro, and the panel
-// edge already sit above the sticky Start game bar. Otherwise lift the same
-// card just above that bar, keep the panel inset, and shorten only the spacer
-// so the chips do not jump and the panel does not run into the bar.
+// edge already sit above the sticky Start game bar. If that position would sit
+// under the bar, scroll only as far as needed for the same in-flow preview to
+// fit. Lifting the card above the chips would cover the Ready-made decks
+// heading and the deck rows.
 function PremiumDeckPreview({ preview, previewError, onBuy }) {
   const { t, lang } = useI18n();
   const slotRef = useRef(null);
@@ -754,34 +782,34 @@ function PremiumDeckPreview({ preview, previewError, onBuy }) {
     if (!slot || !card) return undefined;
 
     const place = () => {
-      const limit = footerLimit();
-      const height = card.offsetHeight;
       const gap = 12;
       const panel = slot.closest(".paper");
       const inner = slot.parentElement;
-      const padBottom = inner ? parseFloat(getComputedStyle(inner).paddingBottom) || 0 : 12;
-      // Measure the in-flow slot even while the card is docked and the spacer
-      // is collapsed, so a preview that fits can return under the chips.
-      const slotRect = slot.getBoundingClientRect();
-      // A lifted preview collapses the slot and its top margin. Add that margin
-      // back so the fit check uses the in-flow position under the chips.
-      const collapsed = slot.style.height === "0px";
-      const naturalTop = slotRect.top + (collapsed ? 12 : 0);
-      const naturalBottom = naturalTop + height;
-      const naturalPanelBottom = naturalBottom + padBottom;
-      const fits =
-        naturalTop >= 8 &&
-        naturalBottom <= limit - gap &&
-        naturalPanelBottom <= limit - gap;
-      if (fits) {
+      let fit = readPreviewFit(slot, card, gap);
+      if (!fit.fits && fit.naturalPanelBottom > fit.limit - gap) {
+        const scroller = document.scrollingElement || document.documentElement;
+        const overflow = fit.naturalPanelBottom - (fit.limit - gap);
+        // Keep the in-flow card on screen. A larger scroll would push its top
+        // above the viewport before the panel clears the sticky bar.
+        const topRoom = Math.max(0, fit.naturalTop - 8);
+        const room = Math.max(0, scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop);
+        const delta = Math.min(overflow, topRoom, room);
+        if (delta > 0.5) {
+          scroller.scrollTop += delta;
+          fit = readPreviewFit(slot, card, gap);
+        }
+      }
+      if (fit.fits) {
         slot.style.height = "";
         slot.style.marginTop = "";
         setDock((current) => (current ? null : current));
         return;
       }
+      const { limit, height, padBottom, slotRect } = fit;
       const chips = document.querySelector("[data-pro-deck-chips]");
       const chipRect = chips?.getBoundingClientRect();
-      const panelRect = panel?.getBoundingClientRect();
+      const freeRows = panel?.querySelector(".flex.flex-wrap.justify-center.gap-2");
+      const rowsRect = freeRows?.getBoundingClientRect();
       const liftedTop = Math.round(limit - gap - height);
       const underTop = chipRect ? Math.round(chipRect.bottom + gap) : liftedTop;
       // Stay under the chips only when the card, See Pro, and the panel edge
@@ -804,7 +832,12 @@ function PremiumDeckPreview({ preview, previewError, onBuy }) {
         spacer = 0;
         top = aboveChips >= gap ? aboveChips : liftedTop;
       }
-      if (panelRect) top = Math.max(top, Math.round(panelRect.top + gap));
+      // Do not cover the free deck rows when there is room below them and
+      // See Pro can still clear the sticky bar.
+      if (rowsRect) {
+        const belowRows = Math.round(rowsRect.bottom + gap);
+        if (belowRows + height <= limit - gap) top = Math.max(top, belowRows);
+      }
       // See Pro has to stay fully above the sticky bar, even when the chip
       // row itself is below that bar.
       if (top + height > limit - gap) top = liftedTop;
