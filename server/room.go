@@ -175,9 +175,8 @@ const maxCallouts = 30
 // is scored without them.
 var finalizeGrace = 20 * time.Second
 
-// resultsGrace is how long a results-screen disconnect can reconnect before
-// that player leaves the ranking. A refresh stays inside this window.
-var resultsGrace = 20 * time.Second
+// A results-screen disconnect keeps the seat, so an away player stays on the
+// ranking until they tap Leave.
 
 func NewRoom(code string, onEmpty func()) *Room {
 	return &Room{
@@ -325,18 +324,6 @@ func (r *Room) detach(c *Client) bool {
 		time.AfterFunc(finalizeGrace, func() {
 			select {
 			case r.recheck <- id:
-			case <-r.closed:
-			}
-		})
-	}
-	if r.phase == "gameOver" {
-		// Results ranking only lists people who are still here. A short grace
-		// lets a refresh reclaim the seat; after that the leaver is removed.
-		r.graceGen[c.id]++
-		id, gen := c.id, r.graceGen[c.id]
-		time.AfterFunc(resultsGrace, func() {
-			select {
-			case r.drop <- dropNotice{id: id, gen: gen}:
 			case <-r.closed:
 			}
 		})
@@ -569,7 +556,6 @@ func (r *Room) handle(e envelope) {
 			return
 		}
 		r.phase = "gameOver"
-		r.dropAbsentFromResults()
 	}
 	r.broadcast()
 }
@@ -978,24 +964,6 @@ func bondValues(store map[string]*Bond, nameOf func(string) string) []Bond {
 		return out[i].Known < out[j].Known
 	})
 	return out
-}
-
-// dropAbsentFromResults schedules removal for anyone already gone when the
-// game ends, so a player who left earlier does not stay on the final ranking.
-func (r *Room) dropAbsentFromResults() {
-	for id := range r.players {
-		if r.conns[id] != nil {
-			continue
-		}
-		r.graceGen[id]++
-		dropID, gen := id, r.graceGen[id]
-		time.AfterFunc(resultsGrace, func() {
-			select {
-			case r.drop <- dropNotice{id: dropID, gen: gen}:
-			case <-r.closed:
-			}
-		})
-	}
 }
 
 // snapshot encodes the full public game state.

@@ -647,11 +647,7 @@ func TestLeaveRemovesPlayerFromSnapshot(t *testing.T) {
 	_ = host
 }
 
-func TestResultsDisconnectDropsSeatAfterGrace(t *testing.T) {
-	old := resultsGrace
-	resultsGrace = 15 * time.Millisecond
-	defer func() { resultsGrace = old }()
-
+func TestResultsDisconnectKeepsSeat(t *testing.T) {
 	r := NewRoom("1234", func() {})
 	addOnline(r, "hosthost", "Max")
 	guest := addOnline(r, "guestgst", "Chris")
@@ -660,21 +656,21 @@ func TestResultsDisconnectDropsSeatAfterGrace(t *testing.T) {
 		t.Fatal("room closed")
 	}
 	if r.players[guest.id] == nil {
-		t.Fatal("seat dropped before the grace")
+		t.Fatal("away player left the results ranking")
 	}
 	select {
 	case d := <-r.drop:
-		if d.id != guest.id {
-			t.Fatalf("drop id = %s", d.id)
-		}
-		if r.graceGen[d.id] != d.gen || r.conns[d.id] != nil {
-			t.Fatal("drop was cancelled")
-		}
-		r.forgetPlayer(d.id)
-	case <-time.After(time.Second):
-		t.Fatal("results grace did not schedule a drop")
+		t.Fatalf("results disconnect scheduled a drop for %s", d.id)
+	case <-time.After(30 * time.Millisecond):
 	}
-	if _, ok := r.players[guest.id]; ok {
-		t.Fatal("disconnected player stayed on the results ranking")
+	if _, ok := r.players[guest.id]; !ok {
+		t.Fatal("disconnected player left the results ranking")
+	}
+	snap := string(r.snapshot())
+	if !strings.Contains(snap, `"name":"Chris"`) {
+		t.Fatal("away player missing from ranking snapshot")
+	}
+	if !strings.Contains(snap, `"connected":false`) {
+		t.Fatal("away player was not marked disconnected")
 	}
 }
