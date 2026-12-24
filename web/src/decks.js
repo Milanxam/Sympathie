@@ -27,6 +27,76 @@ export function drawCards(deck, n = 5) {
 
 export const PEOPLE_DECK_ID = "lobby-people";
 export const MAX_ROUND_CARDS = 12;
+export const MAX_DECK_REROLLS = 3;
+
+function cardKey(card) {
+  return card?.id || card?.src || card?.label || "";
+}
+
+function handSizeForDeck(deck) {
+  const n = deck?.cards?.length || 0;
+  if (isPeopleDeck(deck)) return Math.min(MAX_ROUND_CARDS, n);
+  return Math.min(5, n);
+}
+
+// Deals from a shuffled pile and only recycles after every card has been shown.
+// A 50-card deck therefore yields 10 disjoint hands of 5 before any image repeats.
+export function createDeckDealer(deck) {
+  const pool = (deck?.cards || []).filter(Boolean);
+  const size = handSizeForDeck(deck);
+  let unused = shuffle(pool);
+  const seen = new Set();
+
+  function unusedOpen(blocked) {
+    return unused.filter((card) => !blocked.has(cardKey(card)));
+  }
+
+  function recycle(blocked) {
+    unused = shuffle(
+      pool.filter((card) => {
+        const key = cardKey(card);
+        return seen.has(key) && !blocked.has(key);
+      })
+    );
+  }
+
+  function take(count, blockedIds) {
+    const out = [];
+    const blocked = new Set(blockedIds);
+    while (out.length < count) {
+      if (!unusedOpen(blocked).length) recycle(blocked);
+      if (!unusedOpen(blocked).length) recycle(new Set(out.map(cardKey)));
+      const next = unusedOpen(blocked)[0] || unused.find((card) => !out.some((shown) => cardKey(shown) === cardKey(card)));
+      if (!next) break;
+      unused = unused.filter((card) => card !== next);
+      out.push(next);
+      const key = cardKey(next);
+      blocked.add(key);
+      seen.add(key);
+    }
+    return out.map(withEmoji);
+  }
+
+  return {
+    deal(avoidIds = []) {
+      return take(size, avoidIds);
+    },
+    replace(hand, index) {
+      const current = hand?.[index];
+      if (!current) return hand;
+      const avoid = (hand || []).map(cardKey);
+      const [next] = take(1, avoid);
+      if (!next || cardKey(next) === cardKey(current)) return hand;
+      const copy = hand.slice();
+      copy[index] = next;
+      return copy;
+    },
+    canReplace(hand) {
+      const held = new Set((hand || []).map(cardKey));
+      return pool.some((card) => !held.has(cardKey(card)));
+    },
+  };
+}
 
 const PERSON_EMOJIS = ["🧑", "👩", "👨", "🧒", "👵", "👴", "🧔", "👱", "🧕", "👲", "👸", "🤴"];
 
@@ -41,10 +111,7 @@ export function deckPlayable(deck) {
 }
 
 export function cardsForRound(deck) {
-  if (isPeopleDeck(deck)) {
-    return shuffle(deck?.cards || []).slice(0, MAX_ROUND_CARDS).map(withEmoji);
-  }
-  return drawCards(deck, 5);
+  return createDeckDealer(deck).deal();
 }
 
 export function lobbyPeopleCards(players, lang) {
