@@ -190,6 +190,7 @@ export default {
   "over.copy": "复制结果",
   "over.copied": "结果已复制",
   "over.save": "保存图片",
+  "over.imageSaved": "图片已保存",
   "over.shareFail": "无法分享，已复制。",
   "over.stories": "桌上的故事",
   "over.reveal": "揭晓故事",

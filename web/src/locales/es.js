@@ -190,6 +190,7 @@ export default {
   "over.copy": "Copiar resultados",
   "over.copied": "Resultados copiados",
   "over.save": "Guardar imagen",
+  "over.imageSaved": "Imagen guardada",
   "over.shareFail": "No se pudo compartir. Se copió.",
   "over.stories": "Las historias de la mesa",
   "over.reveal": "Revelar las historias",

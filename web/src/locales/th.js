@@ -190,6 +190,7 @@ export default {
   "over.copy": "คัดลอกผล",
   "over.copied": "คัดลอกผลแล้ว",
   "over.save": "บันทึกรูป",
+  "over.imageSaved": "บันทึกรูปแล้ว",
   "over.shareFail": "แชร์ไม่ได้ จึงคัดลอกไว้",
   "over.stories": "เรื่องบนโต๊ะ",
   "over.reveal": "เปิดเรื่อง",
