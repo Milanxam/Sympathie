@@ -148,6 +148,33 @@ button {
   color: #4a4a4a;
 }
 
+/* Signed-in Delete account stays a quiet text link: light grey, underlined,
+   and a lighter weight than the old red control. */
+.delete-account-plain {
+  display: inline;
+  align-self: flex-start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #9a9a9a;
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.3;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.delete-account-plain:hover {
+  color: #7a7a7a;
+}
+.delete-account-plain:disabled {
+  opacity: 0.5;
+}
+
 /* Keyboard focus without changing the visual theme. */
 :focus-visible {
   outline: 2px solid var(--color-accent-text);
