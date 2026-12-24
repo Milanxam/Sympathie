@@ -673,7 +673,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                   setSaveNote("");
                   openPremium();
                 }}
-                className="mt-3 min-h-11 w-full rounded-xl bg-surface px-3 py-2 text-sm font-bold text-primary ring-1 ring-border disabled:opacity-60"
+                className="mt-3 min-h-11 w-full rounded-xl bg-accent px-3 py-2 text-sm font-bold text-on-accent ring-1 ring-border disabled:opacity-60"
               >
                 {t("premium.buy")}
               </button>

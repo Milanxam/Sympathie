@@ -17,6 +17,16 @@ export default function PinCountSlider({ value, onChange, disabled }) {
   const premiumOn = premiumEnabled && premium;
   const cap = premiumEnabled ? PIN_COUNT_MAX : PIN_COUNT_FREE;
   const overFree = premiumEnabled && !premium && value > PIN_COUNT_FREE;
+  const span = cap - PIN_COUNT_MIN;
+  const freeStop = ((Math.min(PIN_COUNT_FREE, cap) - PIN_COUNT_MIN) / span) * 100;
+  const valueStop = ((value - PIN_COUNT_MIN) / span) * 100;
+  const freeFill = "var(--color-success-soft)";
+  const premiumFill = "var(--color-chart-1)";
+  const rest = "var(--color-border)";
+  const track =
+    value <= PIN_COUNT_FREE
+      ? `linear-gradient(to right, ${freeFill} 0%, ${freeFill} ${valueStop}%, ${rest} ${valueStop}%, ${rest} 100%)`
+      : `linear-gradient(to right, ${freeFill} 0%, ${freeFill} ${freeStop}%, ${premiumFill} ${freeStop}%, ${premiumFill} ${valueStop}%, ${rest} ${valueStop}%, ${rest} 100%)`;
   return (
     <div className="mb-2">
       <label className="block text-xs font-semibold text-soft">
@@ -33,10 +43,11 @@ export default function PinCountSlider({ value, onChange, disabled }) {
           disabled={disabled}
           onChange={(e) => onChange(Number(e.target.value))}
           aria-valuemin={PIN_COUNT_MIN}
-          aria-valuemax={PIN_COUNT_MAX}
+          aria-valuemax={cap}
           aria-valuenow={value}
           aria-label={t("pin.countLabel")}
-          className="mt-1 w-full accent-[var(--color-accent)]"
+          className={`pin-count-slider mt-1 w-full ${value > PIN_COUNT_FREE ? "pin-count-slider-premium" : ""}`}
+          style={{ backgroundImage: track }}
         />
       </label>
       <p className="mt-1 text-[11px] leading-snug text-muted">
