@@ -71,12 +71,12 @@ export default function AccountBox({ quiet = false, bare = false }) {
       <div
         className={
           quiet
-            ? "flex flex-col gap-2 rounded-2xl bg-surface-muted px-4 py-3 text-left"
-            : "rounded-2xl bg-surface p-4 text-center"
+            ? "flex flex-col gap-1.5 rounded-2xl bg-surface-muted px-3 py-2 text-left"
+            : "flex flex-col gap-1.5 rounded-2xl bg-surface px-3 py-2 text-left"
         }
       >
-        <div className={quiet ? "flex items-center gap-2" : ""}>
-          <p className={`text-sm font-semibold text-primary ${quiet ? "min-w-0 flex-1 truncate" : ""}`}>
+        <div className="flex items-center gap-2">
+          <p className="min-w-0 flex-1 truncate text-sm font-semibold text-primary">
             {t("account.signedIn", { email })}
           </p>
           <span
@@ -89,16 +89,16 @@ export default function AccountBox({ quiet = false, bare = false }) {
                 logout();
               }
             }}
-            className={`logout-plain ${quiet ? "shrink-0" : "mt-2"}`}
+            className="logout-plain shrink-0"
           >
             {t("account.logout")}
           </span>
         </div>
-        <p className="text-left text-xs leading-relaxed text-muted">
-          {premiumEnabled && premium
-            ? t("premium.active", { players: playerLimit, decks: deckLimit })
-            : t("premium.free", { players: playerLimit, decks: deckLimit })}
-        </p>
+        {premiumEnabled && premium && (
+          <p className="text-xs leading-snug text-muted">
+            {t("premium.active", { players: playerLimit, decks: deckLimit })}
+          </p>
+        )}
         {premiumEnabled && !premium && (
           <button
             type="button"
@@ -135,7 +135,7 @@ export default function AccountBox({ quiet = false, bare = false }) {
           type="button"
           onClick={removeAccount}
           disabled={busy}
-          className="text-left text-xs font-bold text-[var(--color-danger)] disabled:opacity-50"
+          className="delete-account-plain"
         >
           {confirmDelete ? t("account.deleteConfirm") : t("account.deleteAccount")}
         </button>
