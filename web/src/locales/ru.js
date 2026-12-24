@@ -161,6 +161,7 @@ export default {
   "reveal.explained": "Я объяснил это",
   "reveal.calloutHint": "Нажмите мегафон, чтобы сделать выбор. Выбирающий должен это объяснить.",
   "reveal.calloutHintRanker": "Другие могут озвучить ваш выбор в мегафон. Затем вы их объясняете.",
+  "reveal.compareCalloutHint": "Нажмите на мегафон у порядка другого игрока, чтобы попросить объяснить этот выбор.",
   "reveal.skip": "Пропускать",
   "reveal.bestGuesser": "Лучший угадывающий в этом раунде",
   "reveal.bestScore": "{n} из {total} в нужном месте",

@@ -161,6 +161,7 @@ export default {
   "reveal.explained": "لقد شرحت ذلك",
   "reveal.calloutHint": "اضغط على مكبر الصوت لاستدعاء اختيار. وعلى المختار أن يشرح ذلك.",
   "reveal.calloutHintRanker": "يمكن للآخرين أن يناديوا باختياراتك باستخدام مكبر الصوت. ثم تشرح لهم.",
+  "reveal.compareCalloutHint": "اضغط على مكبر الصوت في ترتيب شخص آخر لتطلب منه شرح ذلك الاختيار.",
   "reveal.skip": "تخطي",
   "reveal.bestGuesser": "أفضل التخمين في هذه الجولة",
   "reveal.bestScore": "{n} من {total} في المكان الصحيح",

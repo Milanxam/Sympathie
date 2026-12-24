@@ -161,6 +161,7 @@ export default {
   "reveal.explained": "Saya menjelaskannya",
   "reveal.calloutHint": "Ketuk megafon untuk memanggil pilihan. Pemilih harus menjelaskannya.",
   "reveal.calloutHintRanker": "Orang lain dapat menyebutkan pilihan Anda dengan megafon. Anda kemudian menjelaskannya.",
+  "reveal.compareCalloutHint": "Ketuk megafon di urutan orang lain untuk meminta mereka menjelaskan pilihan itu.",
   "reveal.skip": "Lewati",
   "reveal.bestGuesser": "Penebak terbaik pada babak ini",
   "reveal.bestScore": "{n} dari {total} di tempat yang tepat",

@@ -161,6 +161,7 @@ export default {
   "reveal.explained": "説明しました",
   "reveal.calloutHint": "メガホンをタップしてピックを呼び出します。選択者はそれを説明する必要があります。",
   "reveal.calloutHintRanker": "他の人がメガホンを使ってあなたの選択を呼びかけることができます。次に、それらを説明します。",
+  "reveal.compareCalloutHint": "他の人の順番のメガホンをタップすると、その選択の説明を求められます。",
   "reveal.skip": "スキップ",
   "reveal.bestGuesser": "このラウンドのベスト推測者",
   "reveal.bestScore": "{n} / {total} が正しい位置",

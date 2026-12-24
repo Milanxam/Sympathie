@@ -161,6 +161,7 @@ export default {
   "reveal.explained": "Jag förklarade det",
   "reveal.calloutHint": "Tryck på megafonen för att ropa ut ett val. Väljaren måste förklara det.",
   "reveal.calloutHintRanker": "Andra kan ropa ut dina val med megafonen. Sedan förklarar du dem.",
+  "reveal.compareCalloutHint": "Tryck på megafonen vid någon annans ordning för att be om en förklaring.",
   "reveal.skip": "Hoppa",
   "reveal.bestGuesser": "Bästa gissningen den här omgången",
   "reveal.bestScore": "{n} av {total} på rätt plats",

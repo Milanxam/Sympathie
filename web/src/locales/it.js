@@ -161,6 +161,7 @@ export default {
   "reveal.explained": "Ho spiegato",
   "reveal.calloutHint": "Tocca il megafono per contestare una scelta. Chi l’ha fatta deve spiegarla.",
   "reveal.calloutHintRanker": "Gli altri possono contestare le tue scelte col megafono. Poi dovrai spiegarle.",
+  "reveal.compareCalloutHint": "Tocca il megafono sulla classifica di un’altra persona per chiederle di spiegare quella scelta.",
   "reveal.skip": "Salta",
   "reveal.bestGuesser": "Miglior indovinatore del round",
   "reveal.bestScore": "{n} su {total} al posto giusto",

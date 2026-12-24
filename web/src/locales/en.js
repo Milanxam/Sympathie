@@ -161,6 +161,7 @@ export default {
   "reveal.explained": "I explained it",
   "reveal.calloutHint": "Tap the megaphone to call out a pick. The chooser has to explain it.",
   "reveal.calloutHintRanker": "Others can call out your picks with the megaphone. You then explain them.",
+  "reveal.compareCalloutHint": "Tap the megaphone on someone else's ranking to ask them to explain that pick.",
   "reveal.skip": "Skip",
   "reveal.bestGuesser": "Best guesser this round",
   "reveal.bestScore": "{n} of {total} in the right spot",

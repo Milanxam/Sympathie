@@ -161,6 +161,7 @@ export default {
   "reveal.explained": "onu açıkladım",
   "reveal.calloutHint": "Bir seçim yapmak için megafona dokunun. Seçicinin bunu açıklaması gerekiyor.",
   "reveal.calloutHintRanker": "Diğerleri megafonla seçimlerinizi söyleyebilir. Daha sonra bunları açıklayacaksınız.",
+  "reveal.compareCalloutHint": "Başkasının sıralamasındaki megafona dokunarak o seçimi açıklamasını iste.",
   "reveal.skip": "Atlamak",
   "reveal.bestGuesser": "Bu turun en iyi tahmincisi",
   "reveal.bestScore": "{n} / {total} doğru yerde",

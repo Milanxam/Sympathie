@@ -161,6 +161,7 @@ export default {
   "reveal.explained": "Ich habe es erklärt",
   "reveal.calloutHint": "Tippe auf das Megafon, um eine Wahl anzuzweifeln. Der Ordner muss sie erklären.",
   "reveal.calloutHintRanker": "Die anderen können deine Wahl mit dem Megafon anzweifeln. Dann erklärst du sie.",
+  "reveal.compareCalloutHint": "Tippe das Megafon auf der Reihenfolge einer anderen Person, um nach einer Erklärung zu fragen.",
   "reveal.skip": "Überspringen",
   "reveal.bestGuesser": "Beste Rater dieser Runde",
   "reveal.bestScore": "{n} von {total} am richtigen Platz",

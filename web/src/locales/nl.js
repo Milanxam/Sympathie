@@ -161,6 +161,7 @@ export default {
   "reveal.explained": "Ik heb het uitgelegd",
   "reveal.calloutHint": "Tik op de megafoon om een keuze uit te roepen. De kiezer moet het uitleggen.",
   "reveal.calloutHintRanker": "Anderen kunnen jouw keuzes uitroepen met de megafoon. Daarna leg jij ze uit.",
+  "reveal.compareCalloutHint": "Tik op de megafoon bij de rangschikking van iemand anders om uitleg te vragen.",
   "reveal.skip": "Overslaan",
   "reveal.bestGuesser": "Beste gokker deze ronde",
   "reveal.bestScore": "{n} van {total} op de juiste plek",

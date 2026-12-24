@@ -161,6 +161,7 @@ export default {
   "reveal.explained": "설명했어요",
   "reveal.calloutHint": "메가폰을 눌러 선택을 콕 집어 보세요. 고른 사람이 설명해야 해요.",
   "reveal.calloutHintRanker": "다른 사람들이 메가폰으로 당신의 선택을 콕 집을 수 있어요. 그러면 설명하면 돼요.",
+  "reveal.compareCalloutHint": "다른 사람 순위의 확성기를 누르면 그 선택을 설명해 달라고 요청해요.",
   "reveal.skip": "건너뛰기",
   "reveal.bestGuesser": "이번 라운드 최고 추리왕",
   "reveal.bestScore": "{n}/{total}개를 정확한 위치에 맞혔어요",

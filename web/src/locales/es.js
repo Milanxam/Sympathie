@@ -161,6 +161,7 @@ export default {
   "reveal.explained": "Ya lo expliqué",
   "reveal.calloutHint": "Toca el megáfono para señalar una elección. Quien eligió tiene que explicarla.",
   "reveal.calloutHintRanker": "Los demás pueden señalar tus elecciones con el megáfono. Luego las explicas.",
+  "reveal.compareCalloutHint": "Toca el megáfono en la clasificación de otra persona para pedirle que explique esa elección.",
   "reveal.skip": "Saltar",
   "reveal.bestGuesser": "Mejor adivinador de esta ronda",
   "reveal.bestScore": "{n} de {total} en el lugar correcto",

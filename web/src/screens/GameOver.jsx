@@ -150,7 +150,6 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
     [stories, t]
   );
 
-  const me = ranked.find((p) => p.id === myId);
   const winner = ranked[0];
   const topScore = winner?.score ?? 0;
   const [revealed, setRevealed] = useState(0);
@@ -283,22 +282,6 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
           {t("over.subtitle", { rounds: state.round })}
         </p>
       </div>
-
-      {me && (
-        <div className="mb-5 rounded-3xl bg-surface-muted p-6 text-center ring-1 ring-accent-strong">
-          <p className="text-sm font-semibold uppercase tracking-widest text-accent">{t("over.yours")}</p>
-          <div className="mt-2 flex items-center justify-center gap-3">
-            <Avatar name={displayName(me)} id={me.id} size="lg" />
-            <div className="text-left">
-              <p className="text-2xl font-black text-primary">
-                {displayName(me)}
-                <span className="text-base font-semibold text-faint"> {t("over.you")}</span>
-              </p>
-              <p className="text-sm text-warning">{t("over.points", { score: me.score })}</p>
-            </div>
-          </div>
-        </div>
-      )}
 
       <p className="mb-2 text-sm font-bold text-soft">{t("over.overall")}</p>
 

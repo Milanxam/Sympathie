@@ -161,6 +161,7 @@ export default {
   "reveal.explained": "मैंने इसे समझाया",
   "reveal.calloutHint": "किसी विकल्प को चुनने के लिए मेगाफोन पर टैप करें। चयनकर्ता को इसे समझाना होगा.",
   "reveal.calloutHintRanker": "अन्य लोग मेगाफोन से आपकी पसंद बता सकते हैं। फिर आप उन्हें समझाइये.",
+  "reveal.compareCalloutHint": "किसी और की रैंकिंग पर मेगाफोन टैप करके उस चुनाव की व्याख्या माँगें।",
   "reveal.skip": "छोडना",
   "reveal.bestGuesser": "इस दौर में सबसे अच्छा अनुमान लगाने वाला",
   "reveal.bestScore": "{n} / {total} सही जगह पर",

@@ -161,6 +161,7 @@ export default {
   "reveal.explained": "我解释了一下",
   "reveal.calloutHint": "点击扩音器来喊出一个选择。选择者必须对此进行解释。",
   "reveal.calloutHintRanker": "其他人可以用扩音器喊出您的选择。然后你解释它们。",
+  "reveal.compareCalloutHint": "点其他人排序上的喇叭，请对方解释那个选择。",
   "reveal.skip": "跳过",
   "reveal.bestGuesser": "本轮最佳猜测者",
   "reveal.bestScore": "{n} / {total} 在正确的位置",

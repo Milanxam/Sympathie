@@ -161,6 +161,7 @@ export default {
   "reveal.explained": "Tôi đã giải thích nó",
   "reveal.calloutHint": "Nhấn vào loa để gọi ra một lựa chọn. Người chọn phải giải thích nó.",
   "reveal.calloutHintRanker": "Những người khác có thể đưa ra lựa chọn của bạn bằng loa. Sau đó bạn giải thích chúng.",
+  "reveal.compareCalloutHint": "Chạm loa trên thứ tự của người khác để nhờ họ giải thích lựa chọn đó.",
   "reveal.skip": "Bỏ qua",
   "reveal.bestGuesser": "Người đoán tốt nhất vòng này",
   "reveal.bestScore": "{n} của {total} ở đúng vị trí",

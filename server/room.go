@@ -79,6 +79,7 @@ type Callout struct {
 	ID     string `json:"id"`
 	CardID string `json:"cardId"`
 	By     string `json:"by"`
+	Owner  string `json:"owner,omitempty"` // whose ranking was called; empty in classic mode
 	Done   bool   `json:"done"`
 }
 
@@ -113,6 +114,7 @@ type Incoming struct {
 	Decks  []Deck   `json:"decks,omitempty"`
 	DeckID string   `json:"deckId,omitempty"`
 	CardID string   `json:"cardId,omitempty"`
+	Owner  string   `json:"owner,omitempty"`
 	CallID string   `json:"callId,omitempty"`
 	Mode   string   `json:"mode,omitempty"`
 	Token  string   `json:"token,omitempty"`
@@ -523,15 +525,36 @@ func (r *Room) handle(e envelope) {
 		}
 		return
 
-	case "callOut": // a guesser challenges one of the chooser's picks during the reveal
-		if r.personal() || r.players[e.client.id] == nil || r.phase != "reveal" || e.client.id == r.rankerID {
+	case "callOut": // challenge one pick during the reveal
+		if r.players[e.client.id] == nil || r.phase != "reveal" {
+			return
+		}
+		owner := r.rankerID
+		if r.personal() {
+			owner = strings.TrimSpace(e.msg.Owner)
+			if owner == "" || owner == e.client.id || r.players[owner] == nil {
+				return
+			}
+			order := r.lockedIn[owner]
+			found := false
+			for _, id := range order {
+				if id == e.msg.CardID {
+					found = true
+					break
+				}
+			}
+			if !found {
+				return
+			}
+		} else if e.client.id == r.rankerID {
 			return
 		}
 		if !r.hasCard(e.msg.CardID) || len(r.callouts) >= maxCallouts {
 			return
 		}
 		for _, c := range r.callouts {
-			if c.By == e.client.id && c.CardID == e.msg.CardID {
+			sameOwner := c.Owner == owner || (!r.personal() && c.Owner == "")
+			if c.By == e.client.id && c.CardID == e.msg.CardID && sameOwner {
 				return
 			}
 		}
@@ -540,16 +563,22 @@ func (r *Room) handle(e envelope) {
 			ID:     "co" + strconv.Itoa(r.calloutSeq),
 			CardID: e.msg.CardID,
 			By:     e.client.id,
+			Owner:  owner,
 		})
 
-	case "resolveCallout": // the chooser (or the host) marks an explanation as given
-		if e.client.id != r.rankerID && !isHost {
-			return
-		}
+	case "resolveCallout": // the ranking owner (or the host) marks an explanation as given
 		for i := range r.callouts {
-			if r.callouts[i].ID == e.msg.CallID {
-				r.callouts[i].Done = true
+			if r.callouts[i].ID != e.msg.CallID {
+				continue
 			}
+			owner := r.callouts[i].Owner
+			if owner == "" {
+				owner = r.rankerID
+			}
+			if e.client.id != owner && !isHost {
+				return
+			}
+			r.callouts[i].Done = true
 		}
 	case "skipRound": // host only — the chooser is away and the table is stuck
 		chooser := r.chooserID()

@@ -161,6 +161,7 @@ export default {
   "reveal.explained": "ฉันอธิบายมันแล้ว",
   "reveal.calloutHint": "แตะโทรโข่งเพื่อโทรออก ผู้เลือกจะต้องอธิบาย",
   "reveal.calloutHintRanker": "คนอื่นสามารถโทรออกสิ่งที่คุณเลือกด้วยโทรโข่ง จากนั้นคุณก็อธิบายพวกเขา",
+  "reveal.compareCalloutHint": "แตะโทรโข่งบนลำดับของคนอื่นเพื่อขอให้เขาอธิบายตัวเลือกนั้น",
   "reveal.skip": "ข้าม",
   "reveal.bestGuesser": "ผู้ทายถูกที่สุดรอบนี้",
   "reveal.bestScore": "{n} จาก {total} อยู่ในจุดที่ถูกต้อง",

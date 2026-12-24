@@ -161,6 +161,7 @@ export default {
   "reveal.explained": "J’ai expliqué",
   "reveal.calloutHint": "Appuie sur le mégaphone pour interpeller un choix. La personne doit l’expliquer.",
   "reveal.calloutHintRanker": "Les autres peuvent interpeller tes choix avec le mégaphone. Tu devras alors les expliquer.",
+  "reveal.compareCalloutHint": "Touche le mégaphone sur le classement de quelqu’un d’autre pour lui demander d’expliquer ce choix.",
   "reveal.skip": "Passer",
   "reveal.bestGuesser": "Meilleur devineur de ce tour",
   "reveal.bestScore": "{n} sur {total} au bon endroit",
