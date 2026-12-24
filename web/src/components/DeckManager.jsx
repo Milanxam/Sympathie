@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -20,7 +21,7 @@ import { useAuth } from "../auth.js";
 import AccountBox from "./AccountBox.jsx";
 import { useFeatures } from "../features.js";
 import { usePremiumSheet } from "../premium.jsx";
-import { SafeImage, Spinner } from "./ui.jsx";
+import { Button, SafeImage, Spinner } from "./ui.jsx";
 import EmojiTextDeck from "./EmojiTextDeck.jsx";
 import PinterestBoard from "./PinterestBoard.jsx";
 import PinterestPicker from "./PinterestPicker.jsx";
@@ -31,7 +32,7 @@ import PinterestPicker from "./PinterestPicker.jsx";
 export default function DeckManager({ decks, activeDeckId, players, onChange, onZoom }) {
   const { t, lang } = useI18n();
   const peopleOn = decks.some((d) => d.id === PEOPLE_DECK_ID);
-  const { email, premium, saveDeck, listDecks } = useAuth();
+  const { email, premium, saveDeck, listDecks, deleteDeck: deleteSavedDeck } = useAuth();
   const { openPremium } = usePremiumSheet();
   const { premiumEnabled } = useFeatures();
   const [saveNote, setSaveNote] = useState("");
@@ -45,9 +46,13 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   const [editingId, setEditingId] = useState(null);
   const [addOpen, setAddOpen] = useState(null);
   const [uploading, setUploading] = useState(null); // { done, total } | null
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const fileRef = useRef(null);
   const decksRef = useRef(decks);
   decksRef.current = decks;
+  const deletedIdsRef = useRef(new Set());
 
   const editing = decks.find((d) => d.id === editingId);
 
@@ -60,6 +65,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       const copies = [];
       for (const deck of data.decks || []) {
         const key = deck.clientId || deck.id;
+        if (deletedIdsRef.current.has(key) || deletedIdsRef.current.has(deck.id)) continue;
         if (!deck.name || known.has(key) || known.has(deck.id) || names.has(deck.name)) continue;
         known.add(key);
         names.add(deck.name);
@@ -88,11 +94,17 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   useEffect(() => {
     if (!email) return undefined;
     const pending = decks.filter(
-      (deck) => deck?.name && deck.cards?.length && deck.id !== PEOPLE_DECK_ID && !isPremadeDeck(deck)
+      (deck) =>
+        deck?.name &&
+        deck.cards?.length &&
+        deck.id !== PEOPLE_DECK_ID &&
+        !isPremadeDeck(deck) &&
+        !deletedIdsRef.current.has(deck.id)
     );
     if (!pending.length) return undefined;
     const timer = setTimeout(() => {
       for (const deck of pending) {
+        if (deletedIdsRef.current.has(deck.id)) continue;
         saveDeck({
           id: deck.id,
           name: deck.name,
@@ -266,9 +278,62 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     commit(decks.map((d) => (d.id === id ? { ...d, name } : d)));
   }
 
-  function deleteDeck(id) {
-    commit(decks.filter((d) => d.id !== id));
-    if (editingId === id) setEditingId(null);
+  function requestDeleteDeck(deck) {
+    if (!deck || isPeopleDeck(deck) || isPremadeDeck(deck)) return;
+    setDeleteError("");
+    setPendingDelete(deck);
+  }
+
+  async function purgeAccountDeck(deck) {
+    const wipe = async () => {
+      const data = await listDecks();
+      const matches = (data.decks || []).filter(
+        (saved) => saved.mine !== false && (saved.clientId === deck.id || saved.id === deck.id)
+      );
+      for (const saved of matches) {
+        try {
+          await deleteSavedDeck(saved.id);
+        } catch (err) {
+          if (err.status !== 404) throw err;
+        }
+      }
+      try {
+        await deleteSavedDeck(deck.id);
+      } catch (err) {
+        if (err.status !== 404) throw err;
+      }
+    };
+    await wipe();
+    // A save started just before delete can still land. Wipe again after it.
+    for (let i = 0; i < 2; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      await wipe();
+    }
+  }
+
+  async function confirmDeleteDeck() {
+    const deck = pendingDelete;
+    if (!deck || isPeopleDeck(deck) || isPremadeDeck(deck)) {
+      setPendingDelete(null);
+      return;
+    }
+    setDeleteBusy(true);
+    setDeleteError("");
+    deletedIdsRef.current.add(deck.id);
+    try {
+      if (email) await purgeAccountDeck(deck);
+    } catch {
+      deletedIdsRef.current.delete(deck.id);
+      setDeleteBusy(false);
+      setDeleteError(t("deck.deleteFailed"));
+      return;
+    }
+    const next = decksRef.current.filter((d) => d.id !== deck.id);
+    decksRef.current = next;
+    commit(next);
+    if (editingId === deck.id) setEditingId(null);
+    setPendingDelete(null);
+    setDeleteBusy(false);
   }
 
   function removeCard(deckId, cardId) {
@@ -542,11 +607,11 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                   <Pencil className="h-4 w-4" />
                 </button>
                 )}
-                {decks.length > 1 && (
+                {!isPeopleDeck(d) && !isPremadeDeck(d) && (
                   <button
                     type="button"
                     aria-label={t("account.delete")}
-                    onClick={() => deleteDeck(d.id)}
+                    onClick={() => requestDeleteDeck(d)}
                     className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg text-[var(--color-danger)] active:bg-surface-muted"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -723,7 +788,72 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
         </AddPanel>
       )}
     </div>
+    {pendingDelete &&
+      createPortal(
+        <DeleteDeckConfirm
+          busy={deleteBusy}
+          error={deleteError}
+          onCancel={() => {
+            if (deleteBusy) return;
+            setPendingDelete(null);
+            setDeleteError("");
+          }}
+          onConfirm={confirmDeleteDeck}
+        />,
+        document.body
+      )}
     </>
+  );
+}
+
+function DeleteDeckConfirm({ busy, error, onCancel, onConfirm }) {
+  const { t } = useI18n();
+  const dialogRef = useRef(null);
+
+  useEffect(() => {
+    dialogRef.current?.querySelector("button")?.focus();
+    function onKey(e) {
+      if (e.key === "Escape") onCancel();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+
+  return (
+    <div
+      className="fixed inset-0 z-[90] flex items-end justify-center bg-overlay p-4 sm:items-center"
+      onClick={onCancel}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-deck-title"
+        aria-describedby="delete-deck-body"
+        className="w-full max-w-sm rounded-3xl bg-surface p-5 shadow-lg ring-1 ring-border"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 id="delete-deck-title" className="text-lg font-black text-primary">
+          {t("deck.deleteConfirmTitle")}
+        </h2>
+        <p id="delete-deck-body" className="mt-2 text-sm leading-relaxed text-muted">
+          {t("deck.deleteConfirmBody")}
+        </p>
+        {error && (
+          <p role="alert" className="mt-2 text-sm font-semibold text-[var(--color-danger)]">
+            {error}
+          </p>
+        )}
+        <div className="mt-5 flex flex-col gap-2">
+          <Button variant="secondary" onClick={onCancel} disabled={busy}>
+            {t("deck.deleteCancel")}
+          </Button>
+          <Button variant="danger" onClick={onConfirm} disabled={busy}>
+            {t("deck.deleteConfirm")}
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }
 

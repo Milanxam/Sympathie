@@ -749,4 +749,9 @@ export default {
   "game.exitConfirmBody": "Você vai sair da sala e voltar ao início.",
   "game.exitCancel": "Ficar",
   "game.exitConfirm": "Sair",
+  "deck.deleteConfirmTitle": "Excluir este deck permanentemente?",
+  "deck.deleteConfirmBody": "Este deck será excluído permanentemente. Tem certeza?",
+  "deck.deleteCancel": "Cancelar",
+  "deck.deleteConfirm": "Excluir",
+  "deck.deleteFailed": "Não foi possível excluir esse deck. Tente de novo.",
 };

@@ -749,4 +749,9 @@ export default {
   "game.exitConfirmBody": "Saldrás de la sala y volverás al inicio.",
   "game.exitCancel": "Quedarme",
   "game.exitConfirm": "Salir",
+  "deck.deleteConfirmTitle": "¿Eliminar este mazo de forma permanente?",
+  "deck.deleteConfirmBody": "Este mazo se eliminará de forma permanente. ¿Estás seguro?",
+  "deck.deleteCancel": "Cancelar",
+  "deck.deleteConfirm": "Eliminar",
+  "deck.deleteFailed": "No se pudo eliminar ese mazo. Inténtalo de nuevo.",
 };

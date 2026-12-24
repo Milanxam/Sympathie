@@ -749,4 +749,9 @@ export default {
   "game.exitConfirmBody": "Bạn sẽ rời phòng và về trang chủ.",
   "game.exitCancel": "Ở lại",
   "game.exitConfirm": "Rời đi",
+  "deck.deleteConfirmTitle": "Xóa vĩnh viễn bộ bài này?",
+  "deck.deleteConfirmBody": "Bộ bài này sẽ bị xóa vĩnh viễn. Bạn có chắc không?",
+  "deck.deleteCancel": "Hủy",
+  "deck.deleteConfirm": "Xóa",
+  "deck.deleteFailed": "Không thể xóa bộ bài đó. Thử lại.",
 };

@@ -577,7 +577,15 @@ func (s *Store) sharesFor(deckID string) ([]string, error) {
 }
 
 func (s *Store) deleteDeck(owner account, deckID string) error {
-	res, err := s.db.Exec(`DELETE FROM decks WHERE id=? AND owner_id=?`, deckID, owner.ID)
+	var id string
+	err := s.db.QueryRow(
+		`SELECT id FROM decks WHERE owner_id=? AND (id=? OR client_id=?)`,
+		owner.ID, deckID, deckID,
+	).Scan(&id)
+	if err != nil {
+		return err
+	}
+	res, err := s.db.Exec(`DELETE FROM decks WHERE id=? AND owner_id=?`, id, owner.ID)
 	if err != nil {
 		return err
 	}
@@ -585,7 +593,7 @@ func (s *Store) deleteDeck(owner account, deckID string) error {
 	if n == 0 {
 		return sql.ErrNoRows
 	}
-	_, _ = s.db.Exec(`DELETE FROM deck_shares WHERE deck_id=?`, deckID)
+	_, _ = s.db.Exec(`DELETE FROM deck_shares WHERE deck_id=?`, id)
 	return nil
 }
 

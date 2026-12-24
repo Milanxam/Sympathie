@@ -749,4 +749,9 @@ export default {
   "game.exitConfirmBody": "Opuścisz pokój i wrócisz do strony głównej.",
   "game.exitCancel": "Zostań",
   "game.exitConfirm": "Wyjdź",
+  "deck.deleteConfirmTitle": "Trwale usunąć tę talię?",
+  "deck.deleteConfirmBody": "Ta talia zostanie trwale usunięta. Czy na pewno?",
+  "deck.deleteCancel": "Anuluj",
+  "deck.deleteConfirm": "Usuń",
+  "deck.deleteFailed": "Nie udało się usunąć tej talii. Spróbuj ponownie.",
 };

@@ -158,7 +158,7 @@ export function AuthProvider({ children }) {
     []
   );
   const deleteDeck = useCallback(
-    (id) => authFetch(`/library/${id}`, { method: "DELETE" }),
+    (id) => authFetch(`/library/${encodeURIComponent(id)}`, { method: "DELETE" }),
     []
   );
   const shareDeck = useCallback(
