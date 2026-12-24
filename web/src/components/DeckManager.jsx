@@ -611,43 +611,21 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
               <h3 id="ready-premium-heading" className="mb-2 text-center text-xs font-bold text-muted">
                 {t("premium.rowPremiumDecks")}
               </h3>
-              <div className="flex flex-wrap justify-center gap-2">
+              <div className="flex flex-wrap justify-center gap-2" data-pro-deck-chips="">
                 {premiumPresets.map(({ preset, index }) => renderReadyPreset(preset, index))}
               </div>
             </section>
           )}
           {premiumEnabled && premiumPreview && !premium && (
-            <div className="mt-3 overflow-hidden rounded-2xl bg-surface px-3 py-3 text-left ring-1 ring-border">
-              <p className="text-center text-sm font-bold text-primary">
-                <span className="mr-1.5" aria-hidden>
-                  {premiumPreview.icon}
-                </span>
-                {premiumPreview.name}
-              </p>
-              <p className="mt-1 text-center text-xs font-semibold text-soft">
-                {t("premium.previewCount", {
-                  cards: premiumPreview.cards.length,
-                  prompts: promptSuggestions(lang, premiumPreview).length,
-                })}
-              </p>
-              <CardFan cards={premiumPreview.cards} />
-              {previewError && (
-                <p role="alert" className="mt-2 text-center text-sm font-semibold text-[var(--color-danger)]">
-                  {previewError}
-                </p>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setPreviewError("");
-                  setSaveNote("");
-                  openPremium();
-                }}
-                className="mt-3 min-h-11 w-full rounded-xl bg-accent px-3 py-2 text-sm font-bold text-on-accent ring-1 ring-border disabled:opacity-60"
-              >
-                {t("premium.buy")}
-              </button>
-            </div>
+            <PremiumDeckPreview
+              preview={premiumPreview}
+              previewError={previewError}
+              onBuy={() => {
+                setPreviewError("");
+                setSaveNote("");
+                openPremium();
+              }}
+            />
           )}
         </AddPanel>
         <AddPanel
@@ -746,6 +724,121 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       )}
     </div>
     </>
+  );
+}
+
+function footerLimit() {
+  const footer = document.querySelector(".safe-bottom.sticky");
+  return footer ? footer.getBoundingClientRect().top : window.innerHeight;
+}
+
+function sameDock(a, b) {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height;
+}
+
+// Keep the preview in the page when the cards and See Pro already sit above the
+// sticky Start game bar. Otherwise lift the same card above that bar, and leave
+// a spacer so the deck chips do not jump.
+function PremiumDeckPreview({ preview, previewError, onBuy }) {
+  const { t, lang } = useI18n();
+  const slotRef = useRef(null);
+  const cardRef = useRef(null);
+  const [dock, setDock] = useState(null);
+
+  useLayoutEffect(() => {
+    const slot = slotRef.current;
+    const card = cardRef.current;
+    if (!slot || !card) return undefined;
+
+    const place = () => {
+      const limit = footerLimit();
+      const height = card.offsetHeight;
+      const slotRect = slot.getBoundingClientRect();
+      const gap = 8;
+      const fits = slotRect.top >= gap && slotRect.bottom <= limit - gap && slotRect.height >= height - 1;
+      if (fits) {
+        slot.style.height = "";
+        setDock((current) => (current ? null : current));
+        return;
+      }
+      const parent = slot.parentElement || slot;
+      const parentRect = parent.getBoundingClientRect();
+      const chips = document.querySelector("[data-pro-deck-chips]");
+      const chipRect = chips?.getBoundingClientRect();
+      let top = Math.round(limit - gap - height);
+      // Keep the Pro chips tappable. If the lifted preview would cover them,
+      // sit the preview just above that row instead.
+      if (chipRect && top < chipRect.bottom + gap) {
+        const aboveChips = Math.round(chipRect.top - gap - height);
+        if (aboveChips >= gap) top = aboveChips;
+      }
+      if (top < gap) top = gap;
+      const next = {
+        top,
+        left: Math.round(parentRect.left),
+        width: Math.round(parentRect.width),
+        height,
+      };
+      slot.style.height = `${height}px`;
+      setDock((current) => (sameDock(current, next) ? current : next));
+    };
+
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(card);
+    observer.observe(slot);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+      slot.style.height = "";
+    };
+  }, [preview.id, previewError]);
+
+  return (
+    <div ref={slotRef} className="relative mt-3">
+      <div
+        ref={cardRef}
+        className={`pro-preview-card overflow-hidden rounded-2xl bg-surface px-3 py-3 text-left ring-1 ring-border ${
+          dock ? "fixed z-20 shadow-md" : ""
+        }`}
+        style={
+          dock
+            ? { top: dock.top, left: dock.left, width: dock.width }
+            : undefined
+        }
+      >
+        <p className="text-center text-sm font-bold text-primary">
+          <span className="mr-1.5" aria-hidden>
+            {preview.icon}
+          </span>
+          {preview.name}
+        </p>
+        <p className="mt-1 text-center text-xs font-semibold text-soft">
+          {t("premium.previewCount", {
+            cards: preview.cards.length,
+            prompts: promptSuggestions(lang, preview).length,
+          })}
+        </p>
+        <CardFan cards={preview.cards} />
+        {previewError && (
+          <p role="alert" className="mt-2 text-center text-sm font-semibold text-[var(--color-danger)]">
+            {previewError}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={onBuy}
+          className="mt-3 min-h-11 w-full rounded-xl bg-accent px-3 py-2 text-sm font-bold text-on-accent ring-1 ring-border disabled:opacity-60"
+        >
+          {t("premium.buy")}
+        </button>
+      </div>
+    </div>
   );
 }
 
