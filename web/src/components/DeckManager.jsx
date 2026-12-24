@@ -906,7 +906,7 @@ function PremiumDeckPreview({ preview, previewError, onBuy }) {
         <button
           type="button"
           onClick={onBuy}
-          className="mt-3 min-h-11 w-full rounded-xl bg-accent px-3 py-2 text-sm font-bold text-on-accent ring-1 ring-border disabled:opacity-60"
+          className="see-pro-button mt-3 min-h-11 w-full rounded-xl px-3 py-2 text-sm font-bold text-on-accent ring-1 ring-border disabled:opacity-60"
         >
           {t("premium.buy")}
         </button>
