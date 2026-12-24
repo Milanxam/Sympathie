@@ -190,6 +190,7 @@ export default {
   "over.copy": "نسخ النتائج",
   "over.copied": "تم نسخ النتائج",
   "over.save": "حفظ الصورة",
+  "over.imageSaved": "تم حفظ الصورة",
   "over.shareFail": "تعذرت المشاركة. تم النسخ.",
   "over.stories": "حكايات الطاولة",
   "over.reveal": "اكشف الحكايات",

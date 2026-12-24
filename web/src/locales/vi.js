@@ -190,6 +190,7 @@ export default {
   "over.copy": "Sao chép kết quả",
   "over.copied": "Đã sao chép kết quả",
   "over.save": "Lưu ảnh",
+  "over.imageSaved": "Đã lưu ảnh",
   "over.shareFail": "Không chia sẻ được. Đã sao chép.",
   "over.stories": "Chuyện trên bàn",
   "over.reveal": "Mở các câu chuyện",

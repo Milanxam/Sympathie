@@ -190,6 +190,7 @@ export default {
   "over.copy": "परिणाम कॉपी करें",
   "over.copied": "परिणाम कॉपी हो गए",
   "over.save": "चित्र सहेजें",
+  "over.imageSaved": "चित्र सहेजा गया",
   "over.shareFail": "साझा नहीं हो सका। कॉपी कर दिया।",
   "over.stories": "मेज़ की कहानियाँ",
   "over.reveal": "कहानियाँ खोलें",

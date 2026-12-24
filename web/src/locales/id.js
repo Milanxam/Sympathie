@@ -190,6 +190,7 @@ export default {
   "over.copy": "Salin hasil",
   "over.copied": "Hasil disalin",
   "over.save": "Simpan gambar",
+  "over.imageSaved": "Gambar disimpan",
   "over.shareFail": "Tidak bisa dibagikan. Sudah disalin.",
   "over.stories": "Cerita di meja",
   "over.reveal": "Ungkap ceritanya",

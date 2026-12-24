@@ -190,6 +190,7 @@ export default {
   "over.copy": "결과 복사",
   "over.copied": "결과를 복사했습니다",
   "over.save": "이미지 저장",
+  "over.imageSaved": "이미지를 저장했습니다",
   "over.shareFail": "공유하지 못해 복사했습니다.",
   "over.stories": "테이블 이야기",
   "over.reveal": "이야기 공개",

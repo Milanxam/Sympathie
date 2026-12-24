@@ -190,6 +190,7 @@ export default {
   "over.copy": "Kopiera resultat",
   "over.copied": "Resultaten kopierades",
   "over.save": "Spara bild",
+  "over.imageSaved": "Bilden sparades",
   "over.shareFail": "Kunde inte dela. Kopierade i stället.",
   "over.stories": "Bordsberättelserna",
   "over.reveal": "Avslöja berättelserna",

@@ -190,6 +190,7 @@ export default {
   "over.copy": "Sonuçları kopyala",
   "over.copied": "Sonuçlar kopyalandı",
   "over.save": "Görseli kaydet",
+  "over.imageSaved": "Görsel kaydedildi",
   "over.shareFail": "Paylaşılamadı. Kopyalandı.",
   "over.stories": "Masa hikayeleri",
   "over.reveal": "Hikayeleri aç",
