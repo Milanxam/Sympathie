@@ -718,4 +718,9 @@ export default {
   "game.joinSlow": "ゲームサーバーの応答に時間がかかっています。休止していた場合は、少し待ってこのページを開いたままにしてください。",
   "deck.uploadFailed": "写真をアップロードできませんでした。接続を確認してもう一度試してください。",
   "deck.uploadPartial": "{done}/{total}枚を追加しました。残りは失敗しました。",
+  "game.exit": "ゲームを出る",
+  "game.exitConfirmTitle": "このゲームを出ますか？",
+  "game.exitConfirmBody": "部屋を出てホームに戻ります。",
+  "game.exitCancel": "残る",
+  "game.exitConfirm": "出る",
 };

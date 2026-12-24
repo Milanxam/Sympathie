@@ -718,4 +718,9 @@ export default {
   "game.joinSlow": "De spelserver doet er even over. Als hij sliep, wacht even en laat deze pagina open.",
   "deck.uploadFailed": "Die foto’s konden niet worden geüpload. Controleer de verbinding en probeer het opnieuw.",
   "deck.uploadPartial": "{done} van {total} foto’s zijn toegevoegd. De rest is mislukt.",
+  "game.exit": "Spel verlaten",
+  "game.exitConfirmTitle": "Dit spel verlaten?",
+  "game.exitConfirmBody": "Je verlaat de kamer en gaat terug naar home.",
+  "game.exitCancel": "Blijven",
+  "game.exitConfirm": "Verlaten",
 };

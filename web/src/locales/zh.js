@@ -718,4 +718,9 @@ export default {
   "game.joinSlow": "游戏服务器响应较慢。如果它刚刚休眠，请稍等并保持此页面打开。",
   "deck.uploadFailed": "这些图片未能上传。请检查网络后再试一次。",
   "deck.uploadPartial": "已添加 {done}/{total} 张图片，其余失败。",
+  "game.exit": "离开游戏",
+  "game.exitConfirmTitle": "离开这局游戏？",
+  "game.exitConfirmBody": "你会离开房间并回到首页。",
+  "game.exitCancel": "留下",
+  "game.exitConfirm": "离开",
 };

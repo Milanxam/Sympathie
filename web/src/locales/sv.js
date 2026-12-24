@@ -718,4 +718,9 @@ export default {
   "game.joinSlow": "Spelservern tar tid på sig att svara. Om den vilade, vänta en stund och låt sidan vara öppen.",
   "deck.uploadFailed": "Bilderna kunde inte laddas upp. Kontrollera anslutningen och försök igen.",
   "deck.uploadPartial": "{done} av {total} bilder lades till. Resten misslyckades.",
+  "game.exit": "Lämna spelet",
+  "game.exitConfirmTitle": "Lämna det här spelet?",
+  "game.exitConfirmBody": "Du lämnar rummet och går tillbaka till startsidan.",
+  "game.exitCancel": "Stanna",
+  "game.exitConfirm": "Lämna",
 };

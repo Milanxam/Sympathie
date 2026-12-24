@@ -718,4 +718,9 @@ export default {
   "game.joinSlow": "Server game lama menjawab. Jika sedang tidur, tunggu sebentar dan biarkan halaman ini terbuka.",
   "deck.uploadFailed": "Foto itu tidak bisa diunggah. Periksa koneksi lalu coba lagi.",
   "deck.uploadPartial": "{done} dari {total} foto ditambahkan. Sisanya gagal.",
+  "game.exit": "Keluar dari permainan",
+  "game.exitConfirmTitle": "Keluar dari permainan ini?",
+  "game.exitConfirmBody": "Kamu akan meninggalkan ruangan dan kembali ke beranda.",
+  "game.exitCancel": "Tetap di sini",
+  "game.exitConfirm": "Keluar",
 };

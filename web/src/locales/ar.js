@@ -718,4 +718,9 @@ export default {
   "game.joinSlow": "خادم اللعبة يتأخر في الرد. إذا كان في وضع السكون، انتظر قليلاً واترك هذه الصفحة مفتوحة.",
   "deck.uploadFailed": "تعذر رفع تلك الصور. تحقق من الاتصال وحاول مرة أخرى.",
   "deck.uploadPartial": "تمت إضافة {done} من {total} صور. فشل الباقي.",
+  "game.exit": "مغادرة اللعبة",
+  "game.exitConfirmTitle": "مغادرة هذه اللعبة؟",
+  "game.exitConfirmBody": "ستغادر الغرفة وتعود إلى الصفحة الرئيسية.",
+  "game.exitCancel": "البقاء",
+  "game.exitConfirm": "مغادرة",
 };

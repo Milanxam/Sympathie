@@ -718,4 +718,9 @@ export default {
   "game.joinSlow": "Serwer gry długo nie odpowiada. Jeśli spał, poczekaj chwilę i zostaw tę stronę otwartą.",
   "deck.uploadFailed": "Nie udało się przesłać tych zdjęć. Sprawdź połączenie i spróbuj ponownie.",
   "deck.uploadPartial": "Dodano {done} z {total} zdjęć. Reszta się nie udała.",
+  "game.exit": "Opuść grę",
+  "game.exitConfirmTitle": "Opuścić tę grę?",
+  "game.exitConfirmBody": "Opuścisz pokój i wrócisz do strony głównej.",
+  "game.exitCancel": "Zostań",
+  "game.exitConfirm": "Wyjdź",
 };

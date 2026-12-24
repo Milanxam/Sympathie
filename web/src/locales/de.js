@@ -734,4 +734,9 @@ export default {
   "game.joinSlow": "Der Spielserver antwortet gerade langsam. Wenn er geschlafen hat, warte kurz und lass die Seite offen.",
   "deck.uploadFailed": "Die Bilder konnten nicht hochgeladen werden. Prüf die Verbindung und versuch es noch einmal.",
   "deck.uploadPartial": "{done} von {total} Bildern wurden hinzugefügt. Der Rest ist fehlgeschlagen.",
+  "game.exit": "Spiel verlassen",
+  "game.exitConfirmTitle": "Dieses Spiel verlassen?",
+  "game.exitConfirmBody": "Du verlässt den Raum und gehst zurück zur Startseite.",
+  "game.exitCancel": "Bleiben",
+  "game.exitConfirm": "Verlassen",
 };

@@ -1,8 +1,10 @@
-import { Component, useEffect, useState } from "react";
+import { Component, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { LogOut } from "lucide-react";
 import { useGame } from "./useGame.js";
 import { useAuth } from "./auth.js";
 import { useI18n } from "./i18n.js";
-import { Screen, Brand, ConnectionBadge, Spinner, TonesProvider } from "./components/ui.jsx";
+import { Screen, Brand, Button, ConnectionBadge, Spinner, TonesProvider } from "./components/ui.jsx";
 import Lobby from "./screens/Lobby.jsx";
 import PromptScreen from "./screens/PromptScreen.jsx";
 import Ranking from "./screens/Ranking.jsx";
@@ -91,6 +93,7 @@ export default function Game({ code, name, playerId, onLeave }) {
   const { state, status, roomFull } = game;
   const { email, premium } = useAuth();
   const [joinSlow, setJoinSlow] = useState(false);
+  const [confirmExit, setConfirmExit] = useState(false);
 
   useEffect(() => {
     if (state || roomFull) {
@@ -108,6 +111,7 @@ export default function Game({ code, name, playerId, onLeave }) {
   }, [email, premium]);
 
   function handleLeave() {
+    setConfirmExit(false);
     game.leave();
     onLeave();
   }
@@ -161,7 +165,7 @@ export default function Game({ code, name, playerId, onLeave }) {
     );
   }
 
-  const shared = { ...game, code, onLeave: handleLeave };
+  const shared = { ...game, code, onLeave: () => setConfirmExit(true) };
 
   let screen;
   switch (state.phase) {
@@ -193,8 +197,84 @@ export default function Game({ code, name, playerId, onLeave }) {
         <div key={state.phase} className="anim-enter">{screen}</div>
       </ScreenBoundary>
       <HostNotice {...game} state={state} />
+      <ExitButton onClick={() => setConfirmExit(true)} />
+      {confirmExit && (
+        <LeaveConfirm
+          onCancel={() => setConfirmExit(false)}
+          onConfirm={handleLeave}
+        />
+      )}
       {state.phase !== "lobby" && <RoomCode code={code} />}
     </TonesProvider>
+  );
+}
+
+// Small grey exit control, top left on every in-room screen. Leaving waits
+// for the confirmation popup so a stray tap does not drop the player.
+function ExitButton({ onClick }) {
+  const { t } = useI18n();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={t("game.exit")}
+      className="fixed z-30 flex h-8 w-8 items-center justify-center rounded-full bg-surface/70 text-faint opacity-80 ring-1 ring-border/60"
+      style={{
+        top: "max(0.4rem, env(safe-area-inset-top))",
+        left: "max(0.55rem, env(safe-area-inset-left))",
+      }}
+    >
+      <LogOut className="h-3.5 w-3.5" strokeWidth={1.8} />
+    </button>
+  );
+}
+
+function LeaveConfirm({ onCancel, onConfirm }) {
+  const { t } = useI18n();
+  const dialogRef = useRef(null);
+
+  useEffect(() => {
+    dialogRef.current?.querySelector("button")?.focus();
+    function onKey(e) {
+      if (e.key === "Escape") onCancel();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[90] flex items-end justify-center bg-overlay p-4 sm:items-center"
+      onClick={onCancel}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="leave-game-title"
+        aria-describedby="leave-game-body"
+        className="w-full max-w-sm rounded-3xl bg-surface p-5 shadow-lg ring-1 ring-border"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 id="leave-game-title" className="text-lg font-black text-primary">
+          {t("game.exitConfirmTitle")}
+        </h2>
+        <p id="leave-game-body" className="mt-2 text-sm leading-relaxed text-muted">
+          {t("game.exitConfirmBody")}
+        </p>
+        <div className="mt-5 flex flex-col gap-2">
+          <Button variant="secondary" onClick={onCancel}>
+            {t("game.exitCancel")}
+          </Button>
+          <Button variant="ghost" onClick={onConfirm}>
+            <LogOut className="h-4 w-4" /> {t("game.exitConfirm")}
+          </Button>
+        </div>
+      </div>
+    </div>,
+    document.body
   );
 }
 

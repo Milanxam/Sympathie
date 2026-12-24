@@ -718,4 +718,9 @@ export default {
   "game.joinSlow": "Il server di gioco sta impiegando un po’ a rispondere. Se era inattivo, aspetta un attimo e lascia aperta questa pagina.",
   "deck.uploadFailed": "Quelle foto non sono state caricate. Controlla la connessione e riprova.",
   "deck.uploadPartial": "Sono state aggiunte {done} foto su {total}. Le altre non sono riuscite.",
+  "game.exit": "Esci dalla partita",
+  "game.exitConfirmTitle": "Uscire da questa partita?",
+  "game.exitConfirmBody": "Lascerai la stanza e tornerai alla home.",
+  "game.exitCancel": "Resta",
+  "game.exitConfirm": "Esci",
 };
