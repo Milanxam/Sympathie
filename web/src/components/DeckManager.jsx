@@ -713,7 +713,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       ) : (
         <AddPanel
           id="account"
-          tone="var(--color-bg)"
+          tone="#f8f3e9"
           open={addOpen}
           setOpen={setAddOpen}
           icon={<UserRound className="h-4 w-4" />}
