@@ -116,7 +116,7 @@ export default {
   "prompt.deck": "デッキ",
   "prompt.cards": "このラウンドのカード",
   "prompt.shuffle": "再シャッフル",
-  "prompt.shuffleLeft": "再シャッフル · 残り{n}",
+  "prompt.shuffleLeft": "再シャッフル · {n}/{max}",
   "prompt.shuffleNone": "シャッフルはもうできません",
   "prompt.rerollCard": "{label}を引き直す",
   "prompt.random": "またはランダムな質問を生成する",

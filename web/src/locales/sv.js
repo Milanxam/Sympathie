@@ -116,7 +116,7 @@ export default {
   "prompt.deck": "Däck",
   "prompt.cards": "Kort den här omgången",
   "prompt.shuffle": "Ommöblering",
-  "prompt.shuffleLeft": "Blanda om · {n} kvar",
+  "prompt.shuffleLeft": "Blanda om · {n}/{max}",
   "prompt.shuffleNone": "Inga omblandningar kvar",
   "prompt.rerollCard": "Dra om {label}",
   "prompt.random": "Eller generera en slumpmässig fråga",

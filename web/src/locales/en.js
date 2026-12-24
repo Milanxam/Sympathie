@@ -116,7 +116,7 @@ export default {
   "prompt.deck": "Deck",
   "prompt.cards": "Cards this round",
   "prompt.shuffle": "Reshuffle",
-  "prompt.shuffleLeft": "Reshuffle · {n} left",
+  "prompt.shuffleLeft": "Reshuffle · {n}/{max}",
   "prompt.shuffleNone": "No rerolls left",
   "prompt.rerollCard": "Reroll {label}",
   "prompt.random": "Or generate a random question",

@@ -116,7 +116,7 @@ export default {
   "prompt.deck": "Güverte",
   "prompt.cards": "Bu turdaki kartlar",
   "prompt.shuffle": "Değişiklik",
-  "prompt.shuffleLeft": "Yeniden karıştır · {n} kaldı",
+  "prompt.shuffleLeft": "Yeniden karıştır · {n}/{max}",
   "prompt.shuffleNone": "Karıştırma hakkı kalmadı",
   "prompt.rerollCard": "{label} kartını yenile",
   "prompt.random": "Veya rastgele bir soru oluşturun",

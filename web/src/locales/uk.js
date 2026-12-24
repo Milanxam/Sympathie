@@ -116,7 +116,7 @@ export default {
   "prompt.deck": "колода",
   "prompt.cards": "Картки цього раунду",
   "prompt.shuffle": "Перестановка",
-  "prompt.shuffleLeft": "Перемішати · залишилось {n}",
+  "prompt.shuffleLeft": "Перемішати · {n}/{max}",
   "prompt.shuffleNone": "Більше немає перемішувань",
   "prompt.rerollCard": "Замінити {label}",
   "prompt.random": "Або створіть випадкове запитання",

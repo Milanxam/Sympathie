@@ -116,7 +116,7 @@ export default {
   "prompt.deck": "เด็ค",
   "prompt.cards": "บัตรรอบนี้",
   "prompt.shuffle": "สับเปลี่ยน",
-  "prompt.shuffleLeft": "สับใหม่ · เหลือ {n}",
+  "prompt.shuffleLeft": "สับใหม่ · {n}/{max}",
   "prompt.shuffleNone": "หมดสิทธิ์สับใหม่",
   "prompt.rerollCard": "สุ่มใหม่ {label}",
   "prompt.random": "หรือตั้งคำถามแบบสุ่ม",

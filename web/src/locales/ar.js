@@ -116,7 +116,7 @@ export default {
   "prompt.deck": "ظهر السفينة",
   "prompt.cards": "بطاقات هذه الجولة",
   "prompt.shuffle": "تعديل وزاري",
-  "prompt.shuffleLeft": "إعادة الخلط · متبقي {n}",
+  "prompt.shuffleLeft": "إعادة الخلط · {n}/{max}",
   "prompt.shuffleNone": "لا مزيد من إعادات الخلط",
   "prompt.rerollCard": "إعادة سحب {label}",
   "prompt.random": "أو قم بإنشاء سؤال عشوائي",

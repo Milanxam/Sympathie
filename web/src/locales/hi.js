@@ -116,7 +116,7 @@ export default {
   "prompt.deck": "जहाज़ की छत",
   "prompt.cards": "इस दौर में कार्ड",
   "prompt.shuffle": "फेरबदल",
-  "prompt.shuffleLeft": "फिर से मिलाएँ · {n} बचे",
+  "prompt.shuffleLeft": "फिर से मिलाएँ · {n}/{max}",
   "prompt.shuffleNone": "और मिलाने की अनुमति नहीं",
   "prompt.rerollCard": "{label} फिर से निकालें",
   "prompt.random": "या कोई यादृच्छिक प्रश्न उत्पन्न करें",

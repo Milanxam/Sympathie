@@ -116,7 +116,7 @@ export default {
   "prompt.deck": "Mazo",
   "prompt.cards": "Cartas de esta ronda",
   "prompt.shuffle": "Mezclar de nuevo",
-  "prompt.shuffleLeft": "Mezclar · quedan {n}",
+  "prompt.shuffleLeft": "Mezclar · {n}/{max}",
   "prompt.shuffleNone": "No quedan mezclas",
   "prompt.rerollCard": "Cambiar {label}",
   "prompt.random": "O genera una pregunta al azar",

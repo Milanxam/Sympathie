@@ -1,27 +1,5 @@
 import { useMemo, useState } from "react";
 import { Dices, Eye, Play, Shuffle } from "lucide-react";
-
-function CardDice() {
-  return (
-    <svg viewBox="0 0 20 20" className="h-5 w-5" aria-hidden="true">
-      <rect
-        x="1.4"
-        y="1.4"
-        width="17.2"
-        height="17.2"
-        rx="3.4"
-        fill="var(--color-surface)"
-        stroke="currentColor"
-        strokeWidth="1.35"
-      />
-      <circle cx="6.1" cy="6.1" r="1.15" fill="currentColor" />
-      <circle cx="13.9" cy="6.1" r="1.15" fill="currentColor" />
-      <circle cx="10" cy="10" r="1.15" fill="currentColor" />
-      <circle cx="6.1" cy="13.9" r="1.15" fill="currentColor" />
-      <circle cx="13.9" cy="13.9" r="1.15" fill="currentColor" />
-    </svg>
-  );
-}
 import { Screen, Brand, Button, CardFace, Lightbox, inputClass, useCardTones } from "../components/ui.jsx";
 import {
   MAX_DECK_REROLLS,
@@ -33,6 +11,26 @@ import {
   randomPrompt,
 } from "../decks.js";
 import { useI18n } from "../i18n.js";
+
+function CardDice() {
+  return (
+    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true">
+      <rect
+        x="1.6"
+        y="1.6"
+        width="12.8"
+        height="12.8"
+        rx="2.4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.15"
+      />
+      <circle cx="5.2" cy="5.2" r="0.85" fill="currentColor" />
+      <circle cx="8" cy="8" r="0.85" fill="currentColor" />
+      <circle cx="10.8" cy="10.8" r="0.85" fill="currentColor" />
+    </svg>
+  );
+}
 
 function openDeck(deck) {
   const dealer = createDeckDealer(deck);
@@ -194,7 +192,7 @@ export default function PromptScreen({ state, isRanker, isHost, rankerId, startR
             className="flex items-center gap-1 rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-soft ring-1 ring-border disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Shuffle className="h-3.5 w-3.5" />
-            {rerollsLeft > 0 ? t("prompt.shuffleLeft", { n: rerollsLeft }) : t("prompt.shuffleNone")}
+            {t("prompt.shuffleLeft", { n: rerollsLeft, max: MAX_DECK_REROLLS })}
           </button>
         </div>
         <ul className="flex flex-col gap-2">
@@ -214,7 +212,7 @@ export default function PromptScreen({ state, isRanker, isHost, rankerId, startR
                   data-testid="card-reroll"
                   aria-label={t("prompt.rerollCard", { label: card.label || "" })}
                   onClick={() => rerollCard(index)}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-soft ring-1 ring-border transition active:scale-95"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center bg-transparent text-faint transition active:scale-95"
                 >
                   <CardDice />
                 </button>

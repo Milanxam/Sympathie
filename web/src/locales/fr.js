@@ -116,7 +116,7 @@ export default {
   "prompt.deck": "Deck",
   "prompt.cards": "Cartes de cette manche",
   "prompt.shuffle": "Mélanger",
-  "prompt.shuffleLeft": "Mélanger · {n} restant(s)",
+  "prompt.shuffleLeft": "Mélanger · {n}/{max}",
   "prompt.shuffleNone": "Plus de mélanges",
   "prompt.rerollCard": "Relancer {label}",
   "prompt.random": "Ou générer une question aléatoire",

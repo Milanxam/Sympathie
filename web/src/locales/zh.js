@@ -116,7 +116,7 @@ export default {
   "prompt.deck": "甲板",
   "prompt.cards": "本轮卡牌",
   "prompt.shuffle": "改组",
-  "prompt.shuffleLeft": "重新洗牌 · 剩余 {n}",
+  "prompt.shuffleLeft": "重新洗牌 · {n}/{max}",
   "prompt.shuffleNone": "没有剩余洗牌次数",
   "prompt.rerollCard": "重抽 {label}",
   "prompt.random": "或者生成一个随机问题",

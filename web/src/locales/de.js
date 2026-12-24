@@ -116,7 +116,7 @@ export default {
   "prompt.deck": "Deck",
   "prompt.cards": "Karten dieser Runde",
   "prompt.shuffle": "Neu mischen",
-  "prompt.shuffleLeft": "Neu mischen · noch {n}",
+  "prompt.shuffleLeft": "Neu mischen · {n}/{max}",
   "prompt.shuffleNone": "Keine Neuversuche mehr",
   "prompt.rerollCard": "{label} neu ziehen",
   "prompt.random": "Oder eine zufällige Frage erzeugen",

@@ -116,7 +116,7 @@ export default {
   "prompt.deck": "Dek",
   "prompt.cards": "Kartu di babak ini",
   "prompt.shuffle": "Perombakan",
-  "prompt.shuffleLeft": "Kocok ulang · sisa {n}",
+  "prompt.shuffleLeft": "Kocok ulang · {n}/{max}",
   "prompt.shuffleNone": "Tidak ada kocokan tersisa",
   "prompt.rerollCard": "Ganti {label}",
   "prompt.random": "Atau buat pertanyaan acak",

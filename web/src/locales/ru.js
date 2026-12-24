@@ -116,7 +116,7 @@ export default {
   "prompt.deck": "Палуба",
   "prompt.cards": "Карты этого раунда",
   "prompt.shuffle": "Перестановка",
-  "prompt.shuffleLeft": "Перемешать · осталось {n}",
+  "prompt.shuffleLeft": "Перемешать · {n}/{max}",
   "prompt.shuffleNone": "Перемешиваний больше нет",
   "prompt.rerollCard": "Заменить {label}",
   "prompt.random": "Или задайте случайный вопрос",

@@ -116,7 +116,7 @@ export default {
   "prompt.deck": "Mazzo",
   "prompt.cards": "Carte di questo round",
   "prompt.shuffle": "Rimescola",
-  "prompt.shuffleLeft": "Rimescola · {n} rimasti",
+  "prompt.shuffleLeft": "Rimescola · {n}/{max}",
   "prompt.shuffleNone": "Nessun rimescolamento rimasto",
   "prompt.rerollCard": "Rilancia {label}",
   "prompt.random": "O genera una domanda casuale",

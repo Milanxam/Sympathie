@@ -116,7 +116,7 @@ export default {
   "prompt.deck": "Baralho",
   "prompt.cards": "Cartas desta rodada",
   "prompt.shuffle": "Embaralhar de novo",
-  "prompt.shuffleLeft": "Embaralhar · {n} restantes",
+  "prompt.shuffleLeft": "Embaralhar · {n}/{max}",
   "prompt.shuffleNone": "Sem embaralhadas restantes",
   "prompt.rerollCard": "Trocar {label}",
   "prompt.random": "Ou gerar uma pergunta aleatória",

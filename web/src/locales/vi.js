@@ -116,7 +116,7 @@ export default {
   "prompt.deck": "Bộ bài",
   "prompt.cards": "Thẻ ở vòng này",
   "prompt.shuffle": "Cải tổ lại",
-  "prompt.shuffleLeft": "Xáo lại · còn {n}",
+  "prompt.shuffleLeft": "Xáo lại · {n}/{max}",
   "prompt.shuffleNone": "Hết lượt xáo lại",
   "prompt.rerollCard": "Rút lại {label}",
   "prompt.random": "Hoặc tạo một câu hỏi ngẫu nhiên",

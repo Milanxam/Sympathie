@@ -116,7 +116,7 @@ export default {
   "prompt.deck": "덱",
   "prompt.cards": "이번 라운드 카드",
   "prompt.shuffle": "다시 섞기",
-  "prompt.shuffleLeft": "다시 섞기 · {n}회 남음",
+  "prompt.shuffleLeft": "다시 섞기 · {n}/{max}",
   "prompt.shuffleNone": "다시 섞을 수 없습니다",
   "prompt.rerollCard": "{label} 다시 뽑기",
   "prompt.random": "아니면 랜덤 질문 만들기",

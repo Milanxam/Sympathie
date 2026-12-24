@@ -116,7 +116,7 @@ export default {
   "prompt.deck": "Deck",
   "prompt.cards": "Kaarten deze ronde",
   "prompt.shuffle": "Opnieuw schudden",
-  "prompt.shuffleLeft": "Opnieuw schudden · nog {n}",
+  "prompt.shuffleLeft": "Opnieuw schudden · {n}/{max}",
   "prompt.shuffleNone": "Geen herschudden meer",
   "prompt.rerollCard": "{label} opnieuw trekken",
   "prompt.random": "Of genereer een willekeurige vraag",

@@ -116,7 +116,7 @@ export default {
   "prompt.deck": "Talia",
   "prompt.cards": "Karty w tej rundzie",
   "prompt.shuffle": "Przetasuj ponownie",
-  "prompt.shuffleLeft": "Przetasuj · zostało {n}",
+  "prompt.shuffleLeft": "Przetasuj · {n}/{max}",
   "prompt.shuffleNone": "Brak przetasowań",
   "prompt.rerollCard": "Wymień {label}",
   "prompt.random": "Albo wygeneruj losowe pytanie",
