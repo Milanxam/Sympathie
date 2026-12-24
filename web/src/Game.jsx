@@ -197,7 +197,7 @@ export default function Game({ code, name, playerId, onLeave }) {
         <div key={state.phase} className="anim-enter">{screen}</div>
       </ScreenBoundary>
       <HostNotice {...game} state={state} />
-      <ExitButton onClick={() => setConfirmExit(true)} />
+      {state.phase !== "lobby" && <ExitButton onClick={() => setConfirmExit(true)} />}
       {confirmExit && (
         <LeaveConfirm
           onCancel={() => setConfirmExit(false)}
@@ -209,8 +209,9 @@ export default function Game({ code, name, playerId, onLeave }) {
   );
 }
 
-// Small grey exit control, top left on every in-room screen. Leaving waits
-// for the confirmation popup so a stray tap does not drop the player.
+// Small grey exit control, top left during a game and after it. The lobby
+// keeps its own Leave button. Leaving waits for the confirmation popup so a
+// stray tap does not drop the player.
 function ExitButton({ onClick }) {
   const { t } = useI18n();
   return (
