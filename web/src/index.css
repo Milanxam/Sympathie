@@ -239,23 +239,23 @@ textarea {
 }
 .pro-preview-fan {
   overflow: hidden;
-  padding: 0.7rem 0.9rem 0.55rem;
+  padding: 0.5rem 1.25rem;
 }
 @media (max-width: 639px) {
   .pro-preview-fan {
-    padding: 0.8rem 1.15rem 0.65rem;
+    padding: 0.5rem 1.15rem;
     -webkit-mask-image: linear-gradient(
       90deg,
       transparent 0,
-      #000 2.85rem,
-      #000 calc(100% - 2.85rem),
+      #000 2.75rem,
+      #000 calc(100% - 2.75rem),
       transparent 100%
     );
     mask-image: linear-gradient(
       90deg,
       transparent 0,
-      #000 2.85rem,
-      #000 calc(100% - 2.85rem),
+      #000 2.75rem,
+      #000 calc(100% - 2.75rem),
       transparent 100%
     );
   }

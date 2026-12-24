@@ -738,9 +738,10 @@ function sameDock(a, b) {
   return a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height;
 }
 
-// Keep the preview in the page when the cards and See Pro already sit above the
-// sticky Start game bar. Otherwise lift the same card above that bar, and leave
-// a spacer so the deck chips do not jump.
+// Keep the preview under the Pro chips when the cards, See Pro, and the panel
+// edge already sit above the sticky Start game bar. Otherwise lift the same
+// card just above that bar, keep the panel inset, and shorten only the spacer
+// so the chips do not jump and the panel does not run into the bar.
 function PremiumDeckPreview({ preview, previewError, onBuy }) {
   const { t, lang } = useI18n();
   const slotRef = useRef(null);
@@ -755,33 +756,71 @@ function PremiumDeckPreview({ preview, previewError, onBuy }) {
     const place = () => {
       const limit = footerLimit();
       const height = card.offsetHeight;
+      const gap = 12;
+      const panel = slot.closest(".paper");
+      const inner = slot.parentElement;
+      const padBottom = inner ? parseFloat(getComputedStyle(inner).paddingBottom) || 0 : 12;
+      // Measure the in-flow slot even while the card is docked and the spacer
+      // is collapsed, so a preview that fits can return under the chips.
       const slotRect = slot.getBoundingClientRect();
-      const gap = 8;
-      const fits = slotRect.top >= gap && slotRect.bottom <= limit - gap && slotRect.height >= height - 1;
+      // A lifted preview collapses the slot and its top margin. Add that margin
+      // back so the fit check uses the in-flow position under the chips.
+      const collapsed = slot.style.height === "0px";
+      const naturalTop = slotRect.top + (collapsed ? 12 : 0);
+      const naturalBottom = naturalTop + height;
+      const naturalPanelBottom = naturalBottom + padBottom;
+      const fits =
+        naturalTop >= 8 &&
+        naturalBottom <= limit - gap &&
+        naturalPanelBottom <= limit - gap;
       if (fits) {
         slot.style.height = "";
+        slot.style.marginTop = "";
         setDock((current) => (current ? null : current));
         return;
       }
-      const parent = slot.parentElement || slot;
-      const parentRect = parent.getBoundingClientRect();
       const chips = document.querySelector("[data-pro-deck-chips]");
       const chipRect = chips?.getBoundingClientRect();
-      let top = Math.round(limit - gap - height);
-      // Keep the Pro chips tappable. If the lifted preview would cover them,
-      // sit the preview just above that row instead.
-      if (chipRect && top < chipRect.bottom + gap) {
+      const panelRect = panel?.getBoundingClientRect();
+      const liftedTop = Math.round(limit - gap - height);
+      const underTop = chipRect ? Math.round(chipRect.bottom + gap) : liftedTop;
+      // Stay under the chips only when the card, See Pro, and the panel edge
+      // all still clear the sticky bar. Otherwise the docked card slides down
+      // toward the bar and the green panel runs into it.
+      const canStayUnderChips =
+        !!chipRect &&
+        underTop >= gap &&
+        underTop + height <= limit - gap &&
+        underTop + height + padBottom <= limit - gap;
+      let top = liftedTop;
+      let spacer = height;
+      if (canStayUnderChips) {
+        top = underTop;
+        spacer = height;
+      } else if (chipRect) {
+        // Sit just above the chip row so the chips stay visible, and drop the
+        // spacer so that row is not followed by an empty band.
         const aboveChips = Math.round(chipRect.top - gap - height);
-        if (aboveChips >= gap) top = aboveChips;
+        spacer = 0;
+        top = aboveChips >= gap ? aboveChips : liftedTop;
       }
+      if (panelRect) top = Math.max(top, Math.round(panelRect.top + gap));
+      // See Pro has to stay fully above the sticky bar, even when the chip
+      // row itself is below that bar.
+      if (top + height > limit - gap) top = liftedTop;
       if (top < gap) top = gap;
+      const width = Math.round(slotRect.width || inner?.clientWidth || 0);
       const next = {
         top,
-        left: Math.round(parentRect.left),
-        width: Math.round(parentRect.width),
+        left: Math.round(slotRect.left),
+        width,
         height,
       };
-      slot.style.height = `${height}px`;
+      slot.style.height = `${spacer}px`;
+      // The in-flow slot keeps a 12px top margin. Collapse that margin with the
+      // spacer when the preview lifts above the chips, so the panel ends on its
+      // normal padding instead of growing into the Start game bar.
+      slot.style.marginTop = spacer === 0 ? "0px" : "";
       setDock((current) => (sameDock(current, next) ? current : next));
     };
 
@@ -796,6 +835,7 @@ function PremiumDeckPreview({ preview, previewError, onBuy }) {
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
       slot.style.height = "";
+      slot.style.marginTop = "";
     };
   }, [preview.id, previewError]);
 
@@ -803,7 +843,7 @@ function PremiumDeckPreview({ preview, previewError, onBuy }) {
     <div ref={slotRef} className="relative mt-3">
       <div
         ref={cardRef}
-        className={`pro-preview-card overflow-hidden rounded-2xl bg-surface px-3 py-3 text-left ring-1 ring-border ${
+        className={`pro-preview-card overflow-hidden rounded-2xl bg-surface px-4 py-3.5 text-left ring-1 ring-border ${
           dock ? "fixed z-20 shadow-md" : ""
         }`}
         style={
@@ -863,14 +903,15 @@ function CardFan({ cards }) {
 
   const compact = stageWidth > 0 && stageWidth < 420;
   const cardSize = compact ? 72 : 84;
-  const pad = compact ? 22 : 18;
+  const pad = compact ? 32 : 30;
   const inner = Math.max(cardSize, (stageWidth || cardSize) - pad * 2);
   const maxSpread = Math.max(0, (inner - cardSize) / 2);
   const step = shown.length > 1 ? Math.min(cardSize * 0.34, maxSpread / Math.max(mid, 1)) : 0;
-  const stageHeight = cardSize + 22;
+  const stageHeight = cardSize + 16;
+  const cardTop = Math.round((stageHeight - cardSize) / 2);
 
   return (
-    <div ref={stageRef} className="pro-preview-fan relative mx-auto mt-2 w-full">
+    <div ref={stageRef} className="pro-preview-fan relative mx-auto mt-3 w-full">
       <div className="relative mx-auto w-full" style={{ height: stageHeight }}>
         {shown.map((card, index) => {
           const offset = index - mid;
@@ -878,18 +919,18 @@ function CardFan({ cards }) {
           const saturation = Math.max(0.4, 1 - distance * 0.18);
           const rotate = offset * 5;
           const shift = offset * step;
-          const drop = distance * 2;
           const tone = swatches[index % swatches.length];
           return (
             <div
               key={card.id}
-              className="emoji-clip absolute left-1/2 top-1.5 flex items-center justify-center rounded-2xl shadow-sm ring-1 ring-black/5"
+              className="emoji-clip absolute left-1/2 flex items-center justify-center rounded-2xl shadow-sm ring-1 ring-black/5"
               style={{
+                top: cardTop,
                 width: cardSize,
                 height: cardSize,
                 backgroundColor: tone,
                 zIndex: 20 - Math.round(distance * 2),
-                transform: `translateX(calc(-50% + ${shift}px)) translateY(${drop}px) rotate(${rotate}deg)`,
+                transform: `translateX(calc(-50% + ${shift}px)) rotate(${rotate}deg)`,
                 filter: `saturate(${saturation})`,
               }}
             >
