@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -46,40 +46,10 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   const [addOpen, setAddOpen] = useState(null);
   const [uploading, setUploading] = useState(null); // { done, total } | null
   const fileRef = useRef(null);
-  const previewRef = useRef(null);
   const decksRef = useRef(decks);
   decksRef.current = decks;
 
   const editing = decks.find((d) => d.id === editingId);
-
-  useEffect(() => {
-    if (!premiumEnabled || !premiumPreviewId || premium) return undefined;
-    let settle = 0;
-    const timer = window.setTimeout(() => {
-      const card = previewRef.current;
-      if (!card) return;
-      card.scrollIntoView({ behavior: "smooth", block: "end", inline: "nearest" });
-      settle = window.setTimeout(() => {
-        const rect = card.getBoundingClientRect();
-        const overflow = rect.bottom - (window.innerHeight - 156);
-        if (overflow <= 0) return;
-        let node = card.parentElement;
-        while (node && node !== document.body) {
-          const style = window.getComputedStyle(node);
-          if (/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight + 4) {
-            node.scrollBy({ top: overflow, behavior: "smooth" });
-            return;
-          }
-          node = node.parentElement;
-        }
-        window.scrollBy({ top: overflow, behavior: "smooth" });
-      }, 280);
-    }, 80);
-    return () => {
-      window.clearTimeout(timer);
-      window.clearTimeout(settle);
-    };
-  }, [premiumEnabled, premiumPreviewId, premium]);
 
   async function pullSavedDecks() {
     if (!email) return;
@@ -647,7 +617,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
             </section>
           )}
           {premiumEnabled && premiumPreview && !premium && (
-            <div ref={previewRef} className="mt-3 rounded-2xl bg-surface px-3 py-3 text-left ring-1 ring-border">
+            <div className="mt-3 overflow-hidden rounded-2xl bg-surface px-3 py-3 text-left ring-1 ring-border">
               <p className="text-center text-sm font-bold text-primary">
                 <span className="mr-1.5" aria-hidden>
                   {premiumPreview.icon}
@@ -673,7 +643,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                   setSaveNote("");
                   openPremium();
                 }}
-                className="mt-3 min-h-11 w-full rounded-xl bg-surface px-3 py-2 text-sm font-bold text-primary ring-1 ring-border disabled:opacity-60"
+                className="mt-3 min-h-11 w-full rounded-xl bg-accent px-3 py-2 text-sm font-bold text-on-accent ring-1 ring-border disabled:opacity-60"
               >
                 {t("premium.buy")}
               </button>
@@ -780,47 +750,63 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
 }
 
 // Premium preview fan: three center cards stay fully colored, and each card
-// further to the side is rotated outward and less saturated.
+// further to the side is rotated outward and less saturated. Cards stay nearly
+// square, like the emoji and picture tiles, and the stage clips with padding.
 function CardFan({ cards }) {
   const shown = (cards || []).slice(0, 7);
   const mid = (shown.length - 1) / 2;
+  const stageRef = useRef(null);
+  const [stageWidth, setStageWidth] = useState(320);
+
+  useLayoutEffect(() => {
+    const node = stageRef.current;
+    if (!node) return undefined;
+    const measure = () => setStageWidth(node.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  const compact = stageWidth > 0 && stageWidth < 420;
+  const cardSize = compact ? 72 : 84;
+  const pad = compact ? 22 : 18;
+  const inner = Math.max(cardSize, (stageWidth || cardSize) - pad * 2);
+  const maxSpread = Math.max(0, (inner - cardSize) / 2);
+  const step = shown.length > 1 ? Math.min(cardSize * 0.34, maxSpread / Math.max(mid, 1)) : 0;
+  const stageHeight = cardSize + 22;
+
   return (
-    <div className="relative mx-auto mt-2 h-60 w-full max-w-md origin-top scale-[0.92] sm:h-64 sm:scale-100">
-      {shown.map((card, index) => {
-        const offset = index - mid;
-        const distance = Math.abs(offset);
-        const saturation = Math.max(0.4, 1 - distance * 0.18);
-        const rotate = offset * 9;
-        const shift = offset === 0 ? 0 : Math.sign(offset) * (74 + (distance - 1) * 26);
-        const drop = distance * 5;
-        const featured = distance <= 1;
-        const tone = swatches[index % swatches.length];
-        return (
-          <div
-            key={card.id}
-            className="absolute left-1/2 top-2 flex h-48 w-[6.6rem] flex-col items-center rounded-[1.35rem] px-2 pb-2 pt-3 shadow-sm ring-1 ring-black/5"
-            style={{
-              backgroundColor: tone,
-              zIndex: 20 - Math.round(distance * 2),
-              transform: `translateX(calc(-50% + ${shift}px)) translateY(${drop}px) rotate(${rotate}deg)`,
-              filter: `saturate(${saturation})`,
-            }}
-          >
-            <span className="emoji-clip flex min-h-0 w-full flex-1 items-center justify-center" aria-hidden>
-              <span className="emoji-glyph emoji-glyph-fan">{card.emoji}</span>
-            </span>
-            {featured && (
-              <span
-                className={`mt-1 max-w-[4.6rem] rounded-full bg-white/90 px-1.5 py-0.5 text-center text-[11px] font-bold leading-tight text-primary ${
-                  offset < 0 ? "self-start" : offset > 0 ? "self-end" : ""
-                }`}
-              >
-                {card.label}
+    <div ref={stageRef} className="pro-preview-fan relative mx-auto mt-2 w-full">
+      <div className="relative mx-auto w-full" style={{ height: stageHeight }}>
+        {shown.map((card, index) => {
+          const offset = index - mid;
+          const distance = Math.abs(offset);
+          const saturation = Math.max(0.4, 1 - distance * 0.18);
+          const rotate = offset * 5;
+          const shift = offset * step;
+          const drop = distance * 2;
+          const tone = swatches[index % swatches.length];
+          return (
+            <div
+              key={card.id}
+              className="emoji-clip absolute left-1/2 top-1.5 flex items-center justify-center rounded-2xl shadow-sm ring-1 ring-black/5"
+              style={{
+                width: cardSize,
+                height: cardSize,
+                backgroundColor: tone,
+                zIndex: 20 - Math.round(distance * 2),
+                transform: `translateX(calc(-50% + ${shift}px)) translateY(${drop}px) rotate(${rotate}deg)`,
+                filter: `saturate(${saturation})`,
+              }}
+            >
+              <span className="emoji-glyph emoji-glyph-fan" aria-hidden>
+                {card.emoji}
               </span>
-            )}
-          </div>
-        );
-      })}
+            </div>
+          );
+        })}
+      </div>
       <ul className="sr-only">
         {(cards || []).map((card) => (
           <li key={card.id}>{card.label}</li>

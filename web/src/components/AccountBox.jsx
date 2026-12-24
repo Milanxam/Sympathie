@@ -103,7 +103,7 @@ export default function AccountBox({ quiet = false, bare = false }) {
           <button
             type="button"
             onClick={openPremium}
-            className="min-h-11 w-full rounded-xl bg-surface py-2 text-sm font-bold text-primary ring-1 ring-border"
+            className="min-h-11 w-full rounded-xl bg-accent py-2 text-sm font-bold text-on-accent ring-1 ring-border"
           >
             {t("premium.buy")}
           </button>
