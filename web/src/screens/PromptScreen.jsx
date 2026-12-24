@@ -1,5 +1,27 @@
 import { useMemo, useState } from "react";
 import { Dices, Eye, Play, Shuffle } from "lucide-react";
+
+function CardDice() {
+  return (
+    <svg viewBox="0 0 20 20" className="h-5 w-5" aria-hidden="true">
+      <rect
+        x="1.4"
+        y="1.4"
+        width="17.2"
+        height="17.2"
+        rx="3.4"
+        fill="var(--color-surface)"
+        stroke="currentColor"
+        strokeWidth="1.35"
+      />
+      <circle cx="6.1" cy="6.1" r="1.15" fill="currentColor" />
+      <circle cx="13.9" cy="6.1" r="1.15" fill="currentColor" />
+      <circle cx="10" cy="10" r="1.15" fill="currentColor" />
+      <circle cx="6.1" cy="13.9" r="1.15" fill="currentColor" />
+      <circle cx="13.9" cy="13.9" r="1.15" fill="currentColor" />
+    </svg>
+  );
+}
 import { Screen, Brand, Button, CardFace, Lightbox, inputClass, useCardTones } from "../components/ui.jsx";
 import {
   MAX_DECK_REROLLS,
@@ -192,9 +214,9 @@ export default function PromptScreen({ state, isRanker, isHost, rankerId, startR
                   data-testid="card-reroll"
                   aria-label={t("prompt.rerollCard", { label: card.label || "" })}
                   onClick={() => rerollCard(index)}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-muted text-soft ring-1 ring-border transition active:scale-95"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-soft ring-1 ring-border transition active:scale-95"
                 >
-                  <Dices className="h-4 w-4" />
+                  <CardDice />
                 </button>
               )}
             </li>
