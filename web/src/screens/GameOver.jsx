@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Crown, LogOut, RotateCcw, Share2, Star } from "lucide-react";
-import { Screen, Brand, Button, Avatar, usePlayerTones } from "../components/ui.jsx";
+import { Screen, Brand, Button, Avatar, Pill, usePlayerTones } from "../components/ui.jsx";
 import { useI18n } from "../i18n.js";
 import { displayName, seatedRanking, tableStories } from "../ranking.js";
+
+function roundsLine(t, rounds) {
+  const n = Number(rounds) || 0;
+  return t(n === 1 ? "over.subtitleOne" : "over.subtitle", { rounds: n });
+}
 
 function ScoreBars({ ranked, tones }) {
   const top = Math.max(1, ...ranked.map((p) => p.score || 0));
@@ -49,7 +54,7 @@ function StoryCard({ kicker, title, body }) {
 }
 
 function shareText(t, { rounds, ranked, storyCards }) {
-  const lines = [t("over.shareLead"), t("over.subtitle", { rounds })];
+  const lines = [t("over.shareLead"), roundsLine(t, rounds)];
   ranked.forEach((p, i) => {
     lines.push(`${i + 1}. ${displayName(p)} — ${t("over.points", { score: p.score })}`);
   });
@@ -262,7 +267,6 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
     [stories, t]
   );
 
-  const me = ranked.find((p) => p.id === myId);
   const winner = ranked[0];
   const topScore = winner?.score ?? 0;
   const [revealed, setRevealed] = useState(0);
@@ -273,7 +277,7 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
 
   const text = shareText(t, { rounds: state.round, ranked, storyCards });
   const posterTitle = t("over.shareLead");
-  const posterSubtitle = t("over.subtitle", { rounds: state.round });
+  const posterSubtitle = roundsLine(t, state.round);
   const rtl = typeof document !== "undefined" && document.documentElement.dir === "rtl";
 
   useEffect(() => {
@@ -380,6 +384,7 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
                   <li key={p.id} className="flex items-center gap-3 rounded-2xl bg-surface-muted px-3 py-2">
                     <span className="w-5 text-center text-sm font-black text-soft">{i + 1}</span>
                     <span className="min-w-0 flex-1 truncate font-semibold text-primary">{displayName(p)}</span>
+                    {p.connected === false && <Pill>{t("lobby.away")}</Pill>}
                     <span className="font-black text-accent">{p.score}</span>
                   </li>
                 ))}
@@ -429,25 +434,9 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
       <div className="mb-4 text-center">
         <Brand small />
         <p className="mt-2 text-sm font-semibold uppercase tracking-widest text-faint">
-          {t("over.subtitle", { rounds: state.round })}
+          {roundsLine(t, state.round)}
         </p>
       </div>
-
-      {me && (
-        <div className="mb-5 rounded-3xl bg-surface-muted p-6 text-center ring-1 ring-accent-strong">
-          <p className="text-sm font-semibold uppercase tracking-widest text-accent">{t("over.yours")}</p>
-          <div className="mt-2 flex items-center justify-center gap-3">
-            <Avatar name={displayName(me)} id={me.id} size="lg" />
-            <div className="text-left">
-              <p className="text-2xl font-black text-primary">
-                {displayName(me)}
-                <span className="text-base font-semibold text-faint"> {t("over.you")}</span>
-              </p>
-              <p className="text-sm text-warning">{t("over.points", { score: me.score })}</p>
-            </div>
-          </div>
-        </div>
-      )}
 
       <p className="mb-2 text-sm font-bold text-soft">{t("over.overall")}</p>
 
@@ -490,6 +479,7 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
                   {name}
                   {p.id === myId && <span className="text-soft"> {t("over.you")}</span>}
                 </span>
+                {p.connected === false && <Pill>{t("lobby.away")}</Pill>}
                 {p.perfects > 0 && (
                   <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#f3d77a] px-2 py-0.5 text-xs font-black text-[#4a3606] ring-1 ring-[#c9961a]">
                     <Star className="h-3 w-3 fill-current" /> {p.perfects}
