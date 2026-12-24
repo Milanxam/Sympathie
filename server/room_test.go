@@ -394,7 +394,7 @@ func TestSanitizeCards(t *testing.T) {
 	}
 }
 
-func TestPersonalModeHostChoosesAndEveryoneScores(t *testing.T) {
+func TestPersonalModeChooserRotatesAndEveryoneScores(t *testing.T) {
 	r := NewRoom("1234", func() {})
 	host := addOnline(r, "aaaaaaa1", "A")
 	guest := addOnline(r, "bbbbbbb2", "B")
@@ -437,8 +437,16 @@ func TestPersonalModeHostChoosesAndEveryoneScores(t *testing.T) {
 
 	r.phase = "reveal"
 	r.advanceRound()
-	if r.rankerID != host.id {
-		t.Fatalf("personal chooser rotated to %s", r.rankerID)
+	if r.rankerID != guest.id {
+		t.Fatalf("personal chooser stayed on %s, want the next player", r.rankerID)
+	}
+	r.handle(envelope{client: host, msg: Incoming{Type: "startRound", Prompt: "Again?", Cards: []Card{{ID: "a"}, {ID: "b"}}}})
+	if r.phase != "prompt" {
+		t.Fatal("host started a personal round after the chooser rotated")
+	}
+	r.handle(envelope{client: guest, msg: Incoming{Type: "startRound", Prompt: "Again?", Cards: []Card{{ID: "a"}, {ID: "b"}}}})
+	if r.phase != "ranking" {
+		t.Fatal("rotated chooser could not start the next personal round")
 	}
 }
 
@@ -524,6 +532,41 @@ func TestCallOutRules(t *testing.T) {
 	r.advanceRound()
 	if len(r.callouts) != 0 {
 		t.Fatal("call-outs survived into the next round")
+	}
+}
+
+func TestPersonalCallOutNeedsRankingOwner(t *testing.T) {
+	r := NewRoom("1234", func() {})
+	ada := addOnline(r, "aaaaaaa1", "A")
+	bea := addOnline(r, "bbbbbbb2", "B")
+	r.mode = "personal"
+	r.hostID = ada.id
+	r.rankerID = ada.id
+	r.phase = "reveal"
+	r.cards = []Card{{ID: "c1"}, {ID: "c2"}}
+	r.lockedIn[ada.id] = []string{"c1", "c2"}
+	r.lockedIn[bea.id] = []string{"c2", "c1"}
+
+	r.handle(envelope{client: bea, msg: Incoming{Type: "callOut", CardID: "c1"}})
+	r.handle(envelope{client: bea, msg: Incoming{Type: "callOut", CardID: "c1", Owner: bea.id}})
+	r.handle(envelope{client: bea, msg: Incoming{Type: "callOut", CardID: "nope", Owner: ada.id}})
+	if len(r.callouts) != 0 {
+		t.Fatal("personal call-out accepted without another player's ranking")
+	}
+
+	r.handle(envelope{client: bea, msg: Incoming{Type: "callOut", CardID: "c1", Owner: ada.id}})
+	r.handle(envelope{client: bea, msg: Incoming{Type: "callOut", CardID: "c1", Owner: ada.id}})
+	if len(r.callouts) != 1 || r.callouts[0].Owner != ada.id {
+		t.Fatalf("callouts = %+v", r.callouts)
+	}
+
+	r.handle(envelope{client: bea, msg: Incoming{Type: "resolveCallout", CallID: r.callouts[0].ID}})
+	if r.callouts[0].Done {
+		t.Fatal("the caller resolved a personal call-out")
+	}
+	r.handle(envelope{client: ada, msg: Incoming{Type: "resolveCallout", CallID: r.callouts[0].ID}})
+	if !r.callouts[0].Done {
+		t.Fatal("ranking owner could not resolve the call-out")
 	}
 }
 

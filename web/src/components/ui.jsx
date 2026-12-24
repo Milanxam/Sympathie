@@ -407,7 +407,7 @@ function ZoomableImage({ src, alt }) {
   );
 }
 
-export function Lightbox({ card, onClose }) {
+export function Lightbox({ card, onClose, footer = null }) {
   const { t } = useI18n();
 
   useEffect(() => {
@@ -479,6 +479,7 @@ export function Lightbox({ card, onClose }) {
           {card.label && card.type === "image" && (
             <p className="mt-3 text-base font-semibold text-on-dark">{card.label}</p>
           )}
+          {footer}
           <p className="mt-2 text-sm text-on-dark opacity-80">
             {card.type === "image" ? t("light.zoomHint") : t("light.tapClose")}
           </p>
