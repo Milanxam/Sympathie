@@ -744,4 +744,9 @@ export default {
   "game.joinSlow": "Oyun sunucusu yanıt vermekte gecikiyor. Uykudaysa biraz bekleyin ve bu sayfayı açık tutun.",
   "deck.uploadFailed": "Bu fotoğraflar yüklenemedi. Bağlantıyı kontrol edip yeniden deneyin.",
   "deck.uploadPartial": "{done} / {total} fotoğraf eklendi. Diğerleri başarısız oldu.",
+  "game.exit": "Oyundan çık",
+  "game.exitConfirmTitle": "Bu oyundan çıkılsın mı?",
+  "game.exitConfirmBody": "Odadan çıkıp ana sayfaya dönersin.",
+  "game.exitCancel": "Kal",
+  "game.exitConfirm": "Çık",
 };

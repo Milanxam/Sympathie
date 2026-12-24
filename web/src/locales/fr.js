@@ -744,4 +744,9 @@ export default {
   "game.joinSlow": "Le serveur met du temps à répondre. S’il était en veille, attendez un instant et laissez cette page ouverte.",
   "deck.uploadFailed": "Ces images n’ont pas pu être envoyées. Vérifiez la connexion et réessayez.",
   "deck.uploadPartial": "{done} images sur {total} ont été ajoutées. Les autres ont échoué.",
+  "game.exit": "Quitter la partie",
+  "game.exitConfirmTitle": "Quitter cette partie ?",
+  "game.exitConfirmBody": "Tu quitteras le salon et reviendras à l’accueil.",
+  "game.exitCancel": "Rester",
+  "game.exitConfirm": "Quitter",
 };

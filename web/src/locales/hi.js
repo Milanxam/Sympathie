@@ -744,4 +744,9 @@ export default {
   "game.joinSlow": "गेम सर्वर जवाब देने में समय ले रहा है। अगर वह सो रहा था, थोड़ा रुकें और यह पेज खुला रखें।",
   "deck.uploadFailed": "वे तस्वीरें अपलोड नहीं हो सकीं। कनेक्शन जाँचें और फिर कोशिश करें।",
   "deck.uploadPartial": "{done} / {total} तस्वीरें जोड़ी गईं। बाकी नहीं जुड़ीं।",
+  "game.exit": "गेम छोड़ें",
+  "game.exitConfirmTitle": "यह गेम छोड़ें?",
+  "game.exitConfirmBody": "आप कमरा छोड़कर होम पर लौटेंगे।",
+  "game.exitCancel": "रहें",
+  "game.exitConfirm": "छोड़ें",
 };

@@ -744,4 +744,9 @@ export default {
   "game.joinSlow": "Máy chủ trò chơi đang phản hồi chậm. Nếu máy chủ vừa ngủ, hãy đợi một lát và giữ trang này mở.",
   "deck.uploadFailed": "Không tải lên được những ảnh đó. Kiểm tra kết nối rồi thử lại.",
   "deck.uploadPartial": "Đã thêm {done}/{total} ảnh. Phần còn lại bị lỗi.",
+  "game.exit": "Rời trò chơi",
+  "game.exitConfirmTitle": "Rời trò chơi này?",
+  "game.exitConfirmBody": "Bạn sẽ rời phòng và về trang chủ.",
+  "game.exitCancel": "Ở lại",
+  "game.exitConfirm": "Rời đi",
 };

@@ -137,7 +137,7 @@ export default function Lobby({
     <Screen footer={footer} wide>
       <Lightbox card={enlarged} onClose={() => setEnlarged(null)} />
 
-      <div className="mb-4 flex shrink-0 items-center justify-between">
+      <div className="mb-4 flex shrink-0 items-center justify-between pl-9">
         <Brand small />
         <button
           type="button"

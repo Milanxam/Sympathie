@@ -744,4 +744,9 @@ export default {
   "game.joinSlow": "เซิร์ฟเวอร์เกมตอบช้า หากเพิ่งพักเครื่อง รอสักครู่และเปิดหน้านี้ไว้",
   "deck.uploadFailed": "อัปโหลดรูปเหล่านั้นไม่ได้ ตรวจการเชื่อมต่อแล้วลองอีกครั้ง",
   "deck.uploadPartial": "เพิ่มรูปแล้ว {done} จาก {total} รูป ที่เหลือไม่สำเร็จ",
+  "game.exit": "ออกจากเกม",
+  "game.exitConfirmTitle": "ออกจากเกมนี้ไหม?",
+  "game.exitConfirmBody": "คุณจะออกจากห้องและกลับไปหน้าหลัก",
+  "game.exitCancel": "อยู่ต่อ",
+  "game.exitConfirm": "ออก",
 };

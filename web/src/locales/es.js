@@ -744,4 +744,9 @@ export default {
   "game.joinSlow": "El servidor tarda en responder. Si estaba inactivo, espera un momento y deja esta página abierta.",
   "deck.uploadFailed": "No se pudieron subir esas fotos. Revisa la conexión e inténtalo de nuevo.",
   "deck.uploadPartial": "Se añadieron {done} de {total} fotos. El resto falló.",
+  "game.exit": "Salir de la partida",
+  "game.exitConfirmTitle": "¿Salir de esta partida?",
+  "game.exitConfirmBody": "Saldrás de la sala y volverás al inicio.",
+  "game.exitCancel": "Quedarme",
+  "game.exitConfirm": "Salir",
 };

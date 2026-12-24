@@ -216,7 +216,7 @@ export default function Ranking({ state, myId, rankerId, isRanker, lockIn }) {
   return (
     <Screen fit wide>
       <Lightbox card={enlarged} onClose={() => setEnlarged(null)} />
-      <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col sm:max-w-xl land:max-w-none land:flex-row land:gap-5">
+      <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col pt-8 sm:max-w-xl land:max-w-none land:flex-row land:gap-5 land:pt-0">
       <div className="flex shrink-0 flex-col land:w-[42%] land:justify-center">
       <div
         className={`paper mb-3 shrink-0 rounded-2xl p-3 ${

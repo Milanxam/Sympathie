@@ -744,4 +744,9 @@ export default {
   "game.joinSlow": "Сервер гри довго не відповідає. Якщо він спав, зачекайте трохи і не закривайте цю сторінку.",
   "deck.uploadFailed": "Не вдалося завантажити ці фото. Перевірте з’єднання і спробуйте ще раз.",
   "deck.uploadPartial": "Додано {done} з {total} фото. Решта не завантажилася.",
+  "game.exit": "Вийти з гри",
+  "game.exitConfirmTitle": "Вийти з цієї гри?",
+  "game.exitConfirmBody": "Ви залишите кімнату й повернетеся на головну.",
+  "game.exitCancel": "Залишитися",
+  "game.exitConfirm": "Вийти",
 };

@@ -758,4 +758,9 @@ export default {
   "game.joinSlow": "The game server is taking a while to answer. If it was idle, wait a moment and keep this page open.",
   "deck.uploadFailed": "Those pictures could not be uploaded. Check the connection and try again.",
   "deck.uploadPartial": "{done} of {total} pictures were added. The rest failed.",
+  "game.exit": "Leave game",
+  "game.exitConfirmTitle": "Leave this game?",
+  "game.exitConfirmBody": "You will leave the room and go back home.",
+  "game.exitCancel": "Stay",
+  "game.exitConfirm": "Leave",
 };
