@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, Flag, Megaphone } from "lucide-react";
-import { Screen, Brand, Button, Avatar, Lightbox, SafeImage, Pill, useCardTones, usePlayerTones } from "../components/ui.jsx";
+import { Screen, Brand, Button, Lightbox, SafeImage, Pill, useCardTones, usePlayerTones } from "../components/ui.jsx";
 import { useI18n } from "../i18n.js";
 import { resolveSrc } from "../net.js";
 
@@ -23,11 +23,20 @@ function Face({ card }) {
   );
 }
 
+function sharedSpots(order, mine) {
+  const n = Math.min(order.length, mine.length);
+  let spots = 0;
+  for (let i = 0; i < n; i++) {
+    if (order[i] === mine[i]) spots++;
+  }
+  return spots;
+}
+
 // PersonalReveal shows every player's own order, stacked, without asking
 // anyone to pick a person first. Each ranking is a horizontal row of cards,
-// the same shape classic mode uses for another player's order. Scores come
-// from the server. A player whose phone dropped stays on the round ranking,
-// marked away, until they leave.
+// the same shape classic mode uses for another player's order. The shared-spot
+// count is how many positions match the viewer's own order. A player whose
+// phone dropped stays on the round ranking, marked away, until they leave.
 export default function PersonalReveal({
   state,
   myId,
@@ -41,8 +50,6 @@ export default function PersonalReveal({
   const [enlarged, setEnlarged] = useState(null);
   const players = state.players || [];
   const lockedIn = state.lockedIn || {};
-  const result = state.result || { roundScore: {} };
-  const roundScore = result.roundScore || {};
   const tones = useCardTones(state.cards);
   const playerTones = usePlayerTones();
   const mine = lockedIn[myId] || [];
@@ -62,8 +69,9 @@ export default function PersonalReveal({
     return c?.label || (c?.type === "image" ? t("reveal.aPhoto") : c?.emoji) || "?";
   };
 
+  const spotsOf = (id) => sharedSpots(lockedIn[id] || [], mine);
   const ranked = [...players].sort(
-    (a, b) => (roundScore[b.id] ?? 0) - (roundScore[a.id] ?? 0) || a.name.localeCompare(b.name)
+    (a, b) => spotsOf(b.id) - spotsOf(a.id) || a.name.localeCompare(b.name)
   );
   const orders = ranked.filter((p) => (lockedIn[p.id] || []).length);
 
@@ -99,10 +107,41 @@ export default function PersonalReveal({
   const pending = callouts.filter((c) => !c.done && c.owner === myId);
   const prompt = pending[0] || null;
   const myOrder = lockedIn[myId] || [];
+  const enlargedCalls = enlarged
+    ? callouts.filter((c) => c.cardId === enlarged.cardId && c.owner === enlarged.ownerId)
+    : [];
+  const enlargedCalled = enlargedCalls.some((c) => c.by === myId);
+  const canCallEnlarged =
+    Boolean(enlarged) &&
+    enlarged.ownerId !== myId &&
+    Boolean(players.find((p) => p.id === myId));
 
   return (
     <Screen>
-      <Lightbox card={enlarged} onClose={() => setEnlarged(null)} />
+      <Lightbox
+        card={enlarged?.card || null}
+        onClose={() => setEnlarged(null)}
+        footer={
+          canCallEnlarged ? (
+            <button
+              type="button"
+              disabled={enlargedCalled}
+              onClick={(e) => {
+                e.stopPropagation();
+                callOut(enlarged.cardId, enlarged.ownerId);
+              }}
+              className={`mt-4 flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-black ring-1 ring-border ${
+                enlargedCalled
+                  ? "bg-[var(--color-danger)] text-on-dark"
+                  : "bg-surface text-primary"
+              }`}
+            >
+              <Megaphone className="h-4 w-4" />
+              {t("reveal.callOut")}
+            </button>
+          ) : null
+        }
+      />
 
       {toasts.length > 0 && (
         <div className="pointer-events-none fixed inset-x-3 top-3 z-50 flex flex-col items-center gap-2">
@@ -162,8 +201,6 @@ export default function PersonalReveal({
         </p>
         <h2 className="mt-1 break-words text-2xl font-black text-primary">{t("reveal.compareTitle")}</h2>
         <p className="mt-2 break-words text-base font-bold leading-snug text-primary">{state.prompt}</p>
-        <p className="mt-1 text-sm text-muted">{t("reveal.compareHint")}</p>
-        <p className="mt-1 text-sm text-muted">{t("reveal.compareCalloutHint")}</p>
       </div>
 
       <p className="mb-2 text-sm font-bold text-soft">{t("reveal.compareOrders")}</p>
@@ -181,66 +218,43 @@ export default function PersonalReveal({
               }`}
             >
               <div className="mb-2 flex min-w-0 items-center gap-2">
-                <Avatar name={p.name} id={p.id} size="sm" />
                 <span className="min-w-0 flex-1 truncate font-semibold text-primary">
                   {p.name}
                   {own ? ` ${t("reveal.you")}` : ""}
                 </span>
                 {away && <Pill>{t("lobby.away")}</Pill>}
-                <span className="shrink-0 text-sm font-bold text-muted">
-                  {t("reveal.compareScore", { n: roundScore[p.id] ?? 0 })}
-                </span>
+                {!own && (
+                  <span className="shrink-0 text-sm font-bold text-muted">
+                    {t("reveal.compareScore", { n: spotsOf(p.id) })}
+                  </span>
+                )}
               </div>
               <div className="grid grid-cols-5 gap-1.5">
                 {order.map((id, i) => {
                   const card = cardById[id];
                   const ok = !own && mine[i] === id;
                   const calls = callouts.filter((c) => c.cardId === id && c.owner === p.id);
-                  const mineCalled = calls.some((c) => c.by === myId);
-                  const canCall = !own && Boolean(players.find((x) => x.id === myId));
                   return (
-                    <div key={`${p.id}-${id}-${i}`} className="flex min-w-0 flex-col items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setEnlarged(card)}
-                        aria-label={card?.label || undefined}
-                        style={{ backgroundColor: tones[id] }}
-                        className={`relative flex aspect-square w-full min-w-0 items-center justify-center overflow-hidden rounded-lg ring-2 ${
-                          ok ? "ring-success" : "ring-border"
-                        } ${calls.some((c) => !c.done) ? "callout-ring" : ""}`}
-                      >
-                        <Face card={card} />
-                        <span className="absolute left-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-surface text-[10px] font-bold text-primary">
-                          {i + 1}
-                        </span>
-                        {ok && (
-                          <span className="absolute bottom-0 right-0 rounded-tl bg-success p-0.5">
-                            <Check className="h-3 w-3 text-on-dark" />
-                          </span>
-                        )}
-                      </button>
-                      {canCall && (
-                        <button
-                          type="button"
-                          disabled={mineCalled}
-                          onClick={() => callOut(id, p.id)}
-                          aria-label={t("reveal.callOut")}
-                          title={t("reveal.callOut")}
-                          className={`flex h-8 w-8 items-center justify-center rounded-full ring-1 ring-border transition active:scale-90 ${
-                            mineCalled
-                              ? "bg-[var(--color-danger)] text-on-dark"
-                              : "bg-surface text-primary"
-                          }`}
-                        >
-                          <Megaphone className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                      {!canCall && calls.length > 0 && (
-                        <span className="flex h-8 items-center gap-1 rounded-full bg-surface px-2 text-xs font-black text-primary ring-1 ring-border">
-                          <Megaphone className="h-3.5 w-3.5" /> {calls.length}
+                    <button
+                      key={`${p.id}-${id}-${i}`}
+                      type="button"
+                      onClick={() => setEnlarged({ card, ownerId: p.id, cardId: id })}
+                      aria-label={card?.label || undefined}
+                      style={{ backgroundColor: tones[id] }}
+                      className={`relative flex aspect-square w-full min-w-0 items-center justify-center overflow-hidden rounded-lg ring-2 ${
+                        ok ? "ring-success" : "ring-border"
+                      } ${calls.some((c) => !c.done) ? "callout-ring" : ""}`}
+                    >
+                      <Face card={card} />
+                      <span className="absolute left-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-surface text-[10px] font-bold text-primary">
+                        {i + 1}
+                      </span>
+                      {ok && (
+                        <span className="absolute bottom-0 right-0 rounded-tl bg-success p-0.5">
+                          <Check className="h-3 w-3 text-on-dark" />
                         </span>
                       )}
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -264,21 +278,23 @@ export default function PersonalReveal({
       <ul className="mb-4 flex flex-col gap-2">
         {ranked.map((p) => {
           const away = p.connected === false;
+          const own = p.id === myId;
           return (
             <li
               key={p.id}
               style={{ "--paper": playerTones[p.id] }}
               className={`paper flex min-w-0 items-center gap-3 rounded-2xl px-4 py-3 ${away ? "opacity-60" : ""}`}
             >
-              <Avatar name={p.name} id={p.id} />
               <span className="min-w-0 flex-1 truncate font-semibold text-primary">
                 {p.name}
-                {p.id === myId ? ` ${t("reveal.you")}` : ""}
+                {own ? ` ${t("reveal.you")}` : ""}
               </span>
               {away && <Pill>{t("lobby.away")}</Pill>}
-              <span className="shrink-0 text-sm font-bold text-muted">
-                {t("reveal.compareScore", { n: roundScore[p.id] ?? 0 })}
-              </span>
+              {!own && (
+                <span className="shrink-0 text-sm font-bold text-muted">
+                  {t("reveal.compareScore", { n: spotsOf(p.id) })}
+                </span>
+              )}
             </li>
           );
         })}
