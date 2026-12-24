@@ -41,6 +41,7 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [email, setEmail] = useState("");
   const [premium, setPremium] = useState(false);
+  const [canManage, setCanManage] = useState(false);
   const [deckLimit, setDeckLimit] = useState(3);
   const [playerLimit, setPlayerLimit] = useState(6);
   const [ready, setReady] = useState(false);
@@ -48,6 +49,7 @@ export function AuthProvider({ children }) {
   const applyAccount = useCallback((data) => {
     setEmail(data?.email || "");
     setPremium(Boolean(data?.premium));
+    setCanManage(Boolean(data?.canManage));
     setDeckLimit(Number(data?.deckLimit) || (data?.premium ? 30 : 3));
     setPlayerLimit(Number(data?.playerLimit) || (data?.premium ? 16 : 6));
   }, []);
@@ -108,11 +110,20 @@ export function AuthProvider({ children }) {
     applyAccount(null);
   }, [applyAccount]);
 
-  const startCheckout = useCallback(async (interval = "month") => {
+  const startCheckout = useCallback(async (interval = "month", code = "") => {
     const plan = interval === "year" ? "year" : "month";
+    const body = { interval: plan };
+    if (String(code || "").trim()) body.code = String(code).trim();
     return authFetch("/billing/checkout", {
       method: "POST",
-      body: JSON.stringify({ interval: plan }),
+      body: JSON.stringify(body),
+    });
+  }, []);
+
+  const applyPromo = useCallback(async (code) => {
+    return authFetch("/billing/promo", {
+      method: "POST",
+      body: JSON.stringify({ code: String(code || "").trim() }),
     });
   }, []);
 
@@ -171,6 +182,7 @@ export function AuthProvider({ children }) {
     () => ({
       email,
       premium,
+      canManage,
       deckLimit,
       playerLimit,
       ready,
@@ -180,6 +192,7 @@ export function AuthProvider({ children }) {
       deleteAccount,
       refresh,
       startCheckout,
+      applyPromo,
       openPortal,
       confirmCheckout,
       listDecks,
@@ -188,7 +201,7 @@ export function AuthProvider({ children }) {
       shareDeck,
       unshareDeck,
     }),
-    [email, premium, deckLimit, playerLimit, ready, requestCode, verify, logout, deleteAccount, refresh, startCheckout, openPortal, confirmCheckout, listDecks, saveDeck, deleteDeck, shareDeck, unshareDeck]
+    [email, premium, canManage, deckLimit, playerLimit, ready, requestCode, verify, logout, deleteAccount, refresh, startCheckout, applyPromo, openPortal, confirmCheckout, listDecks, saveDeck, deleteDeck, shareDeck, unshareDeck]
   );
 
   return createElement(AuthContext.Provider, { value }, children);

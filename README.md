@@ -158,6 +158,16 @@ the site when the Render address changes.
      Checkout charges €2.99 a month or €24.90 a year for Piko Pro and
      turns automatic tax off, so those amounts are the full charge and
      Checkout does not collect VAT.
+   - `PIKO_PROMO_CODES` to add Piko Pro promo codes. The browser never
+     decides whether a code is real. A lifetime code marks the signed-in
+     account as Pro with no Stripe subscription. A percent code lowers
+     the amount Checkout charges. Put the value only in the host
+     environment, not in the repo. Example shape, with placeholders rather
+     than real codes:
+     `<lifetime-code>:lifetime:5,<percent-code>:percent:50:50`.
+     Restart the server after changing it. Local runs also accept the
+     test-only codes `PIKOTESTLIFE` and `PIKOTEST50`. Those are not
+     production secrets and they stay off on Render.
    The free instance sleeps when idle and its disk is replaced on a new
    deploy, which clears accounts and pictures. To keep them, add a Render disk
    mounted at `/var/data` and set `DATA_DIR=/var/data`.
@@ -254,5 +264,7 @@ and account-deletion pages live at `/privacy.html`, `/support.html`, and
   amounts are the full charge. The session turns automatic tax off and
   does not send a tax code or tax behavior, so Checkout does not collect
   VAT. That matches a German Kleinunternehmer, who does not charge VAT.
+- Promo codes are checked on the server. Add them with `PIKO_PROMO_CODES`
+  on the host. Do not commit real codes.
 - The join code is still 4 digits. Collision and guessing remain possible;
   rooms live only in memory on one instance.

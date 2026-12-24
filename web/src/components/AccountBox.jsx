@@ -8,7 +8,7 @@ import { usePremiumSheet } from "../premium.jsx";
 // configured, the code is shown here. On the deployed site it is emailed.
 export default function AccountBox({ quiet = false, bare = false }) {
   const { t } = useI18n();
-  const { email, premium, playerLimit, deckLimit, requestCode, verify, logout, deleteAccount, openPortal } = useAuth();
+  const { email, premium, canManage, playerLimit, deckLimit, requestCode, verify, logout, deleteAccount, openPortal } = useAuth();
   const { openPremium } = usePremiumSheet();
   const { premiumEnabled } = useFeatures();
   const [payError, setPayError] = useState("");
@@ -108,7 +108,7 @@ export default function AccountBox({ quiet = false, bare = false }) {
             {t("premium.buy")}
           </button>
         )}
-        {premiumEnabled && premium && (
+        {premiumEnabled && premium && canManage && (
           <button
             type="button"
             onClick={async () => {
