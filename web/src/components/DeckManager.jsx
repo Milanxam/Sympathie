@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -47,40 +47,10 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   const [addOpen, setAddOpen] = useState(null);
   const [uploading, setUploading] = useState(null); // { done, total } | null
   const fileRef = useRef(null);
-  const previewRef = useRef(null);
   const decksRef = useRef(decks);
   decksRef.current = decks;
 
   const editing = decks.find((d) => d.id === editingId);
-
-  useEffect(() => {
-    if (!premiumEnabled || !premiumPreviewId || premium) return undefined;
-    let settle = 0;
-    const timer = window.setTimeout(() => {
-      const card = previewRef.current;
-      if (!card) return;
-      card.scrollIntoView({ behavior: "smooth", block: "end", inline: "nearest" });
-      settle = window.setTimeout(() => {
-        const rect = card.getBoundingClientRect();
-        const overflow = rect.bottom - (window.innerHeight - 156);
-        if (overflow <= 0) return;
-        let node = card.parentElement;
-        while (node && node !== document.body) {
-          const style = window.getComputedStyle(node);
-          if (/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight + 4) {
-            node.scrollBy({ top: overflow, behavior: "smooth" });
-            return;
-          }
-          node = node.parentElement;
-        }
-        window.scrollBy({ top: overflow, behavior: "smooth" });
-      }, 280);
-    }, 80);
-    return () => {
-      window.clearTimeout(timer);
-      window.clearTimeout(settle);
-    };
-  }, [premiumEnabled, premiumPreviewId, premium]);
 
   async function pullSavedDecks() {
     if (!email) return;
@@ -128,6 +98,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
           id: deck.id,
           name: deck.name,
           prompt: deck.prompt || "",
+          presetId: deck.presetId || "",
           cards: deck.cards,
         })
           .then(() => setSaveNote(""))
@@ -432,7 +403,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
             <span className="text-[var(--color-warning)]">{t("deck.needFiveInline")}</span>
           )}
         </p>
-        {!premium && editing.cards.length >= DECK_CARD_FREE && (
+        {!premium && editing.presetId !== "countries" && editing.cards.length >= DECK_CARD_FREE && (
           <button
             type="button"
             onClick={openPremium}
@@ -657,7 +628,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       <div className="flex flex-col gap-2">
         <AddPanel
           id="ready"
-          tone="color-mix(in srgb, #dfe2b0 82%, #fffaf0)"
+          tone="var(--color-bg)"
           open={addOpen}
           setOpen={setAddOpen}
           icon={<span aria-hidden>📚</span>}
@@ -673,43 +644,21 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
               <h3 id="ready-premium-heading" className="mb-2 text-center text-xs font-bold text-muted">
                 {t("premium.rowPremiumDecks")}
               </h3>
-              <div className="flex flex-wrap justify-center gap-2">
+              <div className="flex flex-wrap justify-center gap-2" data-pro-deck-chips="">
                 {premiumPresets.map(({ preset, index }) => renderReadyPreset(preset, index))}
               </div>
             </section>
           )}
           {premiumEnabled && premiumPreview && !premium && (
-            <div ref={previewRef} className="mt-3 rounded-2xl bg-surface px-3 py-3 text-left ring-1 ring-border">
-              <p className="text-center text-sm font-bold text-primary">
-                <span className="mr-1.5" aria-hidden>
-                  {premiumPreview.icon}
-                </span>
-                {premiumPreview.name}
-              </p>
-              <p className="mt-1 text-center text-xs font-semibold text-soft">
-                {t("premium.previewCount", {
-                  cards: premiumPreview.cards.length,
-                  prompts: promptSuggestions(lang, premiumPreview).length,
-                })}
-              </p>
-              <CardFan cards={premiumPreview.cards} />
-              {previewError && (
-                <p role="alert" className="mt-2 text-center text-sm font-semibold text-[var(--color-danger)]">
-                  {previewError}
-                </p>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setPreviewError("");
-                  setSaveNote("");
-                  openPremium();
-                }}
-                className="mt-3 min-h-11 w-full rounded-xl bg-surface px-3 py-2 text-sm font-bold text-primary ring-1 ring-border disabled:opacity-60"
-              >
-                {t("premium.buy")}
-              </button>
-            </div>
+            <PremiumDeckPreview
+              preview={premiumPreview}
+              previewError={previewError}
+              onBuy={() => {
+                setPreviewError("");
+                setSaveNote("");
+                openPremium();
+              }}
+            />
           )}
         </AddPanel>
         <AddPanel
@@ -801,7 +750,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       ) : (
         <AddPanel
           id="account"
-          tone="var(--color-bg)"
+          tone="#f8f3e9"
           open={addOpen}
           setOpen={setAddOpen}
           icon={<UserRound className="h-4 w-4" />}
@@ -815,48 +764,253 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   );
 }
 
+function footerLimit() {
+  const footer = document.querySelector(".safe-bottom.sticky");
+  return footer ? footer.getBoundingClientRect().top : window.innerHeight;
+}
+
+function sameDock(a, b) {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height;
+}
+
+function readPreviewFit(slot, card, gap) {
+  const limit = footerLimit();
+  const height = card.offsetHeight;
+  const inner = slot.parentElement;
+  const padBottom = inner ? parseFloat(getComputedStyle(inner).paddingBottom) || 0 : 12;
+  const slotRect = slot.getBoundingClientRect();
+  // A lifted preview collapses the slot and its top margin. Add that margin
+  // back so the fit check uses the in-flow position under the chips.
+  const collapsed = slot.style.height === "0px";
+  const naturalTop = slotRect.top + (collapsed ? 12 : 0);
+  const naturalBottom = naturalTop + height;
+  const naturalPanelBottom = naturalBottom + padBottom;
+  return {
+    limit,
+    height,
+    padBottom,
+    slotRect,
+    naturalTop,
+    naturalBottom,
+    naturalPanelBottom,
+    fits:
+      naturalTop >= 8 &&
+      naturalBottom <= limit - gap &&
+      naturalPanelBottom <= limit - gap,
+  };
+}
+
+// Keep the preview under the Pro chips when the cards, See Pro, and the panel
+// edge already sit above the sticky Start game bar. If that position would sit
+// under the bar, scroll only as far as needed for the same in-flow preview to
+// fit. Lifting the card above the chips would cover the Ready-made decks
+// heading and the deck rows.
+function PremiumDeckPreview({ preview, previewError, onBuy }) {
+  const { t, lang } = useI18n();
+  const slotRef = useRef(null);
+  const cardRef = useRef(null);
+  const [dock, setDock] = useState(null);
+
+  useLayoutEffect(() => {
+    const slot = slotRef.current;
+    const card = cardRef.current;
+    if (!slot || !card) return undefined;
+
+    const place = () => {
+      const gap = 12;
+      const panel = slot.closest(".paper");
+      const inner = slot.parentElement;
+      let fit = readPreviewFit(slot, card, gap);
+      if (!fit.fits && fit.naturalPanelBottom > fit.limit - gap) {
+        const scroller = document.scrollingElement || document.documentElement;
+        const overflow = fit.naturalPanelBottom - (fit.limit - gap);
+        // Keep the in-flow card on screen. A larger scroll would push its top
+        // above the viewport before the panel clears the sticky bar.
+        const topRoom = Math.max(0, fit.naturalTop - 8);
+        const room = Math.max(0, scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop);
+        const delta = Math.min(overflow, topRoom, room);
+        if (delta > 0.5) {
+          scroller.scrollTop += delta;
+          fit = readPreviewFit(slot, card, gap);
+        }
+      }
+      if (fit.fits) {
+        slot.style.height = "";
+        slot.style.marginTop = "";
+        setDock((current) => (current ? null : current));
+        return;
+      }
+      const { limit, height, padBottom, slotRect } = fit;
+      const chips = document.querySelector("[data-pro-deck-chips]");
+      const chipRect = chips?.getBoundingClientRect();
+      const freeRows = panel?.querySelector(".flex.flex-wrap.justify-center.gap-2");
+      const rowsRect = freeRows?.getBoundingClientRect();
+      const liftedTop = Math.round(limit - gap - height);
+      const underTop = chipRect ? Math.round(chipRect.bottom + gap) : liftedTop;
+      // Stay under the chips only when the card, See Pro, and the panel edge
+      // all still clear the sticky bar. Otherwise the docked card slides down
+      // toward the bar and the green panel runs into it.
+      const canStayUnderChips =
+        !!chipRect &&
+        underTop >= gap &&
+        underTop + height <= limit - gap &&
+        underTop + height + padBottom <= limit - gap;
+      let top = liftedTop;
+      let spacer = height;
+      if (canStayUnderChips) {
+        top = underTop;
+        spacer = height;
+      } else if (chipRect) {
+        // Sit just above the chip row so the chips stay visible, and drop the
+        // spacer so that row is not followed by an empty band.
+        const aboveChips = Math.round(chipRect.top - gap - height);
+        spacer = 0;
+        top = aboveChips >= gap ? aboveChips : liftedTop;
+      }
+      // Do not cover the free deck rows when there is room below them and
+      // See Pro can still clear the sticky bar.
+      if (rowsRect) {
+        const belowRows = Math.round(rowsRect.bottom + gap);
+        if (belowRows + height <= limit - gap) top = Math.max(top, belowRows);
+      }
+      // See Pro has to stay fully above the sticky bar, even when the chip
+      // row itself is below that bar.
+      if (top + height > limit - gap) top = liftedTop;
+      if (top < gap) top = gap;
+      const width = Math.round(slotRect.width || inner?.clientWidth || 0);
+      const next = {
+        top,
+        left: Math.round(slotRect.left),
+        width,
+        height,
+      };
+      slot.style.height = `${spacer}px`;
+      // The in-flow slot keeps a 12px top margin. Collapse that margin with the
+      // spacer when the preview lifts above the chips, so the panel ends on its
+      // normal padding instead of growing into the Start game bar.
+      slot.style.marginTop = spacer === 0 ? "0px" : "";
+      setDock((current) => (sameDock(current, next) ? current : next));
+    };
+
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(card);
+    observer.observe(slot);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+      slot.style.height = "";
+      slot.style.marginTop = "";
+    };
+  }, [preview.id, previewError]);
+
+  return (
+    <div ref={slotRef} className="relative mt-3">
+      <div
+        ref={cardRef}
+        className={`pro-preview-card overflow-hidden rounded-2xl bg-surface px-4 py-3.5 text-left ring-1 ring-border ${
+          dock ? "fixed z-20 shadow-md" : ""
+        }`}
+        style={
+          dock
+            ? { top: dock.top, left: dock.left, width: dock.width }
+            : undefined
+        }
+      >
+        <p className="text-center text-sm font-bold text-primary">
+          <span className="mr-1.5" aria-hidden>
+            {preview.icon}
+          </span>
+          {preview.name}
+        </p>
+        <p className="mt-1 text-center text-xs font-semibold text-soft">
+          {t("premium.previewCount", {
+            cards: preview.cards.length,
+            prompts: promptSuggestions(lang, preview).length,
+          })}
+        </p>
+        <CardFan cards={preview.cards} />
+        {previewError && (
+          <p role="alert" className="mt-2 text-center text-sm font-semibold text-[var(--color-danger)]">
+            {previewError}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={onBuy}
+          className="mt-3 min-h-11 w-full rounded-xl bg-accent px-3 py-2 text-sm font-bold text-on-accent ring-1 ring-border disabled:opacity-60"
+        >
+          {t("premium.buy")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // Premium preview fan: three center cards stay fully colored, and each card
-// further to the side is rotated outward and less saturated.
+// further to the side is rotated outward and less saturated. Cards stay nearly
+// square, like the emoji and picture tiles, and the stage clips with padding.
 function CardFan({ cards }) {
   const shown = (cards || []).slice(0, 7);
   const mid = (shown.length - 1) / 2;
+  const stageRef = useRef(null);
+  const [stageWidth, setStageWidth] = useState(320);
+
+  useLayoutEffect(() => {
+    const node = stageRef.current;
+    if (!node) return undefined;
+    const measure = () => setStageWidth(node.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  const compact = stageWidth > 0 && stageWidth < 420;
+  const cardSize = compact ? 72 : 84;
+  const pad = compact ? 32 : 30;
+  const inner = Math.max(cardSize, (stageWidth || cardSize) - pad * 2);
+  const maxSpread = Math.max(0, (inner - cardSize) / 2);
+  const step = shown.length > 1 ? Math.min(cardSize * 0.34, maxSpread / Math.max(mid, 1)) : 0;
+  const stageHeight = cardSize + 16;
+  const cardTop = Math.round((stageHeight - cardSize) / 2);
+
   return (
-    <div className="relative mx-auto mt-2 h-60 w-full max-w-md origin-top scale-[0.92] sm:h-64 sm:scale-100">
-      {shown.map((card, index) => {
-        const offset = index - mid;
-        const distance = Math.abs(offset);
-        const saturation = Math.max(0.4, 1 - distance * 0.18);
-        const rotate = offset * 9;
-        const shift = offset === 0 ? 0 : Math.sign(offset) * (74 + (distance - 1) * 26);
-        const drop = distance * 5;
-        const featured = distance <= 1;
-        const tone = swatches[index % swatches.length];
-        return (
-          <div
-            key={card.id}
-            className="absolute left-1/2 top-2 flex h-48 w-[6.6rem] flex-col items-center rounded-[1.35rem] px-2 pb-2 pt-3 shadow-sm ring-1 ring-black/5"
-            style={{
-              backgroundColor: tone,
-              zIndex: 20 - Math.round(distance * 2),
-              transform: `translateX(calc(-50% + ${shift}px)) translateY(${drop}px) rotate(${rotate}deg)`,
-              filter: `saturate(${saturation})`,
-            }}
-          >
-            <span className="emoji-clip flex min-h-0 w-full flex-1 items-center justify-center" aria-hidden>
-              <span className="emoji-glyph emoji-glyph-fan">{card.emoji}</span>
-            </span>
-            {featured && (
-              <span
-                className={`mt-1 max-w-[4.6rem] rounded-full bg-white/90 px-1.5 py-0.5 text-center text-[11px] font-bold leading-tight text-primary ${
-                  offset < 0 ? "self-start" : offset > 0 ? "self-end" : ""
-                }`}
-              >
-                {card.label}
+    <div ref={stageRef} className="pro-preview-fan relative mx-auto mt-3 w-full">
+      <div className="relative mx-auto w-full" style={{ height: stageHeight }}>
+        {shown.map((card, index) => {
+          const offset = index - mid;
+          const distance = Math.abs(offset);
+          const saturation = Math.max(0.4, 1 - distance * 0.18);
+          const rotate = offset * 5;
+          const shift = offset * step;
+          const tone = swatches[index % swatches.length];
+          return (
+            <div
+              key={card.id}
+              className="emoji-clip absolute left-1/2 flex items-center justify-center rounded-2xl shadow-sm ring-1 ring-black/5"
+              style={{
+                top: cardTop,
+                width: cardSize,
+                height: cardSize,
+                backgroundColor: tone,
+                zIndex: 20 - Math.round(distance * 2),
+                transform: `translateX(calc(-50% + ${shift}px)) rotate(${rotate}deg)`,
+                filter: `saturate(${saturation})`,
+              }}
+            >
+              <span className="emoji-glyph emoji-glyph-fan" aria-hidden>
+                {card.emoji}
               </span>
-            )}
-          </div>
-        );
-      })}
+            </div>
+          );
+        })}
+      </div>
       <ul className="sr-only">
         {(cards || []).map((card) => (
           <li key={card.id}>{card.label}</li>

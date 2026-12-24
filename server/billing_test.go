@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -114,6 +115,114 @@ func TestNewLoginCodeKeepsFailedAttempts(t *testing.T) {
 	}
 	if !st.loginCodeLocked("lock@example.com") {
 		t.Fatal("requesting a new code cleared the failed attempts")
+	}
+}
+
+func TestPremiumIsOn(t *testing.T) {
+	if !premiumEnabled {
+		t.Fatal("premiumEnabled must be true")
+	}
+}
+
+func TestCheckoutIsNotBlockedWhenPremiumIsOn(t *testing.T) {
+	req := httptest.NewRequest(http.MethodPost, "/billing/checkout", strings.NewReader(`{"interval":"month"}`))
+	rec := httptest.NewRecorder()
+	handleBillingCheckout(rec, req)
+	if rec.Code == http.StatusNotFound || strings.Contains(rec.Body.String(), "premium_off") {
+		t.Fatalf("checkout still blocked by premium_off: status %d body %s", rec.Code, rec.Body.String())
+	}
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("status %d body %s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), "auth") {
+		t.Fatalf("body %s", rec.Body.String())
+	}
+}
+
+func TestCheckoutWithTestStripeKeyIsNotBlockedByPremiumOff(t *testing.T) {
+	dir := t.TempDir()
+	st, err := OpenStore(filepath.Join(dir, "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	prev := accounts
+	accounts = st
+	t.Cleanup(func() { accounts = prev })
+	t.Setenv("STRIPE_SECRET_KEY", "sk_test_sandbox")
+
+	user, err := st.ensureUser("sandbox@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	token, err := st.createSession(user.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodPost, "/billing/checkout", strings.NewReader(`{"interval":"month"}`))
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec := httptest.NewRecorder()
+	handleBillingCheckout(rec, req)
+	if rec.Code == http.StatusNotFound || strings.Contains(rec.Body.String(), "premium_off") {
+		t.Fatalf("checkout still blocked by premium_off: status %d body %s", rec.Code, rec.Body.String())
+	}
+	if rec.Code == http.StatusUnauthorized {
+		t.Fatalf("signed-in checkout was rejected: %s", rec.Body.String())
+	}
+	if rec.Code == http.StatusServiceUnavailable && strings.Contains(rec.Body.String(), "billing_unconfigured") {
+		t.Fatal("test Stripe key was ignored")
+	}
+}
+
+func TestCheckoutSessionFormKeepsPikoProPricesWithoutVAT(t *testing.T) {
+	user := account{ID: "user_1", Email: "player@example.com"}
+	month := checkoutSessionForm(user, "", "https://playpiko.app", "month")
+	assertCheckoutNoVATForm(t, month, "299", "month")
+	if month.Get("customer_email") != user.Email {
+		t.Fatalf("customer_email %q", month.Get("customer_email"))
+	}
+	if month.Get("customer") != "" {
+		t.Fatal("new customer checkout should not send a saved customer")
+	}
+
+	year := checkoutSessionForm(user, "cus_existing1", "https://playpiko.app", "year")
+	assertCheckoutNoVATForm(t, year, "2490", "year")
+	if year.Get("customer") != "cus_existing1" {
+		t.Fatalf("customer %q", year.Get("customer"))
+	}
+	if year.Get("customer_email") != "" {
+		t.Fatal("existing customer checkout should not also send customer_email")
+	}
+}
+
+func assertCheckoutNoVATForm(t *testing.T, form url.Values, amount, interval string) {
+	t.Helper()
+	want := map[string]string{
+		"mode":                                           "subscription",
+		"managed_payments[enabled]":                      "false",
+		"automatic_tax[enabled]":                         "false",
+		"line_items[0][quantity]":                        "1",
+		"line_items[0][price_data][currency]":            "eur",
+		"line_items[0][price_data][unit_amount]":         amount,
+		"line_items[0][price_data][recurring][interval]": interval,
+		"line_items[0][price_data][product_data][name]":  "Piko Pro",
+	}
+	for key, value := range want {
+		if got := form.Get(key); got != value {
+			t.Fatalf("%s = %q, want %q", key, got, value)
+		}
+	}
+	for _, key := range []string{
+		"billing_address_collection",
+		"customer_update[address]",
+		"line_items[0][price]",
+		"line_items[0][price_data][tax_behavior]",
+		"line_items[0][price_data][product_data][tax_code]",
+		"line_items[0][tax_rates][0]",
+	} {
+		if form.Get(key) != "" {
+			t.Fatalf("checkout should skip VAT collection, %s = %q", key, form.Get(key))
+		}
 	}
 }
 

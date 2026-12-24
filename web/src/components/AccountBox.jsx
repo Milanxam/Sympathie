@@ -8,7 +8,7 @@ import { usePremiumSheet } from "../premium.jsx";
 // configured, the code is shown here. On the deployed site it is emailed.
 export default function AccountBox({ quiet = false, bare = false }) {
   const { t } = useI18n();
-  const { email, premium, playerLimit, deckLimit, requestCode, verify, logout, openPortal } = useAuth();
+  const { email, premium, canManage, playerLimit, deckLimit, requestCode, verify, logout, openPortal } = useAuth();
   const { openPremium } = usePremiumSheet();
   const { premiumEnabled } = useFeatures();
   const [payError, setPayError] = useState("");
@@ -61,8 +61,8 @@ export default function AccountBox({ quiet = false, bare = false }) {
               }`
         }
       >
-        <div className={quiet ? "flex items-center gap-2" : ""}>
-          <p className={`text-sm font-semibold text-primary ${quiet ? "min-w-0 flex-1 truncate" : ""}`}>
+        <div className="flex items-center gap-2">
+          <p className="min-w-0 flex-1 truncate text-sm font-semibold text-primary">
             {t("account.signedIn", { email })}
           </p>
           <span
@@ -75,26 +75,26 @@ export default function AccountBox({ quiet = false, bare = false }) {
                 logout();
               }
             }}
-            className={`logout-plain ${quiet ? "shrink-0" : "mt-2"}`}
+            className="logout-plain shrink-0"
           >
             {t("account.logout")}
           </span>
         </div>
-        <p className="text-left text-xs leading-relaxed text-muted">
-          {premiumEnabled && premium
-            ? t("premium.active", { players: playerLimit, decks: deckLimit })
-            : t("premium.free", { players: playerLimit, decks: deckLimit })}
-        </p>
+        {premiumEnabled && premium && (
+          <p className="text-xs leading-snug text-muted">
+            {t("premium.active", { players: playerLimit, decks: deckLimit })}
+          </p>
+        )}
         {premiumEnabled && !premium && (
           <button
             type="button"
             onClick={openPremium}
-            className="min-h-11 w-full rounded-xl bg-surface py-2 text-sm font-bold text-primary ring-1 ring-border"
+            className="min-h-11 w-full rounded-xl bg-accent py-2 text-sm font-bold text-on-accent ring-1 ring-border"
           >
             {t("premium.buy")}
           </button>
         )}
-        {premiumEnabled && premium && (
+        {premiumEnabled && premium && canManage && (
           <button
             type="button"
             onClick={async () => {

@@ -2,10 +2,10 @@ package main
 
 import "errors"
 
-// premiumEnabled is the one switch for Premium. Leave it false to hide
+// premiumEnabled is the one switch for Premium. Set it to false to hide
 // Premium decks, checkout, subscription management, and the higher limits.
-// Set it to true and restart the server to turn Premium back on.
-const premiumEnabled = false
+// Set it to true and restart the server to turn Premium on.
+const premiumEnabled = true
 
 // Prototype limits. Free rooms stay small; premium raises both caps.
 const (
@@ -38,6 +38,15 @@ func cardLimit(premium bool) int {
 		return premiumCardLimit
 	}
 	return freeCardLimit
+}
+
+// The ready-made Countries deck keeps every flag, which is more than the
+// custom-deck limits. Other decks still stop at the free or Pro card limit.
+func deckCardCap(premium bool, presetID, deckID string) int {
+	if presetID == "countries" || deckID == "countries" {
+		return maxDeckCards
+	}
+	return cardLimit(premium)
 }
 
 func deckIsPremium(deck Deck) bool {

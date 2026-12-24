@@ -34,14 +34,27 @@ export function usePremiumSheet() {
 
 function PremiumSheet({ onClose }) {
   const { t } = useI18n();
-  const { email, premium, requestCode, verify, startCheckout, openPortal } = useAuth();
+  const { email, premium, canManage, requestCode, verify, startCheckout, applyPromo, openPortal, refresh } = useAuth();
   const [plan, setPlan] = useState("year");
   const [address, setAddress] = useState("");
   const [code, setCode] = useState("");
+  const [promoCode, setPromoCode] = useState("");
+  const [promoApplied, setPromoApplied] = useState(null);
   const [sent, setSent] = useState(false);
   const [devCode, setDevCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  function promoMessage(err) {
+    if (err?.code === "promo_used") return t("premium.promoUsed");
+    if (err?.code === "promo_invalid") return t("premium.promoInvalid");
+    return t("premium.checkoutFailed");
+  }
+
+  function formatEuro(cents, suffix) {
+    const amount = (Number(cents) / 100).toFixed(2);
+    return `€${amount} ${suffix}`;
+  }
 
   const rows = [
     ["premium.rowPlayers", "8", "16"],
@@ -80,18 +93,49 @@ function PremiumSheet({ onClose }) {
     }
   }
 
+  async function redeemPromo(event) {
+    event?.preventDefault();
+    const typed = promoCode.trim();
+    if (!typed) return;
+    setBusy(true);
+    setError("");
+    try {
+      const data = await applyPromo(typed);
+      if (data.premium) {
+        await refresh();
+        onClose();
+        return;
+      }
+      if (data.kind === "percent") {
+        setPromoApplied(data);
+      } else {
+        setError(t("premium.promoInvalid"));
+      }
+    } catch (err) {
+      setPromoApplied(null);
+      setError(promoMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function subscribe() {
     setBusy(true);
     setError("");
     try {
-      const data = await startCheckout(plan);
+      const data = await startCheckout(plan, promoCode);
       if (data.url) {
         window.location.assign(data.url);
         return;
       }
-      if (!data.premium) setError(t("premium.checkoutFailed"));
-    } catch {
+      if (data.premium) {
+        await refresh();
+        onClose();
+        return;
+      }
       setError(t("premium.checkoutFailed"));
+    } catch (err) {
+      setError(err?.code === "promo_invalid" || err?.code === "promo_used" ? promoMessage(err) : t("premium.checkoutFailed"));
     }
     setBusy(false);
   }
@@ -149,7 +193,11 @@ function PremiumSheet({ onClose }) {
               }`}
             >
               <span className="block text-xs font-bold">{t("premium.monthly")}</span>
-              <span className="block text-sm font-black">{t("premium.monthPrice")}</span>
+              <span className="block text-sm font-black">
+                {promoApplied?.monthAmount
+                  ? formatEuro(promoApplied.monthAmount, "/ month")
+                  : t("premium.monthPrice")}
+              </span>
             </button>
             <button
               type="button"
@@ -160,7 +208,11 @@ function PremiumSheet({ onClose }) {
               }`}
             >
               <span className="block text-xs font-bold">{t("premium.yearly")}</span>
-              <span className="block text-sm font-black">{t("premium.yearPrice")}</span>
+              <span className="block text-sm font-black">
+                {promoApplied?.yearAmount
+                  ? formatEuro(promoApplied.yearAmount, "/ year")
+                  : t("premium.yearPrice")}
+              </span>
               <span className={`mt-0.5 block text-[11px] font-bold leading-tight ${plan === "year" ? "text-on-accent" : "text-muted"}`}>
                 {t("premium.yearSave")}
               </span>
@@ -231,6 +283,41 @@ function PremiumSheet({ onClose }) {
           )}
 
           {email && !premium && (
+            <form onSubmit={redeemPromo} className="mt-4 rounded-2xl bg-surface-muted p-3 ring-1 ring-border">
+              <label htmlFor="premium-promo-code" className="text-sm font-black text-primary">
+                {t("premium.promoLabel")}
+              </label>
+              <div className="mt-2 flex gap-2">
+                <input
+                  id="premium-promo-code"
+                  type="text"
+                  value={promoCode}
+                  onChange={(e) => {
+                    setPromoCode(e.target.value);
+                    setPromoApplied(null);
+                  }}
+                  placeholder={t("premium.promoPlaceholder")}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck="false"
+                  className="min-w-0 flex-1 rounded-xl bg-surface px-3 py-3 text-base font-semibold text-primary outline-none ring-1 ring-border"
+                />
+                <button
+                  type="submit"
+                  disabled={busy || !promoCode.trim()}
+                  className="shrink-0 rounded-xl bg-surface px-3 text-sm font-bold text-primary ring-1 ring-border disabled:opacity-50"
+                >
+                  {t("premium.promoApply")}
+                </button>
+              </div>
+              {promoApplied?.kind === "percent" && (
+                <p role="status" className="mt-2 text-xs font-semibold text-primary">
+                  {t("premium.promoApplied", { percent: promoApplied.percent })}
+                </p>
+              )}
+            </form>
+          )}
+          {email && !premium && (
             <button
               type="button"
               disabled={busy}
@@ -240,7 +327,7 @@ function PremiumSheet({ onClose }) {
               {plan === "year" ? t("premium.subscribeYear") : t("premium.subscribeMonth")}
             </button>
           )}
-          {premium && (
+          {premium && canManage && (
             <button
               type="button"
               disabled={busy}
@@ -249,6 +336,11 @@ function PremiumSheet({ onClose }) {
             >
               {t("premium.manage")}
             </button>
+          )}
+          {premium && !canManage && (
+            <p role="status" className="mt-4 text-center text-sm font-semibold text-primary">
+              {t("premium.lifetimeOn")}
+            </p>
           )}
           {email && (
             <p className="mt-2 text-center text-xs text-muted">{t("account.signedIn", { email })}</p>

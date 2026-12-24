@@ -1,17 +1,55 @@
 import { useMemo, useState } from "react";
 import { Dices, Eye, Play, Shuffle } from "lucide-react";
 import { Screen, Brand, Button, CardFace, Lightbox, inputClass, useCardTones } from "../components/ui.jsx";
-import { builtinLibrary, cardsForRound, deckIcon, deckPlayable, promptForDeck, randomPrompt } from "../decks.js";
+import {
+  MAX_DECK_REROLLS,
+  builtinLibrary,
+  createDeckDealer,
+  deckIcon,
+  deckPlayable,
+  promptForDeck,
+  randomPrompt,
+} from "../decks.js";
 import { useI18n } from "../i18n.js";
+
+function CardDice() {
+  return (
+    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true">
+      <rect
+        x="1.6"
+        y="1.6"
+        width="12.8"
+        height="12.8"
+        rx="2.4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.15"
+      />
+      <circle cx="5.2" cy="5.2" r="0.85" fill="currentColor" />
+      <circle cx="8" cy="8" r="0.85" fill="currentColor" />
+      <circle cx="10.8" cy="10.8" r="0.85" fill="currentColor" />
+    </svg>
+  );
+}
+
+function openDeck(deck) {
+  const dealer = createDeckDealer(deck);
+  return {
+    dealer,
+    cards: dealer.deal(),
+    rerollsUsed: 0,
+    rerolled: {},
+  };
+}
 
 // PromptScreen is the ranker's round setup. The deck library comes from the
 // server (built by the host in the lobby); the ranker picks the active deck by
 // default but can change the deck, reshuffle the 5 drawn cards, and edit the
 // prompt for their turn. Non-rankers see a waiting state.
-export default function PromptScreen({ state, isRanker, isHost, rankerId, startRound }) {
+export default function PromptScreen({ state, isRanker, rankerId, startRound }) {
   const { t, lang } = useI18n();
   const personal = state.mode === "personal";
-  const canSetup = personal ? isHost : isRanker;
+  const canSetup = isRanker;
   const [enlarged, setEnlarged] = useState(null);
   const available = useMemo(() => {
     const lib = state.decks && state.decks.length ? state.decks : builtinLibrary(lang);
@@ -26,8 +64,11 @@ export default function PromptScreen({ state, isRanker, isHost, rankerId, startR
 
   const selectedDeck = available.find((d) => d.id === deckId) || available[0];
 
-  const [cards, setCards] = useState(() => cardsForRound(selectedDeck));
+  const [session, setSession] = useState(() => openDeck(selectedDeck));
   const [prompt, setPrompt] = useState(() => promptForDeck(selectedDeck, lang));
+  const cards = session.cards;
+  const rerollsLeft = Math.max(0, MAX_DECK_REROLLS - session.rerollsUsed);
+  const canReplace = session.dealer.canReplace(cards);
 
   const tones = useCardTones(cards);
 
@@ -40,13 +81,17 @@ export default function PromptScreen({ state, isRanker, isHost, rankerId, startR
         <div className="mb-6">
           <Brand small />
         </div>
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
+        <div className="flex w-full flex-1 flex-col items-center justify-center gap-4 px-1 text-center">
           <div className="text-6xl" aria-hidden="true">🃏</div>
-          <h2 className="text-2xl font-bold text-primary">{t("prompt.waitTitle")}</h2>
-          <p className="max-w-xs text-muted">
+          <h2 className="w-full max-w-sm break-words text-balance text-xl font-bold leading-snug text-primary [overflow-wrap:anywhere] sm:text-2xl">
             {personal
-              ? t("prompt.personalWait", { name: rankerName, round: state.round })
-              : t("prompt.waitBody", { name: rankerName, round: state.round })}
+              ? t("prompt.personalWaitTitle", { name: rankerName })
+              : t("prompt.waitTitle", { name: rankerName })}
+          </h2>
+          <p className="max-w-sm text-muted">
+            {personal
+              ? t("prompt.personalWait", { round: state.round })
+              : t("prompt.waitBody", { round: state.round })}
           </p>
         </div>
       </Screen>
@@ -55,14 +100,31 @@ export default function PromptScreen({ state, isRanker, isHost, rankerId, startR
 
   function selectDeck(id) {
     const deck = available.find((d) => d.id === id);
-    if (!deck) return;
+    if (!deck || id === deckId) return;
     setDeckId(id);
-    setCards(cardsForRound(deck));
+    setSession(openDeck(deck));
     setPrompt(promptForDeck(deck, lang));
   }
 
   function reshuffle() {
-    setCards(cardsForRound(selectedDeck));
+    if (rerollsLeft <= 0) return;
+    setSession((current) => ({
+      ...current,
+      cards: current.dealer.deal(current.cards.map((card) => card.id)),
+      rerollsUsed: current.rerollsUsed + 1,
+      rerolled: {},
+    }));
+  }
+
+  function rerollCard(index) {
+    setSession((current) => {
+      if (current.rerolled[index] || !current.dealer.canReplace(current.cards)) return current;
+      return {
+        ...current,
+        cards: current.dealer.replace(current.cards, index),
+        rerolled: { ...current.rerolled, [index]: true },
+      };
+    });
   }
 
   const ready = prompt.trim().length > 0 && cards.length >= 2;
@@ -124,24 +186,41 @@ export default function PromptScreen({ state, isRanker, isHost, rankerId, startR
       </div>
 
       <div className="paper rounded-2xl p-3">
-        <div className="mb-2 flex items-center justify-between">
+        <div className="mb-2 flex items-center justify-between gap-2">
           <span className="text-sm font-semibold text-muted">{t("prompt.cards")}</span>
           <button
             type="button"
+            data-testid="deck-reshuffle"
             onClick={reshuffle}
-            className="flex items-center gap-1 rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-soft ring-1 ring-border"
+            disabled={rerollsLeft <= 0}
+            className="flex items-center gap-1 rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-soft ring-1 ring-border disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Shuffle className="h-3.5 w-3.5" /> {t("prompt.shuffle")}
+            <Shuffle className="h-3.5 w-3.5" />
+            {t("prompt.shuffleLeft", { n: rerollsLeft, max: MAX_DECK_REROLLS })}
           </button>
         </div>
         <ul className="flex flex-col gap-2">
-          {cards.map((card) => (
+          {cards.map((card, index) => (
             <li
               key={card.id}
-              className="paper rounded-xl px-3 py-2"
+              data-card-id={card.id}
+              className="paper flex items-center gap-2 rounded-xl px-3 py-2"
               style={{ "--paper": tones[card.id] }}
             >
-              <CardFace card={card} compact onZoom={setEnlarged} />
+              <div className="min-w-0 flex-1">
+                <CardFace card={card} compact onZoom={setEnlarged} />
+              </div>
+              {!session.rerolled[index] && canReplace && (
+                <button
+                  type="button"
+                  data-testid="card-reroll"
+                  aria-label={t("prompt.rerollCard", { label: card.label || "" })}
+                  onClick={() => rerollCard(index)}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center bg-transparent text-faint transition active:scale-95"
+                >
+                  <CardDice />
+                </button>
+              )}
             </li>
           ))}
         </ul>

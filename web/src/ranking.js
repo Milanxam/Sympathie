@@ -1,9 +1,9 @@
-// Ranking lists only people who are still connected. A player who left, or
-// whose seat is waiting out a results grace, drops off the board at once.
+// Ranking lists everyone still seated, including a player whose phone is away.
+// A player who taps Leave is removed from the room and drops off the board.
 
 export function seatedRanking(players) {
   return [...(players || [])]
-    .filter((p) => p && p.connected !== false)
+    .filter((p) => p)
     .sort(
       (a, b) =>
         (b.score || 0) - (a.score || 0) ||
@@ -104,6 +104,8 @@ function mutualPairs(bonds) {
     const b = bond.knower < bond.known ? bond.known : bond.knower;
     const aName = a === forward.knower ? forward.knowerName : forward.knownName;
     const bName = b === forward.knower ? forward.knowerName : forward.knownName;
+    const aGuessedB = forward.knower === a ? forward : back;
+    const bGuessedA = forward.knower === b ? forward : back;
     const perfect = forward.matches === forward.spots && back.matches === back.spots;
     rows.push({
       a,
@@ -116,17 +118,31 @@ function mutualPairs(bonds) {
       perfect,
       forward,
       back,
+      aGuessedB,
+      bGuessedA,
     });
   }
   return rows;
 }
 
+function peopleIn(bonds) {
+  const ids = new Set();
+  for (const bond of bonds) {
+    ids.add(bond.knower);
+    ids.add(bond.known);
+  }
+  return ids.size;
+}
+
 // tableStories turns accumulated bonds into the end-of-game stories.
 // Every comparison uses the whole table, not only the host. Rates use matched
 // spots over compared spots, so a longer game does not automatically win.
+// With only two people, skip stories that restate the same two guesses.
 export function tableStories(bonds, deckBonds) {
   const list = (bonds || []).filter((b) => b && b.spots > 0 && b.rounds > 0);
   const stories = [];
+  const twoPlayerTable = peopleIn(list) <= 2;
+  const onlyOneGuess = list.length === 1;
 
   let knows = null;
   for (const bond of list) {
@@ -137,8 +153,14 @@ export function tableStories(bonds, deckBonds) {
     const perfect = knows.matches === knows.spots;
     stories.push({
       id: "knows",
-      kicker: "over.knowsKicker",
-      title: perfect ? "over.knowsPerfectTitle" : "over.knowsTitle",
+      kicker: onlyOneGuess ? "over.knowsOnlyKicker" : "over.knowsKicker",
+      title: perfect
+        ? onlyOneGuess
+          ? "over.knowsOnlyPerfectTitle"
+          : "over.knowsPerfectTitle"
+        : onlyOneGuess
+          ? "over.knowsOnlyTitle"
+          : "over.knowsTitle",
       body: perfect ? "over.knowsPerfectBody" : "over.knowsBody",
       vars: {
         a: knows.knowerName,
@@ -173,12 +195,17 @@ export function tableStories(bonds, deckBonds) {
         b: together.bName,
         n: together.matches,
         total: together.spots,
+        ab: together.aGuessedB.matches,
+        abt: together.aGuessedB.spots,
+        ba: together.bGuessedA.matches,
+        bat: together.bGuessedA.spots,
       },
     });
   }
 
-  const { most, least } = bestAndWorst(pairRows(list));
-  if (most) {
+  const pairs = pairRows(list);
+  const { most, least } = bestAndWorst(pairs);
+  if (most && pairs.length > 1) {
     stories.push({
       id: "sync",
       kicker: "over.syncKicker",
@@ -203,7 +230,7 @@ export function tableStories(bonds, deckBonds) {
   for (const row of deckPairs) {
     if (betterRate(row, deckBest)) deckBest = row;
   }
-  if (deckBest) {
+  if (deckBest && deckPairs.length > 1) {
     stories.push({
       id: "deck",
       kicker: "over.deckKicker",
@@ -225,7 +252,7 @@ export function tableStories(bonds, deckBonds) {
     if (betterRate(row, reader)) reader = row;
   }
   const weakestReader = readers.reduce((worst, row) => (!worst || row.rate < worst.rate ? row : worst), null);
-  if (reader && readers.length > 1 && weakestReader && reader.rate > weakestReader.rate) {
+  if (!twoPlayerTable && reader && readers.length > 1 && weakestReader && reader.rate > weakestReader.rate) {
     stories.push({
       id: "reader",
       kicker: "over.readerKicker",
@@ -241,7 +268,7 @@ export function tableStories(bonds, deckBonds) {
     if (worseRate(row, mystery)) mystery = row;
   }
   const easiest = known.reduce((best, row) => (!best || row.rate > best.rate ? row : best), null);
-  if (mystery && known.length > 1 && easiest && mystery.rate < easiest.rate) {
+  if (!twoPlayerTable && mystery && known.length > 1 && easiest && mystery.rate < easiest.rate) {
     stories.push({
       id: "mystery",
       kicker: "over.mysteryKicker",

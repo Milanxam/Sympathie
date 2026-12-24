@@ -15,9 +15,14 @@ import (
 	"time"
 )
 
-// Test checkout for the premium prototype. The secret key stays on the server.
-// Managed Payments is turned off for this session because the Stripe account
-// asks for a product tax code when it is left on.
+// Checkout charges Piko Pro with inline prices. The listed euro amounts
+// are the full charge. Automatic tax stays off so Checkout does not
+// collect VAT. That fits a German Kleinunternehmer, who does not charge VAT.
+// Managed Payments stays off so the seller remains the merchant of record.
+const (
+	pikoProMonthAmount = "299"
+	pikoProYearAmount  = "2490"
+)
 
 func handleBillingCheckout(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
@@ -37,30 +42,72 @@ func handleBillingCheckout(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"premium": true})
 		return
 	}
+	var body struct {
+		Interval string `json:"interval"`
+		Code     string `json:"code"`
+	}
+	_ = json.NewDecoder(io.LimitReader(r.Body, 512)).Decode(&body)
+	amount, promo, err := applyCheckoutPromo(user, body.Code, body.Interval)
+	if err != nil {
+		writePromoError(w, err)
+		return
+	}
+	if promo.Kind == promoKindLifetime {
+		writeJSON(w, http.StatusOK, map[string]any{"premium": true, "kind": promoKindLifetime})
+		return
+	}
 	secret := strings.TrimSpace(os.Getenv("STRIPE_SECRET_KEY"))
 	if secret == "" {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "billing_unconfigured"})
 		return
 	}
-	var body struct {
-		Interval string `json:"interval"`
+	customer, _ := accounts.billingIDs(user)
+	form := checkoutSessionFormAmount(user, customer, checkoutOrigin(r), body.Interval, amount)
+	session, err := stripeForm(secret, http.MethodPost, "https://api.stripe.com/v1/checkout/sessions", form)
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "checkout_failed"})
+		return
 	}
-	_ = json.NewDecoder(io.LimitReader(r.Body, 512)).Decode(&body)
+	checkoutURL, _ := session["url"].(string)
+	sessionID, _ := session["id"].(string)
+	if checkoutURL == "" {
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "checkout_failed"})
+		return
+	}
+	if promo.Kind == promoKindPercent && sessionID != "" {
+		_ = accounts.savePromoPending(sessionID, promo.Hash, user.ID)
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"url": checkoutURL})
+}
+
+func checkoutSessionForm(user account, customerID, origin, requestedInterval string) url.Values {
+	amount := pikoProMonthAmount
+	if requestedInterval == "year" {
+		amount = pikoProYearAmount
+	}
+	return checkoutSessionFormAmount(user, customerID, origin, requestedInterval, amount)
+}
+
+func checkoutSessionFormAmount(user account, customerID, origin, requestedInterval, amount string) url.Values {
 	interval := "month"
-	amount := "299"
-	if body.Interval == "year" {
+	if requestedInterval == "year" {
 		interval = "year"
-		amount = "2490"
 	}
-	origin := checkoutOrigin(r)
+	if amount == "" {
+		amount = pikoProMonthAmount
+		if interval == "year" {
+			amount = pikoProYearAmount
+		}
+	}
 	form := url.Values{}
 	form.Set("mode", "subscription")
 	form.Set("managed_payments[enabled]", "false")
+	form.Set("automatic_tax[enabled]", "false")
 	form.Set("success_url", origin+"/?premium_session={CHECKOUT_SESSION_ID}")
 	form.Set("cancel_url", origin+"/")
 	form.Set("client_reference_id", user.ID)
-	if customer, _ := accounts.billingIDs(user); customer != "" {
-		form.Set("customer", customer)
+	if customerID != "" {
+		form.Set("customer", customerID)
 	} else {
 		form.Set("customer_email", user.Email)
 	}
@@ -69,17 +116,7 @@ func handleBillingCheckout(w http.ResponseWriter, r *http.Request) {
 	form.Set("line_items[0][price_data][unit_amount]", amount)
 	form.Set("line_items[0][price_data][recurring][interval]", interval)
 	form.Set("line_items[0][price_data][product_data][name]", "Piko Pro")
-	session, err := stripeForm(secret, http.MethodPost, "https://api.stripe.com/v1/checkout/sessions", form)
-	if err != nil {
-		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "checkout_failed"})
-		return
-	}
-	checkoutURL, _ := session["url"].(string)
-	if checkoutURL == "" {
-		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "checkout_failed"})
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]string{"url": checkoutURL})
+	return form
 }
 
 func handleBillingConfirm(w http.ResponseWriter, r *http.Request) {
@@ -135,6 +172,7 @@ func handleBillingConfirm(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "server"})
 		return
 	}
+	_ = accounts.redeemPendingPromo(body.SessionID, user.ID)
 	writeJSON(w, http.StatusOK, map[string]any{"premium": true})
 }
 
@@ -184,6 +222,12 @@ func handleBillingPortal(w http.ResponseWriter, r *http.Request) {
 func refreshPremium(user account) bool {
 	if !premiumEnabled {
 		return false
+	}
+	if accounts.hasLifetime(user) {
+		if !accounts.isPremium(user) {
+			_ = accounts.setPremiumState(user.ID, true)
+		}
+		return true
 	}
 	_, subscriptionID := accounts.billingIDs(user)
 	secret := strings.TrimSpace(os.Getenv("STRIPE_SECRET_KEY"))
@@ -422,7 +466,13 @@ func applyCheckoutSession(session map[string]any) error {
 	if secret == "" || !subscriptionActive(secret, subscriptionID) {
 		return errCheckout
 	}
-	return accounts.saveSubscription(user.ID, customerID, subscriptionID)
+	if err := accounts.saveSubscription(user.ID, customerID, subscriptionID); err != nil {
+		return err
+	}
+	if sessionID, _ := session["id"].(string); sessionID != "" {
+		_ = accounts.redeemPendingPromo(sessionID, user.ID)
+	}
+	return nil
 }
 
 func applySubscriptionEvent(sub map[string]any) {
@@ -443,6 +493,10 @@ func applySubscriptionEvent(sub map[string]any) {
 	active := status == "active" || status == "trialing"
 	if subscriptionID != "" {
 		_ = accounts.saveSubscriptionIDs(user.ID, customerID, subscriptionID)
+	}
+	if !active && accounts.hasLifetime(user) {
+		_ = accounts.setPremiumState(user.ID, true)
+		return
 	}
 	_ = accounts.setPremiumState(user.ID, active)
 }

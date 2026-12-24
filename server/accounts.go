@@ -113,9 +113,12 @@ func handleAuthMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	premium := refreshPremium(user)
+	customer, subscription := accounts.billingIDs(user)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"email":       user.Email,
 		"premium":     premium,
+		"lifetime":    accounts.hasLifetime(user),
+		"canManage":   customer != "" && subscription != "",
 		"deckLimit":   accounts.deckLimit(user),
 		"playerLimit": playerLimit(premium),
 	})
@@ -174,16 +177,17 @@ func handleLibrary(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"decks": decks})
 	case len(parts) == 0 && r.Method == http.MethodPost:
 		var body struct {
-			ID     string `json:"id"`
-			Name   string `json:"name"`
-			Prompt string `json:"prompt"`
-			Cards  []Card `json:"cards"`
+			ID       string `json:"id"`
+			Name     string `json:"name"`
+			Prompt   string `json:"prompt"`
+			PresetID string `json:"presetId"`
+			Cards    []Card `json:"cards"`
 		}
 		if json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&body) != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "bad_request"})
 			return
 		}
-		deck, err := accounts.saveDeck(user, body.ID, body.Name, body.Prompt, body.Cards)
+		deck, err := accounts.saveDeckPreset(user, body.ID, body.Name, body.Prompt, body.PresetID, body.Cards)
 		if err != nil {
 			if errors.Is(err, errDeckLimit) {
 				writeJSON(w, http.StatusConflict, map[string]any{"error": "deck_limit", "deckLimit": accounts.deckLimit(user)})
