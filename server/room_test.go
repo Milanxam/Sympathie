@@ -394,7 +394,7 @@ func TestSanitizeCards(t *testing.T) {
 	}
 }
 
-func TestPersonalModeHostChoosesAndEveryoneScores(t *testing.T) {
+func TestPersonalModeChooserRotatesAndEveryoneScores(t *testing.T) {
 	r := NewRoom("1234", func() {})
 	host := addOnline(r, "aaaaaaa1", "A")
 	guest := addOnline(r, "bbbbbbb2", "B")
@@ -437,8 +437,16 @@ func TestPersonalModeHostChoosesAndEveryoneScores(t *testing.T) {
 
 	r.phase = "reveal"
 	r.advanceRound()
-	if r.rankerID != host.id {
-		t.Fatalf("personal chooser rotated to %s", r.rankerID)
+	if r.rankerID != guest.id {
+		t.Fatalf("personal chooser stayed on %s, want the next player", r.rankerID)
+	}
+	r.handle(envelope{client: host, msg: Incoming{Type: "startRound", Prompt: "Again?", Cards: []Card{{ID: "a"}, {ID: "b"}}}})
+	if r.phase != "prompt" {
+		t.Fatal("host started a personal round after the chooser rotated")
+	}
+	r.handle(envelope{client: guest, msg: Incoming{Type: "startRound", Prompt: "Again?", Cards: []Card{{ID: "a"}, {ID: "b"}}}})
+	if r.phase != "ranking" {
+		t.Fatal("rotated chooser could not start the next personal round")
 	}
 }
 
@@ -524,6 +532,41 @@ func TestCallOutRules(t *testing.T) {
 	r.advanceRound()
 	if len(r.callouts) != 0 {
 		t.Fatal("call-outs survived into the next round")
+	}
+}
+
+func TestPersonalCallOutNeedsRankingOwner(t *testing.T) {
+	r := NewRoom("1234", func() {})
+	ada := addOnline(r, "aaaaaaa1", "A")
+	bea := addOnline(r, "bbbbbbb2", "B")
+	r.mode = "personal"
+	r.hostID = ada.id
+	r.rankerID = ada.id
+	r.phase = "reveal"
+	r.cards = []Card{{ID: "c1"}, {ID: "c2"}}
+	r.lockedIn[ada.id] = []string{"c1", "c2"}
+	r.lockedIn[bea.id] = []string{"c2", "c1"}
+
+	r.handle(envelope{client: bea, msg: Incoming{Type: "callOut", CardID: "c1"}})
+	r.handle(envelope{client: bea, msg: Incoming{Type: "callOut", CardID: "c1", Owner: bea.id}})
+	r.handle(envelope{client: bea, msg: Incoming{Type: "callOut", CardID: "nope", Owner: ada.id}})
+	if len(r.callouts) != 0 {
+		t.Fatal("personal call-out accepted without another player's ranking")
+	}
+
+	r.handle(envelope{client: bea, msg: Incoming{Type: "callOut", CardID: "c1", Owner: ada.id}})
+	r.handle(envelope{client: bea, msg: Incoming{Type: "callOut", CardID: "c1", Owner: ada.id}})
+	if len(r.callouts) != 1 || r.callouts[0].Owner != ada.id {
+		t.Fatalf("callouts = %+v", r.callouts)
+	}
+
+	r.handle(envelope{client: bea, msg: Incoming{Type: "resolveCallout", CallID: r.callouts[0].ID}})
+	if r.callouts[0].Done {
+		t.Fatal("the caller resolved a personal call-out")
+	}
+	r.handle(envelope{client: ada, msg: Incoming{Type: "resolveCallout", CallID: r.callouts[0].ID}})
+	if !r.callouts[0].Done {
+		t.Fatal("ranking owner could not resolve the call-out")
 	}
 }
 
@@ -647,11 +690,7 @@ func TestLeaveRemovesPlayerFromSnapshot(t *testing.T) {
 	_ = host
 }
 
-func TestResultsDisconnectDropsSeatAfterGrace(t *testing.T) {
-	old := resultsGrace
-	resultsGrace = 15 * time.Millisecond
-	defer func() { resultsGrace = old }()
-
+func TestResultsDisconnectKeepsSeat(t *testing.T) {
 	r := NewRoom("1234", func() {})
 	addOnline(r, "hosthost", "Max")
 	guest := addOnline(r, "guestgst", "Chris")
@@ -660,21 +699,21 @@ func TestResultsDisconnectDropsSeatAfterGrace(t *testing.T) {
 		t.Fatal("room closed")
 	}
 	if r.players[guest.id] == nil {
-		t.Fatal("seat dropped before the grace")
+		t.Fatal("away player left the results ranking")
 	}
 	select {
 	case d := <-r.drop:
-		if d.id != guest.id {
-			t.Fatalf("drop id = %s", d.id)
-		}
-		if r.graceGen[d.id] != d.gen || r.conns[d.id] != nil {
-			t.Fatal("drop was cancelled")
-		}
-		r.forgetPlayer(d.id)
-	case <-time.After(time.Second):
-		t.Fatal("results grace did not schedule a drop")
+		t.Fatalf("results disconnect scheduled a drop for %s", d.id)
+	case <-time.After(30 * time.Millisecond):
 	}
-	if _, ok := r.players[guest.id]; ok {
-		t.Fatal("disconnected player stayed on the results ranking")
+	if _, ok := r.players[guest.id]; !ok {
+		t.Fatal("disconnected player left the results ranking")
+	}
+	snap := string(r.snapshot())
+	if !strings.Contains(snap, `"name":"Chris"`) {
+		t.Fatal("away player missing from ranking snapshot")
+	}
+	if !strings.Contains(snap, `"connected":false`) {
+		t.Fatal("away player was not marked disconnected")
 	}
 }

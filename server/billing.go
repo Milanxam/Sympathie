@@ -42,36 +42,62 @@ func handleBillingCheckout(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"premium": true})
 		return
 	}
+	var body struct {
+		Interval string `json:"interval"`
+		Code     string `json:"code"`
+	}
+	_ = json.NewDecoder(io.LimitReader(r.Body, 512)).Decode(&body)
+	amount, promo, err := applyCheckoutPromo(user, body.Code, body.Interval)
+	if err != nil {
+		writePromoError(w, err)
+		return
+	}
+	if promo.Kind == promoKindLifetime {
+		writeJSON(w, http.StatusOK, map[string]any{"premium": true, "kind": promoKindLifetime})
+		return
+	}
 	secret := strings.TrimSpace(os.Getenv("STRIPE_SECRET_KEY"))
 	if secret == "" {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "billing_unconfigured"})
 		return
 	}
-	var body struct {
-		Interval string `json:"interval"`
-	}
-	_ = json.NewDecoder(io.LimitReader(r.Body, 512)).Decode(&body)
 	customer, _ := accounts.billingIDs(user)
-	form := checkoutSessionForm(user, customer, checkoutOrigin(r), body.Interval)
+	form := checkoutSessionFormAmount(user, customer, checkoutOrigin(r), body.Interval, amount)
 	session, err := stripeForm(secret, http.MethodPost, "https://api.stripe.com/v1/checkout/sessions", form)
 	if err != nil {
 		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "checkout_failed"})
 		return
 	}
 	checkoutURL, _ := session["url"].(string)
+	sessionID, _ := session["id"].(string)
 	if checkoutURL == "" {
 		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "checkout_failed"})
 		return
+	}
+	if promo.Kind == promoKindPercent && sessionID != "" {
+		_ = accounts.savePromoPending(sessionID, promo.Hash, user.ID)
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"url": checkoutURL})
 }
 
 func checkoutSessionForm(user account, customerID, origin, requestedInterval string) url.Values {
-	interval := "month"
 	amount := pikoProMonthAmount
 	if requestedInterval == "year" {
-		interval = "year"
 		amount = pikoProYearAmount
+	}
+	return checkoutSessionFormAmount(user, customerID, origin, requestedInterval, amount)
+}
+
+func checkoutSessionFormAmount(user account, customerID, origin, requestedInterval, amount string) url.Values {
+	interval := "month"
+	if requestedInterval == "year" {
+		interval = "year"
+	}
+	if amount == "" {
+		amount = pikoProMonthAmount
+		if interval == "year" {
+			amount = pikoProYearAmount
+		}
 	}
 	form := url.Values{}
 	form.Set("mode", "subscription")
@@ -146,6 +172,7 @@ func handleBillingConfirm(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "server"})
 		return
 	}
+	_ = accounts.redeemPendingPromo(body.SessionID, user.ID)
 	writeJSON(w, http.StatusOK, map[string]any{"premium": true})
 }
 
@@ -195,6 +222,12 @@ func handleBillingPortal(w http.ResponseWriter, r *http.Request) {
 func refreshPremium(user account) bool {
 	if !premiumEnabled {
 		return false
+	}
+	if accounts.hasLifetime(user) {
+		if !accounts.isPremium(user) {
+			_ = accounts.setPremiumState(user.ID, true)
+		}
+		return true
 	}
 	_, subscriptionID := accounts.billingIDs(user)
 	secret := strings.TrimSpace(os.Getenv("STRIPE_SECRET_KEY"))
@@ -433,7 +466,13 @@ func applyCheckoutSession(session map[string]any) error {
 	if secret == "" || !subscriptionActive(secret, subscriptionID) {
 		return errCheckout
 	}
-	return accounts.saveSubscription(user.ID, customerID, subscriptionID)
+	if err := accounts.saveSubscription(user.ID, customerID, subscriptionID); err != nil {
+		return err
+	}
+	if sessionID, _ := session["id"].(string); sessionID != "" {
+		_ = accounts.redeemPendingPromo(sessionID, user.ID)
+	}
+	return nil
 }
 
 func applySubscriptionEvent(sub map[string]any) {
@@ -454,6 +493,10 @@ func applySubscriptionEvent(sub map[string]any) {
 	active := status == "active" || status == "trialing"
 	if subscriptionID != "" {
 		_ = accounts.saveSubscriptionIDs(user.ID, customerID, subscriptionID)
+	}
+	if !active && accounts.hasLifetime(user) {
+		_ = accounts.setPremiumState(user.ID, true)
+		return
 	}
 	_ = accounts.setPremiumState(user.ID, active)
 }

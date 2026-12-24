@@ -1,3 +1,4 @@
+import { COUNTRY_FLAGS } from "./countries.js";
 import { translate } from "./i18n.js";
 
 // Built-in emoji decks and prompt suggestions. Card ids on the built-in decks
@@ -27,6 +28,78 @@ export function drawCards(deck, n = 5) {
 
 export const PEOPLE_DECK_ID = "lobby-people";
 export const MAX_ROUND_CARDS = 12;
+// Countries uses every Unicode country flag, which is more than the old 200-card cap.
+export const MAX_DECK_CARDS = 300;
+export const MAX_DECK_REROLLS = 3;
+
+function cardKey(card) {
+  return card?.id || card?.src || card?.label || "";
+}
+
+function handSizeForDeck(deck) {
+  const n = deck?.cards?.length || 0;
+  if (isPeopleDeck(deck)) return Math.min(MAX_ROUND_CARDS, n);
+  return Math.min(5, n);
+}
+
+// Deals from a shuffled pile and only recycles after every card has been shown.
+// A 50-card deck therefore yields 10 disjoint hands of 5 before any image repeats.
+export function createDeckDealer(deck) {
+  const pool = (deck?.cards || []).filter(Boolean);
+  const size = handSizeForDeck(deck);
+  let unused = shuffle(pool);
+  const seen = new Set();
+
+  function unusedOpen(blocked) {
+    return unused.filter((card) => !blocked.has(cardKey(card)));
+  }
+
+  function recycle(blocked) {
+    unused = shuffle(
+      pool.filter((card) => {
+        const key = cardKey(card);
+        return seen.has(key) && !blocked.has(key);
+      })
+    );
+  }
+
+  function take(count, blockedIds) {
+    const out = [];
+    const blocked = new Set(blockedIds);
+    while (out.length < count) {
+      if (!unusedOpen(blocked).length) recycle(blocked);
+      if (!unusedOpen(blocked).length) recycle(new Set(out.map(cardKey)));
+      const next = unusedOpen(blocked)[0] || unused.find((card) => !out.some((shown) => cardKey(shown) === cardKey(card)));
+      if (!next) break;
+      unused = unused.filter((card) => card !== next);
+      out.push(next);
+      const key = cardKey(next);
+      blocked.add(key);
+      seen.add(key);
+    }
+    return out.map(withEmoji);
+  }
+
+  return {
+    deal(avoidIds = []) {
+      return take(size, avoidIds);
+    },
+    replace(hand, index) {
+      const current = hand?.[index];
+      if (!current) return hand;
+      const avoid = (hand || []).map(cardKey);
+      const [next] = take(1, avoid);
+      if (!next || cardKey(next) === cardKey(current)) return hand;
+      const copy = hand.slice();
+      copy[index] = next;
+      return copy;
+    },
+    canReplace(hand) {
+      const held = new Set((hand || []).map(cardKey));
+      return pool.some((card) => !held.has(cardKey(card)));
+    },
+  };
+}
 
 const PERSON_EMOJIS = ["🧑", "👩", "👨", "🧒", "👵", "👴", "🧔", "👱", "🧕", "👲", "👸", "🤴"];
 
@@ -41,10 +114,7 @@ export function deckPlayable(deck) {
 }
 
 export function cardsForRound(deck) {
-  if (isPeopleDeck(deck)) {
-    return shuffle(deck?.cards || []).slice(0, MAX_ROUND_CARDS).map(withEmoji);
-  }
-  return drawCards(deck, 5);
+  return createDeckDealer(deck).deal();
 }
 
 export function lobbyPeopleCards(players, lang) {
@@ -174,9 +244,12 @@ const LEGACY_DECK_IDS = new Set([
   "pizza",
   "weekend",
   "breakfast",
+  "places",
   "superpowers",
   "vacation",
 ]);
+
+const RETIRED_SCENARIO_IDS = new Set(["weekend", "breakfast", "places"]);
 
 // Broad names on purpose, so the ranker can ask any question about the same cards.
 const SCENARIOS = [
@@ -206,45 +279,10 @@ const SCENARIOS = [
     ],
   },
   {
-    id: "weekend",
-    icon: "🏖️",
-    name: ["Weekend", "Wochenende"],
-    cards: [
-      ["wk-beach", "🏖️", "Beach", "Strand"],
-      ["wk-game", "🎮", "Games", "Spiele"],
-      ["wk-hike", "🥾", "Hike", "Wanderung"],
-      ["wk-party", "🎉", "Party", "Party"],
-      ["wk-sleep", "😴", "Sleeping in", "Ausschlafen"],
-      ["wk-movie", "🎬", "Movie", "Film"],
-      ["wk-brunch", "🥂", "Brunch", "Brunch"],
-      ["wk-drive", "🚗", "Road trip", "Roadtrip"],
-      ["wk-music", "🎵", "Concert", "Konzert"],
-      ["wk-picnic", "🧺", "Picnic", "Picknick"],
-      ["wk-home", "🏠", "Stay home", "Zuhause bleiben"],
-      ["wk-sport", "⚽", "Sport", "Sport"],
-      ["wk-book", "📚", "Reading", "Lesen"],
-      ["wk-shop", "🛍️", "Shopping", "Shoppen"],
-      ["wk-friends", "👯", "Friends", "Freunde"],
-    ],
-  },
-  {
-    id: "breakfast",
-    icon: "🥐",
-    name: ["Breakfast", "Frühstück"],
-    cards: [
-      ["bf-pancakes", "🥞", "Pancakes", "Pfannkuchen"],
-      ["bf-eggs", "🍳", "Eggs", "Eier"],
-      ["bf-cereal", "🥣", "Cereal", "Müsli"],
-      ["bf-bacon", "🥓", "Bacon", "Speck"],
-      ["bf-fruit", "🍓", "Fruit", "Obst"],
-      ["bf-toast", "🍞", "Toast", "Toast"],
-      ["bf-yogurt", "🥛", "Yogurt", "Joghurt"],
-      ["bf-coffee", "☕", "Coffee", "Kaffee"],
-      ["bf-croissant", "🥐", "Croissant", "Croissant"],
-      ["bf-oatmeal", "🥣", "Oatmeal", "Haferbrei"],
-      ["bf-smoothie", "🥤", "Smoothie", "Smoothie"],
-      ["bf-waffle", "🧇", "Waffles", "Waffeln"],
-    ],
+    id: "countries",
+    icon: "🌍",
+    name: ["Countries", "Länder"],
+    cards: COUNTRY_FLAGS,
   },
   {
     id: "powers",
@@ -263,25 +301,6 @@ const SCENARIOS = [
       ["sp-luck", "🍀", "Luck", "Glück"],
       ["sp-shape", "🪞", "Shapeshifting", "Gestaltwandeln"],
       ["sp-forever", "♾️", "Living forever", "Ewig leben"],
-    ],
-  },
-  {
-    id: "places",
-    icon: "🗺️",
-    name: ["Places", "Orte"],
-    cards: [
-      ["vac-paris", "🗼", "Paris", "Paris"],
-      ["vac-tokyo", "🏯", "Tokyo", "Tokio"],
-      ["vac-safari", "🦁", "Safari", "Safari"],
-      ["vac-ski", "🎿", "Mountains", "Berge"],
-      ["vac-cruise", "🚢", "Sea", "Meer"],
-      ["vac-beach", "🏝️", "Island", "Insel"],
-      ["vac-city", "🏙️", "City", "Stadt"],
-      ["vac-desert", "🏜️", "Desert", "Wüste"],
-      ["vac-country", "🌾", "Countryside", "Land"],
-      ["vac-forest", "🌲", "Forest", "Wald"],
-      ["vac-snow", "❄️", "Snow", "Schnee"],
-      ["vac-home", "🏡", "Home", "Zuhause"],
     ],
   },
   {
@@ -545,6 +564,33 @@ export function withEmoji(card) {
   return { ...card, emoji: suggestEmoji(card.label) };
 }
 
+const UK_NATION_NAMES = {
+  "GB-ENG": { en: "England", de: "England" },
+  "GB-SCT": { en: "Scotland", de: "Schottland" },
+  "GB-WLS": { en: "Wales", de: "Wales" },
+};
+
+function countryName(region, lang, fallback) {
+  if (UK_NATION_NAMES[region]) return UK_NATION_NAMES[region][lang] || UK_NATION_NAMES[region].en;
+  if (!region || region.includes("-")) return fallback;
+  try {
+    const name = new Intl.DisplayNames([lang, "en"], { type: "region" }).of(region);
+    if (name && name !== region) return name;
+  } catch {
+    /* keep the stored English name */
+  }
+  return fallback;
+}
+
+function scenarioCardFromRow(deck, row, lang) {
+  const [id, emoji, third, fourth] = row;
+  // Country rows are [id, emoji, region, English name]. Other packs keep the
+  // older [id, emoji, English, German] shape and take the label from i18n.
+  const label =
+    deck.id === "countries" ? countryName(third, lang, fourth) : translate(lang, `card.${id}`) || third;
+  return { id, type: "emoji", emoji, label };
+}
+
 export function scenarioDeckPresets(lang) {
   return SCENARIOS.map((deck) => ({
     id: deck.id,
@@ -552,12 +598,7 @@ export function scenarioDeckPresets(lang) {
     premium: Boolean(deck.premium),
     name: translate(lang, `scenario.${deck.id}`),
     prompt: translate(lang, `prompt.${deck.id}.0`),
-    cards: deck.cards.map(([id, emoji, en]) => ({
-      id,
-      type: "emoji",
-      emoji,
-      label: translate(lang, `card.${id}`) || en,
-    })),
+    cards: deck.cards.map((row) => scenarioCardFromRow(deck, row, lang)),
   }));
 }
 
@@ -626,12 +667,18 @@ export function emojiDeckPresets(lang) {
   ];
 }
 
+function retiredScenarioDeck(deck) {
+  if (!deck) return false;
+  if (LEGACY_DECK_IDS.has(deck.id) || RETIRED_SCENARIO_IDS.has(deck.presetId)) return true;
+  return false;
+}
+
 // Drops the old built-in decks and keeps one full animals deck, plus anything
 // the host made themselves (photos, Pinterest).
 export function withAnimalsOnly(decks, lang) {
   const animals = builtinLibrary(lang)[0];
   const custom = (decks || []).filter(
-    (deck) => deck && deck.id !== "animals" && !LEGACY_DECK_IDS.has(deck.id)
+    (deck) => deck && deck.id !== "animals" && !retiredScenarioDeck(deck)
   );
   return [animals, ...custom];
 }
@@ -713,19 +760,12 @@ const DECK_PROMPTS = {
     ["Rank by what you would order on a first date", "Sortiere danach, was du bei einem ersten Date bestellen würdest"],
     ["Rank from comfort food to fancy food", "Sortiere von Comfort Food bis Fine Dining"],
   ],
-  weekend: [
-    ["Rank these from the perfect weekend to the worst", "Sortiere vom perfekten zum schlimmsten Wochenende"],
-    ["Rank by what you would actually do this Saturday", "Sortiere danach, was du diesen Samstag wirklich machen würdest"],
-    ["Rank from most to least relaxing", "Sortiere von am entspannendsten bis am anstrengendsten"],
-    ["Rank by what the group should plan next", "Sortiere danach, was die Gruppe als Nächstes planen sollte"],
-    ["Rank from cozy to adventurous", "Sortiere von gemütlich bis abenteuerlich"],
-  ],
-  breakfast: [
-    ["Rank these breakfasts from best to worst", "Sortiere diese Frühstücke von am besten bis am schlechtesten"],
-    ["Rank by what you would eat every morning", "Sortiere danach, was du jeden Morgen essen würdest"],
-    ["Rank from most to least filling", "Sortiere von am sättigendsten bis am leichtesten"],
-    ["Rank by what you would serve guests", "Sortiere danach, was du Gästen servieren würdest"],
-    ["Rank from weekday rush to lazy Sunday", "Sortiere vom Wochentags-Stress bis zum gemütlichen Sonntag"],
+  countries: [
+    ["Rank these countries from the one you would visit first to last", "Sortiere diese Länder von dem, das du zuerst besuchen würdest, bis zuletzt"],
+    ["Rank by where you would most like to live", "Sortiere danach, wo du am liebsten leben würdest"],
+    ["Rank from most to least familiar", "Sortiere von am bekanntesten bis am unbekanntesten"],
+    ["Rank by which flag you like most", "Sortiere danach, welche Flagge dir am besten gefällt"],
+    ["Rank from the country you know best to the one you know least", "Sortiere vom Land, das du am besten kennst, bis zu dem, das du am wenigsten kennst"],
   ],
   powers: [
     ["Rank these superpowers from most wanted to least", "Sortiere diese Superkräfte von am begehrtesten bis am wenigsten"],
@@ -733,13 +773,6 @@ const DECK_PROMPTS = {
     ["Rank from most useful day-to-day to least", "Sortiere von am nützlichsten im Alltag bis am nutzlosesten"],
     ["Rank by which power would cause the most chaos", "Sortiere danach, welche Kraft das meiste Chaos anrichten würde"],
     ["Rank from most to least likely to get you into trouble", "Sortiere von am wahrscheinlichsten bis am unwahrscheinlichsten, dich in Schwierigkeiten zu bringen"],
-  ],
-  places: [
-    ["Rank these trips from dream to nightmare", "Sortiere diese Reiseziele vom Traum zum Albtraum"],
-    ["Rank by where you would go next with the group", "Sortiere danach, wohin du als Nächstes mit der Gruppe gehen würdest"],
-    ["Rank from most to least relaxing vacation", "Sortiere vom entspanntesten bis zum anstrengendsten Urlaub"],
-    ["Rank by where you would live for a year", "Sortiere danach, wo du ein Jahr lang leben würdest"],
-    ["Rank from bucket-list to been-there-done-that", "Sortiere von der Bucket List bis zu schon-mal-da-gewesen"],
   ],
   "good-situations": [
     ["Rank from happiest to least exciting", "Sortiere von am glücklichsten bis am wenigsten aufregend"],
@@ -841,7 +874,7 @@ export function loadDeckLibrary() {
         name: String(deck.name).slice(0, 40),
         icon: typeof deck.icon === "string" ? deck.icon.slice(0, 8) : "",
         prompt: typeof deck.prompt === "string" ? deck.prompt.slice(0, 160) : "",
-        cards: (Array.isArray(deck.cards) ? deck.cards : []).filter(validCard).slice(0, 200),
+        cards: (Array.isArray(deck.cards) ? deck.cards : []).filter(validCard).slice(0, MAX_DECK_CARDS),
       }))
       .filter((deck) => deck.cards.length > 0 || deck.name);
     if (!decks.length) return null;

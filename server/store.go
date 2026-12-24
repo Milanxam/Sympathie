@@ -79,6 +79,25 @@ func OpenStore(path string) (*Store, error) {
 	_, _ = db.Exec(`ALTER TABLE users ADD COLUMN premium INTEGER NOT NULL DEFAULT 0`)
 	_, _ = db.Exec(`ALTER TABLE users ADD COLUMN stripe_customer TEXT`)
 	_, _ = db.Exec(`ALTER TABLE users ADD COLUMN stripe_subscription TEXT`)
+	_, _ = db.Exec(`ALTER TABLE users ADD COLUMN premium_lifetime INTEGER NOT NULL DEFAULT 0`)
+	if _, err := db.Exec(`
+		CREATE TABLE IF NOT EXISTS promo_redemptions (
+			code_hash TEXT NOT NULL,
+			user_id TEXT NOT NULL,
+			kind TEXT NOT NULL,
+			created_at INTEGER NOT NULL,
+			PRIMARY KEY (code_hash, user_id)
+		);
+		CREATE TABLE IF NOT EXISTS promo_pending (
+			session_id TEXT PRIMARY KEY,
+			code_hash TEXT NOT NULL,
+			user_id TEXT NOT NULL,
+			created_at INTEGER NOT NULL
+		);
+	`); err != nil {
+		db.Close()
+		return nil, err
+	}
 	if _, err := db.Exec(`
 		CREATE UNIQUE INDEX IF NOT EXISTS decks_owner_client
 		ON decks(owner_id, client_id)
@@ -230,6 +249,102 @@ func (s *Store) deleteSession(token string) {
 	_, _ = s.db.Exec(`DELETE FROM sessions WHERE token=?`, token)
 }
 
+func (s *Store) hasLifetime(user account) bool {
+	var lifetime int
+	if err := s.db.QueryRow(`SELECT premium_lifetime FROM users WHERE id=?`, user.ID).Scan(&lifetime); err != nil {
+		return false
+	}
+	return lifetime != 0
+}
+
+func (s *Store) promoUseCount(codeHash string) (int, error) {
+	var n int
+	err := s.db.QueryRow(`SELECT COUNT(*) FROM promo_redemptions WHERE code_hash=?`, codeHash).Scan(&n)
+	return n, err
+}
+
+func (s *Store) promoUserRedeemed(codeHash, userID string) (bool, error) {
+	var n int
+	err := s.db.QueryRow(
+		`SELECT COUNT(*) FROM promo_redemptions WHERE code_hash=? AND user_id=?`,
+		codeHash, userID,
+	).Scan(&n)
+	return n > 0, err
+}
+
+func (s *Store) grantLifetimePromo(userID, codeHash string, maxUses int) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var existing int
+	if err := tx.QueryRow(
+		`SELECT COUNT(*) FROM promo_redemptions WHERE code_hash=? AND user_id=?`,
+		codeHash, userID,
+	).Scan(&existing); err != nil {
+		return err
+	}
+	if existing == 0 {
+		if maxUses > 0 {
+			var n int
+			if err := tx.QueryRow(`SELECT COUNT(*) FROM promo_redemptions WHERE code_hash=?`, codeHash).Scan(&n); err != nil {
+				return err
+			}
+			if n >= maxUses {
+				return errPromoUsed
+			}
+		}
+		if _, err := tx.Exec(
+			`INSERT INTO promo_redemptions (code_hash, user_id, kind, created_at) VALUES (?, ?, ?, ?)`,
+			codeHash, userID, promoKindLifetime, time.Now().Unix(),
+		); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(`UPDATE users SET premium=1, premium_lifetime=1 WHERE id=?`, userID); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func (s *Store) savePromoPending(sessionID, codeHash, userID string) error {
+	_, err := s.db.Exec(
+		`INSERT OR REPLACE INTO promo_pending (session_id, code_hash, user_id, created_at) VALUES (?, ?, ?, ?)`,
+		sessionID, codeHash, userID, time.Now().Unix(),
+	)
+	return err
+}
+
+func (s *Store) redeemPendingPromo(sessionID, userID string) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var codeHash, pendingUser string
+	err = tx.QueryRow(`SELECT code_hash, user_id FROM promo_pending WHERE session_id=?`, sessionID).Scan(&codeHash, &pendingUser)
+	if err == sql.ErrNoRows {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if pendingUser != userID {
+		return nil
+	}
+	if _, err := tx.Exec(
+		`INSERT OR IGNORE INTO promo_redemptions (code_hash, user_id, kind, created_at) VALUES (?, ?, ?, ?)`,
+		codeHash, userID, promoKindPercent, time.Now().Unix(),
+	); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM promo_pending WHERE session_id=?`, sessionID); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 func (s *Store) isPremium(user account) bool {
 	var premium int
 	if err := s.db.QueryRow(`SELECT premium FROM users WHERE id=?`, user.ID).Scan(&premium); err != nil {
@@ -332,6 +447,12 @@ func (s *Store) deleteUser(user account) error {
 		return err
 	}
 	if _, err := tx.Exec(`DELETE FROM sessions WHERE user_id=?`, user.ID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM promo_pending WHERE user_id=?`, user.ID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM promo_redemptions WHERE user_id=?`, user.ID); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(`DELETE FROM login_codes WHERE email=?`, user.Email); err != nil {
@@ -496,7 +617,7 @@ func (s *Store) unshareDeck(owner account, deckID, email string) error {
 }
 
 func cleanLibraryCards(cards []Card) ([]Card, bool) {
-	if len(cards) == 0 || len(cards) > 200 {
+	if len(cards) == 0 || len(cards) > maxDeckCards {
 		return nil, false
 	}
 	out := make([]Card, 0, len(cards))

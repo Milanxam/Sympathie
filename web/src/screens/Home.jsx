@@ -90,6 +90,7 @@ export default function Home({
   previousRoom = null,
 }) {
   const { t, lang, setLang } = useI18n();
+  const { email } = useAuth();
   const [mode, setMode] = useState(initialCode ? "join" : null);
   const [name, setName] = useState(initialName || previousRoom?.name || "");
   const [code, setCode] = useState(initialCode || "");
@@ -108,7 +109,7 @@ export default function Home({
 
   return (
     <Screen fit wide>
-      <div className="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col px-5 pb-6 pt-1 short:px-4 short:pb-4 sm:max-w-xl sm:px-8 lg:max-w-2xl">
+      <div className={`mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col px-5 pt-1 short:px-4 sm:max-w-xl sm:px-8 lg:max-w-2xl ${email ? "pb-3 short:pb-3" : "pb-6 short:pb-4"}`}>
         <label className="mb-2 flex shrink-0 items-center justify-center short:mb-1.5">
           <span className="sr-only">{t("home.langLabel")}</span>
           <span className="relative inline-flex max-w-[12rem]">
@@ -139,23 +140,27 @@ export default function Home({
               alt={t("home.artAlt")}
               decoding="async"
               fetchpriority="high"
-              className="max-h-[min(42svh,22rem)] w-full object-contain short:max-h-[min(26svh,10.5rem)]"
+              className={
+                email
+                  ? "max-h-[min(32svh,16rem)] w-full object-contain short:max-h-[min(22svh,9rem)]"
+                  : "max-h-[min(42svh,22rem)] w-full object-contain short:max-h-[min(26svh,10.5rem)]"
+              }
             />
           </div>
 
-          <h1 className="piko-text mt-3 shrink-0 text-3xl font-bold tracking-tight text-primary short:mt-2 short:text-2xl">
+          <h1 className={`piko-text shrink-0 text-3xl font-bold tracking-tight text-primary short:text-2xl ${email ? "mt-2 short:mt-1.5" : "mt-3 short:mt-2"}`}>
             Piko
           </h1>
-          <p className="mx-auto mt-2 max-w-[20rem] shrink-0 px-1 text-balance text-center text-[15px] leading-snug text-muted short:mt-1.5 short:text-[13px]">
+          <p className={`mx-auto max-w-[20rem] shrink-0 px-1 text-balance text-center text-[15px] leading-snug text-muted short:text-[13px] ${email ? "mt-1.5 short:mt-1" : "mt-2 short:mt-1.5"}`}>
             {t("home.tagline")}
           </p>
-          <p className="mt-2 shrink-0 text-center text-sm font-semibold text-soft tiny:hidden">
+          <p className={`shrink-0 text-center text-sm font-semibold text-soft tiny:hidden ${email ? "mt-1.5" : "mt-2"}`}>
             {t("home.taglineAccent")}
           </p>
 
-          <section className="mt-4 flex w-full max-w-sm shrink-0 flex-col gap-3 px-0 short:mt-3 short:gap-2.5">
+          <section className={`flex w-full max-w-sm shrink-0 flex-col px-0 ${email ? "mt-3 gap-2 short:mt-2 short:gap-2" : "mt-4 gap-3 short:mt-3 short:gap-2.5"}`}>
             <form
-              className="flex w-full flex-col gap-3 short:gap-2.5"
+              className={`flex w-full flex-col ${email ? "gap-2 short:gap-2" : "gap-3 short:gap-2.5"}`}
               onSubmit={(e) => {
                 e.preventDefault();
                 if (mode === "join") handleJoin();
@@ -215,7 +220,7 @@ export default function Home({
                 </div>
               </>
             ) : (
-              <div className="flex w-full flex-col gap-3 short:gap-2.5">
+              <div className={`flex w-full flex-col ${email ? "gap-2 short:gap-2" : "gap-3 short:gap-2.5"}`}>
                 <Button type="submit" onClick={handleHost} disabled={!trimmedName} className={homeButton}>
                   <Plus className="h-4 w-4 shrink-0" /> {t("home.host")}
                 </Button>

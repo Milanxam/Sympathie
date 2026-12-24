@@ -21,6 +21,10 @@ import (
 // remove the player. They keep their seat, score, and host role until they tap
 // Leave. Reconnecting with the same player id takes the same seat.
 
+// Countries keeps every Unicode country flag, so a deck may hold more than the
+// earlier 200-card cap.
+const maxDeckCards = 300
+
 // ---- wire types ----
 
 type Card struct {
@@ -79,6 +83,7 @@ type Callout struct {
 	ID     string `json:"id"`
 	CardID string `json:"cardId"`
 	By     string `json:"by"`
+	Owner  string `json:"owner,omitempty"` // whose ranking was called; empty in classic mode
 	Done   bool   `json:"done"`
 }
 
@@ -113,6 +118,7 @@ type Incoming struct {
 	Decks  []Deck   `json:"decks,omitempty"`
 	DeckID string   `json:"deckId,omitempty"`
 	CardID string   `json:"cardId,omitempty"`
+	Owner  string   `json:"owner,omitempty"`
 	CallID string   `json:"callId,omitempty"`
 	Mode   string   `json:"mode,omitempty"`
 	Token  string   `json:"token,omitempty"`
@@ -175,9 +181,8 @@ const maxCallouts = 30
 // is scored without them.
 var finalizeGrace = 20 * time.Second
 
-// resultsGrace is how long a results-screen disconnect can reconnect before
-// that player leaves the ranking. A refresh stays inside this window.
-var resultsGrace = 20 * time.Second
+// A results-screen disconnect keeps the seat, so an away player stays on the
+// ranking until they tap Leave.
 
 func NewRoom(code string, onEmpty func()) *Room {
 	return &Room{
@@ -329,18 +334,6 @@ func (r *Room) detach(c *Client) bool {
 			}
 		})
 	}
-	if r.phase == "gameOver" {
-		// Results ranking only lists people who are still here. A short grace
-		// lets a refresh reclaim the seat; after that the leaver is removed.
-		r.graceGen[c.id]++
-		id, gen := c.id, r.graceGen[c.id]
-		time.AfterFunc(resultsGrace, func() {
-			select {
-			case r.drop <- dropNotice{id: id, gen: gen}:
-			case <-r.closed:
-			}
-		})
-	}
 	r.broadcast()
 	return false
 }
@@ -453,8 +446,8 @@ func (r *Room) handle(e envelope) {
 			if !r.hostPremium && deckIsPremium(d) {
 				continue
 			}
-			if len(d.Cards) > 200 {
-				d.Cards = d.Cards[:200]
+			if len(d.Cards) > maxDeckCards {
+				d.Cards = d.Cards[:maxDeckCards]
 			}
 			d.Name = clipRunes(strings.TrimSpace(d.Name), 40)
 			d.PresetID = clipRunes(strings.TrimSpace(d.PresetID), 40)
@@ -523,15 +516,36 @@ func (r *Room) handle(e envelope) {
 		}
 		return
 
-	case "callOut": // a guesser challenges one of the chooser's picks during the reveal
-		if r.personal() || r.players[e.client.id] == nil || r.phase != "reveal" || e.client.id == r.rankerID {
+	case "callOut": // challenge one pick during the reveal
+		if r.players[e.client.id] == nil || r.phase != "reveal" {
+			return
+		}
+		owner := r.rankerID
+		if r.personal() {
+			owner = strings.TrimSpace(e.msg.Owner)
+			if owner == "" || owner == e.client.id || r.players[owner] == nil {
+				return
+			}
+			order := r.lockedIn[owner]
+			found := false
+			for _, id := range order {
+				if id == e.msg.CardID {
+					found = true
+					break
+				}
+			}
+			if !found {
+				return
+			}
+		} else if e.client.id == r.rankerID {
 			return
 		}
 		if !r.hasCard(e.msg.CardID) || len(r.callouts) >= maxCallouts {
 			return
 		}
 		for _, c := range r.callouts {
-			if c.By == e.client.id && c.CardID == e.msg.CardID {
+			sameOwner := c.Owner == owner || (!r.personal() && c.Owner == "")
+			if c.By == e.client.id && c.CardID == e.msg.CardID && sameOwner {
 				return
 			}
 		}
@@ -540,16 +554,22 @@ func (r *Room) handle(e envelope) {
 			ID:     "co" + strconv.Itoa(r.calloutSeq),
 			CardID: e.msg.CardID,
 			By:     e.client.id,
+			Owner:  owner,
 		})
 
-	case "resolveCallout": // the chooser (or the host) marks an explanation as given
-		if e.client.id != r.rankerID && !isHost {
-			return
-		}
+	case "resolveCallout": // the ranking owner (or the host) marks an explanation as given
 		for i := range r.callouts {
-			if r.callouts[i].ID == e.msg.CallID {
-				r.callouts[i].Done = true
+			if r.callouts[i].ID != e.msg.CallID {
+				continue
 			}
+			owner := r.callouts[i].Owner
+			if owner == "" {
+				owner = r.rankerID
+			}
+			if e.client.id != owner && !isHost {
+				return
+			}
+			r.callouts[i].Done = true
 		}
 	case "skipRound": // host only — the chooser is away and the table is stuck
 		chooser := r.chooserID()
@@ -569,7 +589,6 @@ func (r *Room) handle(e envelope) {
 			return
 		}
 		r.phase = "gameOver"
-		r.dropAbsentFromResults()
 	}
 	r.broadcast()
 }
@@ -734,28 +753,16 @@ func (r *Room) personal() bool {
 	return r.mode == "personal"
 }
 
-// chooserID is who sets the prompt this round: the rotating ranker in classic
-// mode, and always the host when everyone ranks for themselves.
+// chooserID is who sets the prompt this round. Both classic and compare mode
+// rotate that role through the join order.
 func (r *Room) chooserID() string {
-	if r.personal() && r.hostID != "" {
-		return r.hostID
-	}
 	return r.rankerID
 }
 
-// advanceRound moves into the next round's prompt phase. Classic mode gives the
-// chooser role to the next person in the join order. Personal mode keeps the
-// host as the one who picks the question.
+// advanceRound moves into the next round's prompt phase. The chooser is the
+// next person in the join order, in classic mode and in compare mode.
 func (r *Room) advanceRound() {
-	var next string
-	if r.personal() {
-		next = r.hostID
-		if next == "" {
-			next = r.nextRanker()
-		}
-	} else {
-		next = r.nextRanker()
-	}
+	next := r.nextRanker()
 	if next == "" {
 		return
 	}
@@ -978,24 +985,6 @@ func bondValues(store map[string]*Bond, nameOf func(string) string) []Bond {
 		return out[i].Known < out[j].Known
 	})
 	return out
-}
-
-// dropAbsentFromResults schedules removal for anyone already gone when the
-// game ends, so a player who left earlier does not stay on the final ranking.
-func (r *Room) dropAbsentFromResults() {
-	for id := range r.players {
-		if r.conns[id] != nil {
-			continue
-		}
-		r.graceGen[id]++
-		dropID, gen := id, r.graceGen[id]
-		time.AfterFunc(resultsGrace, func() {
-			select {
-			case r.drop <- dropNotice{id: dropID, gen: gen}:
-			case <-r.closed:
-			}
-		})
-	}
 }
 
 // snapshot encodes the full public game state.

@@ -177,6 +177,7 @@ func main() {
 	http.HandleFunc("/library", withCORS(allowed, handleLibrary))
 	http.HandleFunc("/library/", withCORS(allowed, handleLibrary))
 	http.HandleFunc("/billing/checkout", withCORS(allowed, handleBillingCheckout))
+	http.HandleFunc("/billing/promo", withCORS(allowed, handleBillingPromo))
 	http.HandleFunc("/billing/confirm", withCORS(allowed, handleBillingConfirm))
 	http.HandleFunc("/billing/portal", withCORS(allowed, handleBillingPortal))
 	http.HandleFunc("/billing/webhook", handleBillingWebhook)
