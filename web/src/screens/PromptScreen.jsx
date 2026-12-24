@@ -1,8 +1,26 @@
 import { useMemo, useState } from "react";
 import { Dices, Eye, Play, Shuffle } from "lucide-react";
 import { Screen, Brand, Button, CardFace, Lightbox, inputClass, useCardTones } from "../components/ui.jsx";
-import { builtinLibrary, cardsForRound, deckIcon, deckPlayable, promptForDeck, randomPrompt } from "../decks.js";
+import {
+  MAX_DECK_REROLLS,
+  builtinLibrary,
+  createDeckDealer,
+  deckIcon,
+  deckPlayable,
+  promptForDeck,
+  randomPrompt,
+} from "../decks.js";
 import { useI18n } from "../i18n.js";
+
+function openDeck(deck) {
+  const dealer = createDeckDealer(deck);
+  return {
+    dealer,
+    cards: dealer.deal(),
+    rerollsUsed: 0,
+    rerolled: {},
+  };
+}
 
 // PromptScreen is the ranker's round setup. The deck library comes from the
 // server (built by the host in the lobby); the ranker picks the active deck by
@@ -26,8 +44,11 @@ export default function PromptScreen({ state, isRanker, isHost, rankerId, startR
 
   const selectedDeck = available.find((d) => d.id === deckId) || available[0];
 
-  const [cards, setCards] = useState(() => cardsForRound(selectedDeck));
+  const [session, setSession] = useState(() => openDeck(selectedDeck));
   const [prompt, setPrompt] = useState(() => promptForDeck(selectedDeck, lang));
+  const cards = session.cards;
+  const rerollsLeft = Math.max(0, MAX_DECK_REROLLS - session.rerollsUsed);
+  const canReplace = session.dealer.canReplace(cards);
 
   const tones = useCardTones(cards);
 
@@ -55,14 +76,31 @@ export default function PromptScreen({ state, isRanker, isHost, rankerId, startR
 
   function selectDeck(id) {
     const deck = available.find((d) => d.id === id);
-    if (!deck) return;
+    if (!deck || id === deckId) return;
     setDeckId(id);
-    setCards(cardsForRound(deck));
+    setSession(openDeck(deck));
     setPrompt(promptForDeck(deck, lang));
   }
 
   function reshuffle() {
-    setCards(cardsForRound(selectedDeck));
+    if (rerollsLeft <= 0) return;
+    setSession((current) => ({
+      ...current,
+      cards: current.dealer.deal(current.cards.map((card) => card.id)),
+      rerollsUsed: current.rerollsUsed + 1,
+      rerolled: {},
+    }));
+  }
+
+  function rerollCard(index) {
+    setSession((current) => {
+      if (current.rerolled[index] || !current.dealer.canReplace(current.cards)) return current;
+      return {
+        ...current,
+        cards: current.dealer.replace(current.cards, index),
+        rerolled: { ...current.rerolled, [index]: true },
+      };
+    });
   }
 
   const ready = prompt.trim().length > 0 && cards.length >= 2;
@@ -124,24 +162,41 @@ export default function PromptScreen({ state, isRanker, isHost, rankerId, startR
       </div>
 
       <div className="paper rounded-2xl p-3">
-        <div className="mb-2 flex items-center justify-between">
+        <div className="mb-2 flex items-center justify-between gap-2">
           <span className="text-sm font-semibold text-muted">{t("prompt.cards")}</span>
           <button
             type="button"
+            data-testid="deck-reshuffle"
             onClick={reshuffle}
-            className="flex items-center gap-1 rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-soft ring-1 ring-border"
+            disabled={rerollsLeft <= 0}
+            className="flex items-center gap-1 rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-soft ring-1 ring-border disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Shuffle className="h-3.5 w-3.5" /> {t("prompt.shuffle")}
+            <Shuffle className="h-3.5 w-3.5" />
+            {rerollsLeft > 0 ? t("prompt.shuffleLeft", { n: rerollsLeft }) : t("prompt.shuffleNone")}
           </button>
         </div>
         <ul className="flex flex-col gap-2">
-          {cards.map((card) => (
+          {cards.map((card, index) => (
             <li
               key={card.id}
-              className="paper rounded-xl px-3 py-2"
+              data-card-id={card.id}
+              className="paper flex items-center gap-2 rounded-xl px-3 py-2"
               style={{ "--paper": tones[card.id] }}
             >
-              <CardFace card={card} compact onZoom={setEnlarged} />
+              <div className="min-w-0 flex-1">
+                <CardFace card={card} compact onZoom={setEnlarged} />
+              </div>
+              {!session.rerolled[index] && canReplace && (
+                <button
+                  type="button"
+                  data-testid="card-reroll"
+                  aria-label={t("prompt.rerollCard", { label: card.label || "" })}
+                  onClick={() => rerollCard(index)}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-muted text-soft ring-1 ring-border transition active:scale-95"
+                >
+                  <Dices className="h-4 w-4" />
+                </button>
+              )}
             </li>
           ))}
         </ul>
