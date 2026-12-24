@@ -45,20 +45,12 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
           <h2 className="w-full max-w-sm break-words text-balance text-xl font-bold leading-snug text-primary [overflow-wrap:anywhere] sm:text-2xl">
             {personal
               ? t("prompt.personalWaitTitle", { name: rankerName })
-<<<<<<< HEAD
               : t("prompt.waitTitle", { name: rankerName })}
-=======
-              : t("prompt.waitTitle")}
->>>>>>> origin/cursor/compare-mode-rankings-f7a1
           </h2>
           <p className="max-w-sm text-muted">
             {personal
               ? t("prompt.personalWait", { round: state.round })
-<<<<<<< HEAD
               : t("prompt.waitBody", { round: state.round })}
-=======
-              : t("prompt.waitBody", { name: rankerName, round: state.round })}
->>>>>>> origin/cursor/compare-mode-rankings-f7a1
           </p>
         </div>
       </Screen>
