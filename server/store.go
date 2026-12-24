@@ -496,7 +496,7 @@ func (s *Store) unshareDeck(owner account, deckID, email string) error {
 }
 
 func cleanLibraryCards(cards []Card) ([]Card, bool) {
-	if len(cards) == 0 || len(cards) > 200 {
+	if len(cards) == 0 || len(cards) > maxDeckCards {
 		return nil, false
 	}
 	out := make([]Card, 0, len(cards))
