@@ -8,10 +8,10 @@ import { useI18n } from "../i18n.js";
 // server (built by the host in the lobby); the ranker picks the active deck by
 // default but can change the deck, reshuffle the 5 drawn cards, and edit the
 // prompt for their turn. Non-rankers see a waiting state.
-export default function PromptScreen({ state, isRanker, isHost, rankerId, startRound }) {
+export default function PromptScreen({ state, isRanker, rankerId, startRound }) {
   const { t, lang } = useI18n();
   const personal = state.mode === "personal";
-  const canSetup = personal ? isHost : isRanker;
+  const canSetup = isRanker;
   const [enlarged, setEnlarged] = useState(null);
   const available = useMemo(() => {
     const lib = state.decks && state.decks.length ? state.decks : builtinLibrary(lang);
@@ -40,12 +40,16 @@ export default function PromptScreen({ state, isRanker, isHost, rankerId, startR
         <div className="mb-6">
           <Brand small />
         </div>
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
+        <div className="flex w-full flex-1 flex-col items-center justify-center gap-4 px-1 text-center">
           <div className="text-6xl" aria-hidden="true">🃏</div>
-          <h2 className="text-2xl font-bold text-primary">{t("prompt.waitTitle")}</h2>
-          <p className="max-w-xs text-muted">
+          <h2 className="w-full max-w-sm break-words text-balance text-xl font-bold leading-snug text-primary [overflow-wrap:anywhere] sm:text-2xl">
             {personal
-              ? t("prompt.personalWait", { name: rankerName, round: state.round })
+              ? t("prompt.personalWaitTitle", { name: rankerName })
+              : t("prompt.waitTitle")}
+          </h2>
+          <p className="max-w-sm text-muted">
+            {personal
+              ? t("prompt.personalWait", { round: state.round })
               : t("prompt.waitBody", { name: rankerName, round: state.round })}
           </p>
         </div>

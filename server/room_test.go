@@ -394,7 +394,7 @@ func TestSanitizeCards(t *testing.T) {
 	}
 }
 
-func TestPersonalModeHostChoosesAndEveryoneScores(t *testing.T) {
+func TestPersonalModeChooserRotatesAndEveryoneScores(t *testing.T) {
 	r := NewRoom("1234", func() {})
 	host := addOnline(r, "aaaaaaa1", "A")
 	guest := addOnline(r, "bbbbbbb2", "B")
@@ -437,8 +437,16 @@ func TestPersonalModeHostChoosesAndEveryoneScores(t *testing.T) {
 
 	r.phase = "reveal"
 	r.advanceRound()
-	if r.rankerID != host.id {
-		t.Fatalf("personal chooser rotated to %s", r.rankerID)
+	if r.rankerID != guest.id {
+		t.Fatalf("personal chooser stayed on %s, want the next player", r.rankerID)
+	}
+	r.handle(envelope{client: host, msg: Incoming{Type: "startRound", Prompt: "Again?", Cards: []Card{{ID: "a"}, {ID: "b"}}}})
+	if r.phase != "prompt" {
+		t.Fatal("host started a personal round after the chooser rotated")
+	}
+	r.handle(envelope{client: guest, msg: Incoming{Type: "startRound", Prompt: "Again?", Cards: []Card{{ID: "a"}, {ID: "b"}}}})
+	if r.phase != "ranking" {
+		t.Fatal("rotated chooser could not start the next personal round")
 	}
 }
 

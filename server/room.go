@@ -734,28 +734,16 @@ func (r *Room) personal() bool {
 	return r.mode == "personal"
 }
 
-// chooserID is who sets the prompt this round: the rotating ranker in classic
-// mode, and always the host when everyone ranks for themselves.
+// chooserID is who sets the prompt this round. Both classic and compare mode
+// rotate that role through the join order.
 func (r *Room) chooserID() string {
-	if r.personal() && r.hostID != "" {
-		return r.hostID
-	}
 	return r.rankerID
 }
 
-// advanceRound moves into the next round's prompt phase. Classic mode gives the
-// chooser role to the next person in the join order. Personal mode keeps the
-// host as the one who picks the question.
+// advanceRound moves into the next round's prompt phase. The chooser is the
+// next person in the join order, in classic mode and in compare mode.
 func (r *Room) advanceRound() {
-	var next string
-	if r.personal() {
-		next = r.hostID
-		if next == "" {
-			next = r.nextRanker()
-		}
-	} else {
-		next = r.nextRanker()
-	}
+	next := r.nextRanker()
 	if next == "" {
 		return
 	}
