@@ -385,7 +385,7 @@ function ZoomableImage({ src, alt }) {
 
   return (
     <div
-      className="flex max-h-[min(80dvh,720px)] w-full touch-none items-center justify-center overflow-hidden"
+      className="flex max-h-[min(62dvh,560px)] w-full touch-none items-center justify-center overflow-hidden"
       style={{ touchAction: "none", WebkitUserSelect: "none" }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -396,8 +396,8 @@ function ZoomableImage({ src, alt }) {
       <SafeImage
         src={src}
         alt={alt}
-        className="max-h-[min(80dvh,720px)] w-full bg-transparent"
-        imgClassName="max-h-[min(80dvh,720px)] w-full select-none object-contain"
+        className="max-h-[min(62dvh,560px)] w-full bg-transparent"
+        imgClassName="max-h-[min(62dvh,560px)] w-full select-none object-contain"
         style={{
           transform: `translate(${t.x}px, ${t.y}px) scale(${t.scale})`,
           touchAction: "none",
@@ -438,31 +438,20 @@ export function Lightbox({ card, onClose, footer = null }) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 z-[120] flex flex-col items-center justify-center bg-overlay p-4 safe-top"
+          className="fixed inset-0 z-[120] flex flex-col items-center justify-center bg-overlay px-4 pt-[max(1rem,env(safe-area-inset-top))]"
           style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}
         >
-          <button
-            type="button"
-            autoFocus
-            onClick={(e) => {
-              e.stopPropagation();
-              onClose();
-            }}
-            className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-10 flex min-h-11 items-center gap-1 rounded-full bg-surface px-4 py-2 text-sm font-bold text-primary ring-1 ring-border"
-          >
-            <X className="h-5 w-5" /> {t("light.close")}
-          </button>
           <motion.div
             initial={{ scale: 0.92 }}
             animate={{ scale: 1 }}
             exit={{ scale: 0.92 }}
             onClick={(e) => e.stopPropagation()}
-            className="flex w-full max-w-lg items-center justify-center overflow-hidden rounded-3xl bg-surface-muted ring-1 ring-border"
+            className="relative flex w-full max-w-lg flex-col overflow-hidden rounded-3xl bg-surface-muted ring-1 ring-border"
           >
             {card.type === "image" ? (
               <ZoomableImage src={resolveSrc(card.src)} alt={card.label || ""} />
             ) : (
-              <div className="flex aspect-square w-full max-h-[min(80dvh,720px)] flex-col items-center justify-center gap-3 bg-surface-muted px-4 py-5">
+              <div className="flex aspect-square w-full max-h-[min(62dvh,560px)] flex-col items-center justify-center gap-3 bg-surface-muted px-4 py-5">
                 {card.emoji && (
                   <span className="emoji-clip emoji-zoom flex shrink-0 items-center justify-center overflow-hidden" aria-hidden>
                     <span className="emoji-glyph emoji-glyph-zoom">{card.emoji}</span>
@@ -475,6 +464,19 @@ export function Lightbox({ card, onClose, footer = null }) {
                 )}
               </div>
             )}
+            <div className="flex justify-center px-4 pb-3 pt-2">
+              <button
+                type="button"
+                autoFocus
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onClose();
+                }}
+                className="flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full bg-surface px-4 py-2 text-sm font-bold text-primary ring-1 ring-border"
+              >
+                <X className="h-5 w-5" /> {t("light.close")}
+              </button>
+            </div>
           </motion.div>
           {card.label && card.type === "image" && (
             <p className="mt-3 text-base font-semibold text-on-dark">{card.label}</p>
