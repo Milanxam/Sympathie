@@ -218,7 +218,7 @@ function ExitButton({ onClick }) {
       type="button"
       onClick={onClick}
       aria-label={t("game.exit")}
-      className="fixed z-30 flex h-8 w-8 items-center justify-center rounded-full bg-surface/70 text-faint opacity-80 ring-1 ring-border/60"
+      className="fixed z-30 flex h-8 w-8 items-center justify-center rounded-full bg-surface/70 text-faint opacity-80 ring-1 ring-border"
       style={{
         top: "max(0.4rem, env(safe-area-inset-top))",
         left: "max(0.55rem, env(safe-area-inset-left))",
