@@ -21,6 +21,10 @@ import (
 // remove the player. They keep their seat, score, and host role until they tap
 // Leave. Reconnecting with the same player id takes the same seat.
 
+// Countries keeps every Unicode country flag, so a deck may hold more than the
+// earlier 200-card cap.
+const maxDeckCards = 300
+
 // ---- wire types ----
 
 type Card struct {
@@ -442,8 +446,8 @@ func (r *Room) handle(e envelope) {
 			if !r.hostPremium && deckIsPremium(d) {
 				continue
 			}
-			if len(d.Cards) > 200 {
-				d.Cards = d.Cards[:200]
+			if len(d.Cards) > maxDeckCards {
+				d.Cards = d.Cards[:maxDeckCards]
 			}
 			d.Name = clipRunes(strings.TrimSpace(d.Name), 40)
 			d.PresetID = clipRunes(strings.TrimSpace(d.PresetID), 40)

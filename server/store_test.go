@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"path/filepath"
 	"testing"
 )
@@ -149,5 +150,29 @@ func TestDeleteUserRemovesAccountAndDecks(t *testing.T) {
 	}
 	if len(decks) != 0 {
 		t.Fatalf("deleted account still has decks: %+v", decks)
+	}
+}
+
+func TestSaveDeckKeepsCountryFlagCount(t *testing.T) {
+	dir := t.TempDir()
+	st, err := OpenStore(filepath.Join(dir, "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	user, err := st.ensureUser("flags@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cards := make([]Card, 260)
+	for i := range cards {
+		cards[i] = Card{ID: fmt.Sprintf("flag%04d", i), Type: "emoji", Emoji: "🏳️", Label: "Country"}
+	}
+	saved, err := st.saveDeck(user, "countries-client", "Countries", "", cards)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(saved.Cards) != 260 {
+		t.Fatalf("saved %d cards, want 260", len(saved.Cards))
 	}
 }
