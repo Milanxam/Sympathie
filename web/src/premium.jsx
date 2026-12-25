@@ -342,11 +342,15 @@ function PremiumSheet({ onClose }) {
           {email && (
             <p className="mt-2 text-center text-xs text-muted">{t("account.signedIn", { email })}</p>
           )}
-          {error && (
-            <p role="alert" className="mt-2 text-center text-sm font-semibold text-[var(--color-danger)]">
-              {error}
+          {/* Keep this slot filled so an error cannot grow the bottom-aligned sheet. */}
+          <div className="mt-2 min-h-10" aria-live="polite">
+            <p
+              role={error ? "alert" : undefined}
+              className="text-center text-sm font-semibold leading-5 text-[var(--color-danger)]"
+            >
+              {error || "\u00a0"}
             </p>
-          )}
+          </div>
         </div>
       </div>
     </div>

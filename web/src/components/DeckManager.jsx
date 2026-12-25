@@ -1083,7 +1083,7 @@ function PhotoCreate({ disabled, onCreate, t }) {
       <p className="mb-3 text-xs leading-relaxed text-muted">{t("deck.photosHint")}</p>
       {files.length === 0 ? (
         <label
-          className={`flex min-h-28 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--color-accent)_22%,var(--color-bg))] px-4 py-5 text-sm font-bold text-primary active:opacity-90 ${
+          className={`flex min-h-28 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--tone-blush)_52%,var(--color-surface))] px-4 py-5 text-sm font-bold text-primary active:opacity-90 ${
             disabled ? "pointer-events-none opacity-50" : ""
           }`}
         >

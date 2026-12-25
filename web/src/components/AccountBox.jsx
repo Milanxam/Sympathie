@@ -71,26 +71,17 @@ export default function AccountBox({ quiet = false, bare = false }) {
       <div
         className={
           quiet
-            ? "flex flex-col gap-1.5 rounded-2xl bg-surface-muted px-3 py-2 text-center"
-            : "flex flex-col gap-1.5 rounded-2xl bg-surface px-3 py-2 text-center"
+            ? "flex flex-col gap-1 rounded-2xl bg-surface-muted px-2.5 py-1.5 text-center"
+            : "flex flex-col gap-1 rounded-2xl bg-surface px-2.5 py-1.5 text-center"
         }
       >
-        <p className="w-full truncate text-center text-sm font-semibold text-primary">
+        <p className="w-full truncate text-center text-[13px] font-semibold leading-tight text-primary">
           {t("account.signedIn", { email })}
         </p>
         {premiumEnabled && premium && (
-          <p className="text-center text-xs leading-snug text-muted">
+          <p className="text-center text-[11px] leading-snug text-muted">
             {t("premium.active", { players: playerLimit, decks: deckLimit })}
           </p>
-        )}
-        {premiumEnabled && !premium && (
-          <button
-            type="button"
-            onClick={openPremium}
-            className="see-pro-button inline-flex w-full min-h-0 items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-[15px] font-bold text-on-accent shadow-md ring-1 ring-border transition hover:bg-[var(--color-see-pro-hover)] active:scale-95"
-          >
-            {t("premium.buy")}
-          </button>
         )}
         {premiumEnabled && premium && canManage && (
           <button
@@ -105,17 +96,17 @@ export default function AccountBox({ quiet = false, bare = false }) {
                 setPayError(t("premium.portalFailed"));
               }
             }}
-            className="min-h-11 w-full rounded-xl bg-surface py-2 text-sm font-bold text-primary ring-1 ring-border"
+            className="min-h-0 w-full rounded-xl bg-surface px-3 py-1.5 text-[13px] font-bold text-primary ring-1 ring-border"
           >
             {t("premium.manage")}
           </button>
         )}
         {payError && (
-          <p role="alert" className="text-sm text-[var(--color-danger)]">
+          <p role="alert" className="text-xs text-[var(--color-danger)]">
             {payError}
           </p>
         )}
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+        <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5">
           <span
             role="button"
             tabIndex={0}
@@ -139,8 +130,17 @@ export default function AccountBox({ quiet = false, bare = false }) {
             {confirmDelete ? t("account.deleteConfirm") : t("account.deleteAccount")}
           </button>
         </div>
+        {premiumEnabled && !premium && (
+          <button
+            type="button"
+            onClick={openPremium}
+            className="see-pro-button inline-flex w-full min-h-0 items-center justify-center rounded-xl px-3 py-1.5 text-[13px] font-bold leading-tight text-on-accent ring-1 ring-border transition hover:bg-[var(--color-see-pro-hover)] active:scale-95"
+          >
+            {t("premium.buy")}
+          </button>
+        )}
         {error && (
-          <p role="alert" className="text-sm text-[var(--color-danger)]">
+          <p role="alert" className="text-xs text-[var(--color-danger)]">
             {error}
           </p>
         )}
