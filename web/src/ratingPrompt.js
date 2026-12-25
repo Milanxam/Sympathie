@@ -24,8 +24,8 @@ export function hasAuthToken() {
   }
 }
 
-// Automatic prompt is only for the first game. Guests remember it on the
-// device. Signed-in accounts remember it on the server.
+// Automatic prompt is only after the first finished round, and only once.
+// Guests remember it on the device. Signed-in accounts remember it on the server.
 export function shouldShowFirstGameRating({ email, ready, ratingPromptShown }) {
   if (guestRatingPromptShown()) return false;
   if (email) return !ratingPromptShown;

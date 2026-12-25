@@ -97,7 +97,7 @@ export default function Game({ code, name, playerId, onLeave }) {
   const [joinSlow, setJoinSlow] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
   const [rateAfterLeave, setRateAfterLeave] = useState(false);
-  const playedRound = useRef(false);
+  const finishedRound = useRef(false);
 
   useEffect(() => {
     if (state || roomFull) {
@@ -109,8 +109,12 @@ export default function Game({ code, name, playerId, onLeave }) {
   }, [state, roomFull]);
 
   useEffect(() => {
-    if ((state?.round || 0) >= 1 || (state?.phase && state.phase !== "lobby")) {
-      playedRound.current = true;
+    // A round counts as finished only when its results are showing, or when a
+    // later round has already started. Choosing a prompt, starting the round,
+    // or locking in an order is not enough. Ending the game before results
+    // does not count either.
+    if (state?.phase === "reveal" || (state?.round || 0) > 1) {
+      finishedRound.current = true;
     }
   }, [state]);
 
@@ -124,7 +128,7 @@ export default function Game({ code, name, playerId, onLeave }) {
     setConfirmExit(false);
     game.leave();
     const firstGame =
-      playedRound.current &&
+      finishedRound.current &&
       shouldShowFirstGameRating({ email, ready, ratingPromptShown });
     if (firstGame) {
       markGuestRatingPromptShown();
