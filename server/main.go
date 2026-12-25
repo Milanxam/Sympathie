@@ -181,6 +181,8 @@ func main() {
 	http.HandleFunc("/billing/confirm", withCORS(allowed, handleBillingConfirm))
 	http.HandleFunc("/billing/portal", withCORS(allowed, handleBillingPortal))
 	http.HandleFunc("/billing/webhook", handleBillingWebhook)
+	http.HandleFunc("/rating", withCORS(allowed, handleRating))
+	http.HandleFunc("/rating/seen", withCORS(allowed, handleRatingSeen))
 
 	// Serve uploaded images statically.
 	if err := os.MkdirAll(uploadsDir, 0o755); err != nil {

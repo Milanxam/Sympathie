@@ -10,6 +10,8 @@ import PromptScreen from "./screens/PromptScreen.jsx";
 import Ranking from "./screens/Ranking.jsx";
 import Reveal from "./screens/Reveal.jsx";
 import GameOver from "./screens/GameOver.jsx";
+import StarRating from "./components/StarRating.jsx";
+import { markGuestRatingPromptShown, shouldShowFirstGameRating } from "./ratingPrompt.js";
 
 // A render error in one screen must never leave a blank page. The boundary is
 // keyed by phase, so the next screen gets a clean start, and it can retry in
@@ -91,9 +93,11 @@ export default function Game({ code, name, playerId, onLeave }) {
   const { t } = useI18n();
   const game = useGame(code, name, playerId);
   const { state, status, roomFull } = game;
-  const { email, premium } = useAuth();
+  const { email, premium, ready, ratingPromptShown, markRatingPromptShown } = useAuth();
   const [joinSlow, setJoinSlow] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
+  const [rateAfterLeave, setRateAfterLeave] = useState(false);
+  const playedRound = useRef(false);
 
   useEffect(() => {
     if (state || roomFull) {
@@ -105,6 +109,12 @@ export default function Game({ code, name, playerId, onLeave }) {
   }, [state, roomFull]);
 
   useEffect(() => {
+    if ((state?.round || 0) >= 1 || (state?.phase && state.phase !== "lobby")) {
+      playedRound.current = true;
+    }
+  }, [state]);
+
+  useEffect(() => {
     if (email) game.identify();
     // Re-check the host account after sign-in or a premium unlock.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -113,6 +123,20 @@ export default function Game({ code, name, playerId, onLeave }) {
   function handleLeave() {
     setConfirmExit(false);
     game.leave();
+    const firstGame =
+      playedRound.current &&
+      shouldShowFirstGameRating({ email, ready, ratingPromptShown });
+    if (firstGame) {
+      markGuestRatingPromptShown();
+      markRatingPromptShown();
+      setRateAfterLeave(true);
+      return;
+    }
+    onLeave();
+  }
+
+  function finishLeaveRating() {
+    setRateAfterLeave(false);
     onLeave();
   }
 
@@ -204,6 +228,7 @@ export default function Game({ code, name, playerId, onLeave }) {
           onConfirm={handleLeave}
         />
       )}
+      {rateAfterLeave && <StarRating source="leave" onClose={finishLeaveRating} />}
       {state.phase !== "lobby" && <RoomCode code={code} />}
     </TonesProvider>
   );
