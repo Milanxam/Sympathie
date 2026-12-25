@@ -132,14 +132,15 @@ export function useCardTones(cards) {
 export function Brand({ small }) {
   return (
     <div className="flex items-center justify-center gap-2">
-      <span
-        className={`emoji-clip inline-flex shrink-0 items-center justify-center ${small ? "h-6 w-6" : "h-12 w-12"}`}
+      <img
+        src="/home-mark.webp"
+        alt=""
+        width={small ? 48 : 96}
+        height={small ? 28 : 56}
+        decoding="async"
+        className={`shrink-0 object-contain ${small ? "h-7 w-12" : "h-14 w-24"}`}
         aria-hidden
-      >
-        <span className={small ? "emoji-glyph emoji-glyph-brand-sm" : "emoji-glyph emoji-glyph-brand"}>
-          🤝
-        </span>
-      </span>
+      />
       <h1
         className={
           (small ? "text-2xl" : "text-4xl") +
