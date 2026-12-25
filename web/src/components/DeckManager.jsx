@@ -862,158 +862,64 @@ function footerLimit() {
   return footer ? footer.getBoundingClientRect().top : window.innerHeight;
 }
 
-function sameDock(a, b) {
-  if (a === b) return true;
-  if (!a || !b) return false;
-  return a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height;
-}
-
-function readPreviewFit(slot, card, gap) {
+// The preview stays in the page under the Pro chips. If opening it would hide
+// the cards, See Pro, or the panel edge under the sticky Start game bar, scroll
+// once so that in-flow preview clears the bar. Later scrolling is left to the
+// player: re-applying this scroll on every scroll event pinned the page and
+// made the lobby impossible to move, especially on a phone.
+function revealPreviewOnce(slot, card) {
+  const gap = 12;
   const limit = footerLimit();
   const height = card.offsetHeight;
   const inner = slot.parentElement;
   const padBottom = inner ? parseFloat(getComputedStyle(inner).paddingBottom) || 0 : 12;
   const slotRect = slot.getBoundingClientRect();
-  // A lifted preview collapses the slot and its top margin. Add that margin
-  // back so the fit check uses the in-flow position under the chips.
-  const collapsed = slot.style.height === "0px";
-  const naturalTop = slotRect.top + (collapsed ? 12 : 0);
+  const naturalTop = slotRect.top;
   const naturalBottom = naturalTop + height;
   const naturalPanelBottom = naturalBottom + padBottom;
-  return {
-    limit,
-    height,
-    padBottom,
-    slotRect,
-    naturalTop,
-    naturalBottom,
-    naturalPanelBottom,
-    fits:
-      naturalTop >= 8 &&
-      naturalBottom <= limit - gap &&
-      naturalPanelBottom <= limit - gap,
-  };
+  const fits =
+    naturalTop >= 8 &&
+    naturalBottom <= limit - gap &&
+    naturalPanelBottom <= limit - gap;
+  if (fits || !(naturalPanelBottom > limit - gap)) return;
+
+  const scroller = document.scrollingElement || document.documentElement;
+  const overflow = naturalPanelBottom - (limit - gap);
+  // Keep the in-flow card on screen. A larger scroll would push its top
+  // above the viewport before the panel clears the sticky bar.
+  const topRoom = Math.max(0, naturalTop - 8);
+  const room = Math.max(0, scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop);
+  const delta = Math.min(overflow, topRoom, room);
+  if (delta > 0.5) scroller.scrollTop += delta;
 }
 
-// Keep the preview under the Pro chips when the cards, See Pro, and the panel
-// edge already sit above the sticky Start game bar. If that position would sit
-// under the bar, scroll only as far as needed for the same in-flow preview to
-// fit. Lifting the card above the chips would cover the Ready-made decks
-// heading and the deck rows.
 function PremiumDeckPreview({ preview, previewError, onBuy }) {
   const { t, lang } = useI18n();
   const slotRef = useRef(null);
   const cardRef = useRef(null);
-  const [dock, setDock] = useState(null);
 
   useLayoutEffect(() => {
     const slot = slotRef.current;
     const card = cardRef.current;
     if (!slot || !card) return undefined;
-
-    const place = () => {
-      const gap = 12;
-      const panel = slot.closest(".paper");
-      const inner = slot.parentElement;
-      let fit = readPreviewFit(slot, card, gap);
-      if (!fit.fits && fit.naturalPanelBottom > fit.limit - gap) {
-        const scroller = document.scrollingElement || document.documentElement;
-        const overflow = fit.naturalPanelBottom - (fit.limit - gap);
-        // Keep the in-flow card on screen. A larger scroll would push its top
-        // above the viewport before the panel clears the sticky bar.
-        const topRoom = Math.max(0, fit.naturalTop - 8);
-        const room = Math.max(0, scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop);
-        const delta = Math.min(overflow, topRoom, room);
-        if (delta > 0.5) {
-          scroller.scrollTop += delta;
-          fit = readPreviewFit(slot, card, gap);
-        }
-      }
-      if (fit.fits) {
-        slot.style.height = "";
-        slot.style.marginTop = "";
-        setDock((current) => (current ? null : current));
-        return;
-      }
-      const { limit, height, padBottom, slotRect } = fit;
-      const chips = document.querySelector("[data-pro-deck-chips]");
-      const chipRect = chips?.getBoundingClientRect();
-      const freeRows = panel?.querySelector(".flex.flex-wrap.justify-center.gap-2");
-      const rowsRect = freeRows?.getBoundingClientRect();
-      const liftedTop = Math.round(limit - gap - height);
-      const underTop = chipRect ? Math.round(chipRect.bottom + gap) : liftedTop;
-      // Stay under the chips only when the card, See Pro, and the panel edge
-      // all still clear the sticky bar. Otherwise the docked card slides down
-      // toward the bar and the green panel runs into it.
-      const canStayUnderChips =
-        !!chipRect &&
-        underTop >= gap &&
-        underTop + height <= limit - gap &&
-        underTop + height + padBottom <= limit - gap;
-      let top = liftedTop;
-      let spacer = height;
-      if (canStayUnderChips) {
-        top = underTop;
-        spacer = height;
-      } else if (chipRect) {
-        // Sit just above the chip row so the chips stay visible, and drop the
-        // spacer so that row is not followed by an empty band.
-        const aboveChips = Math.round(chipRect.top - gap - height);
-        spacer = 0;
-        top = aboveChips >= gap ? aboveChips : liftedTop;
-      }
-      // Do not cover the free deck rows when there is room below them and
-      // See Pro can still clear the sticky bar.
-      if (rowsRect) {
-        const belowRows = Math.round(rowsRect.bottom + gap);
-        if (belowRows + height <= limit - gap) top = Math.max(top, belowRows);
-      }
-      // See Pro has to stay fully above the sticky bar, even when the chip
-      // row itself is below that bar.
-      if (top + height > limit - gap) top = liftedTop;
-      if (top < gap) top = gap;
-      const width = Math.round(slotRect.width || inner?.clientWidth || 0);
-      const next = {
-        top,
-        left: Math.round(slotRect.left),
-        width,
-        height,
-      };
-      slot.style.height = `${spacer}px`;
-      // The in-flow slot keeps a 12px top margin. Collapse that margin with the
-      // spacer when the preview lifts above the chips, so the panel ends on its
-      // normal padding instead of growing into the Start game bar.
-      slot.style.marginTop = spacer === 0 ? "0px" : "";
-      setDock((current) => (sameDock(current, next) ? current : next));
-    };
-
-    place();
-    const observer = new ResizeObserver(place);
-    observer.observe(card);
-    observer.observe(slot);
-    window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
-      slot.style.height = "";
-      slot.style.marginTop = "";
-    };
+    revealPreviewOnce(slot, card);
+    const scroller = document.scrollingElement || document.documentElement;
+    const placed = scroller.scrollTop;
+    // One follow-up frame catches the card fan finishing its first measure.
+    // Skip it if the player has already scrolled, and never listen for scroll:
+    // re-applying the reveal on every scroll event pinned the page.
+    const frame = requestAnimationFrame(() => {
+      if (Math.abs(scroller.scrollTop - placed) > 2) return;
+      revealPreviewOnce(slot, card);
+    });
+    return () => cancelAnimationFrame(frame);
   }, [preview.id, previewError]);
 
   return (
     <div ref={slotRef} className="relative mt-3">
       <div
         ref={cardRef}
-        className={`pro-preview-card overflow-hidden rounded-2xl bg-surface px-4 py-3.5 text-left ring-1 ring-border ${
-          dock ? "fixed z-20 shadow-md" : ""
-        }`}
-        style={
-          dock
-            ? { top: dock.top, left: dock.left, width: dock.width }
-            : undefined
-        }
+        className="pro-preview-card overflow-hidden rounded-2xl bg-surface px-4 py-3.5 text-left ring-1 ring-border"
       >
         <p className="text-center text-sm font-bold text-primary">
           <span className="mr-1.5" aria-hidden>
