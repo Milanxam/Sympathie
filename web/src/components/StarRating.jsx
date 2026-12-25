@@ -84,7 +84,7 @@ export default function StarRating({ source = "footer", onClose }) {
                     aria-checked={stars === value}
                     aria-label={t("rating.starN", { n: value })}
                     onClick={() => setStars(value)}
-                    className="flex h-11 w-11 items-center justify-center rounded-full text-accent"
+                    className="flex h-11 w-11 items-center justify-center rounded-full text-[#d4a017]"
                   >
                     <Star
                       className="h-7 w-7"
