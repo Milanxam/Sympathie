@@ -915,6 +915,25 @@ function PremiumDeckPreview({ preview, previewError, onBuy }) {
   );
 }
 
+function isFlagEmoji(value) {
+  const emoji = String(value || "");
+  return /(?:\p{Regional_Indicator}){2}/u.test(emoji) || /\u{1F3F4}/u.test(emoji);
+}
+
+function fanCardIsPhoto(card) {
+  return Boolean(card && (card.type === "image" || (typeof card.src === "string" && card.src.length > 0)));
+}
+
+// Photo, flag, Night out, and Travel days cards read as pictures. Dream jobs
+// and other illustration emoji keep the smaller glyph unless a later pack
+// uses the same picture ids.
+function fanCardFillsPicture(card) {
+  if (!card) return false;
+  if (fanCardIsPhoto(card) || isFlagEmoji(card.emoji)) return true;
+  const id = String(card.id || "");
+  return id.startsWith("night-") || id.startsWith("trip-") || id.startsWith("country-");
+}
+
 // Premium preview fan: three center cards stay fully colored, and each card
 // further to the side is rotated outward and less saturated. Cards stay nearly
 // square, like the emoji and picture tiles, and the stage clips with padding.
@@ -936,10 +955,12 @@ function CardFan({ cards }) {
 
   const compact = stageWidth > 0 && stageWidth < 420;
   const cardSize = compact ? 72 : 84;
-  const pad = compact ? 32 : 30;
+  // Leave a little edge room for the rotated outer cards, then space the
+  // stack so more of each card behind the front one stays visible.
+  const pad = compact ? 14 : 12;
   const inner = Math.max(cardSize, (stageWidth || cardSize) - pad * 2);
   const maxSpread = Math.max(0, (inner - cardSize) / 2);
-  const step = shown.length > 1 ? Math.min(cardSize * 0.34, maxSpread / Math.max(mid, 1)) : 0;
+  const step = shown.length > 1 ? Math.min(cardSize * 0.52, maxSpread / Math.max(mid, 1)) : 0;
   const stageHeight = cardSize + 16;
   const cardTop = Math.round((stageHeight - cardSize) / 2);
 
@@ -953,6 +974,8 @@ function CardFan({ cards }) {
           const rotate = offset * 5;
           const shift = offset * step;
           const tone = swatches[index % swatches.length];
+          const photo = fanCardIsPhoto(card);
+          const fill = fanCardFillsPicture(card);
           return (
             <div
               key={card.id}
@@ -967,9 +990,18 @@ function CardFan({ cards }) {
                 filter: `saturate(${saturation})`,
               }}
             >
-              <span className="emoji-glyph emoji-glyph-fan" aria-hidden>
-                {card.emoji}
-              </span>
+              {photo ? (
+                <SafeImage
+                  src={resolveSrc(card.src)}
+                  alt=""
+                  className="pro-preview-fan-photo"
+                  imgClassName="h-full w-full object-cover"
+                />
+              ) : (
+                <span className={`emoji-glyph emoji-glyph-fan${fill ? " emoji-glyph-fan-fill" : ""}`} aria-hidden>
+                  {card.emoji}
+                </span>
+              )}
             </div>
           );
         })}
