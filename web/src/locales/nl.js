@@ -749,4 +749,9 @@ export default {
   "game.exitConfirmBody": "Je verlaat de kamer en gaat terug naar home.",
   "game.exitCancel": "Blijven",
   "game.exitConfirm": "Verlaten",
+  "deck.deleteConfirmTitle": "Dit deck permanent verwijderen?",
+  "deck.deleteConfirmBody": "Dit deck wordt permanent verwijderd. Weet je het zeker?",
+  "deck.deleteCancel": "Annuleren",
+  "deck.deleteConfirm": "Verwijderen",
+  "deck.deleteFailed": "Dat deck kon niet worden verwijderd. Probeer het opnieuw.",
 };

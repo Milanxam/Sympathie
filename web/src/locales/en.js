@@ -763,4 +763,9 @@ export default {
   "game.exitConfirmBody": "You will leave the room and go back home.",
   "game.exitCancel": "Stay",
   "game.exitConfirm": "Leave",
+  "deck.deleteConfirmTitle": "Permanently delete this deck?",
+  "deck.deleteConfirmBody": "This deck will be permanently deleted. Are you sure?",
+  "deck.deleteCancel": "Cancel",
+  "deck.deleteConfirm": "Delete",
+  "deck.deleteFailed": "Couldn't delete that deck. Try again.",
 };

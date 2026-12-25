@@ -749,4 +749,9 @@ export default {
   "game.exitConfirmBody": "Lascerai la stanza e tornerai alla home.",
   "game.exitCancel": "Resta",
   "game.exitConfirm": "Esci",
+  "deck.deleteConfirmTitle": "Eliminare questo mazzo in modo permanente?",
+  "deck.deleteConfirmBody": "Questo mazzo verrà eliminato in modo permanente. Sei sicuro?",
+  "deck.deleteCancel": "Annulla",
+  "deck.deleteConfirm": "Elimina",
+  "deck.deleteFailed": "Impossibile eliminare quel mazzo. Riprova.",
 };

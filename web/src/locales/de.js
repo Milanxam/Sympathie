@@ -763,4 +763,9 @@ export default {
   "game.exitConfirmBody": "Du verlässt den Raum und gehst zurück zur Startseite.",
   "game.exitCancel": "Bleiben",
   "game.exitConfirm": "Verlassen",
+  "deck.deleteConfirmTitle": "Dieses Deck dauerhaft löschen?",
+  "deck.deleteConfirmBody": "Dieses Deck wird dauerhaft gelöscht. Bist du sicher?",
+  "deck.deleteCancel": "Abbrechen",
+  "deck.deleteConfirm": "Löschen",
+  "deck.deleteFailed": "Das Deck konnte nicht gelöscht werden. Versuch es noch einmal.",
 };
