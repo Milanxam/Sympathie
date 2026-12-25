@@ -1,6 +1,7 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import { httpBase } from "./net.js";
+import { guestRatingPromptShown, markGuestRatingPromptShown } from "./ratingPrompt.js";
 
 const TOKEN_KEY = "sympathie.auth";
 
@@ -44,6 +45,7 @@ export function AuthProvider({ children }) {
   const [canManage, setCanManage] = useState(false);
   const [deckLimit, setDeckLimit] = useState(4);
   const [playerLimit, setPlayerLimit] = useState(8);
+  const [ratingPromptShown, setRatingPromptShown] = useState(false);
   const [ready, setReady] = useState(false);
 
   const applyAccount = useCallback((data) => {
@@ -52,6 +54,7 @@ export function AuthProvider({ children }) {
     setCanManage(Boolean(data?.canManage));
     setDeckLimit(Number(data?.deckLimit) || (data?.premium ? 30 : 4));
     setPlayerLimit(Number(data?.playerLimit) || (data?.premium ? 16 : 8));
+    setRatingPromptShown(Boolean(data?.ratingPromptShown));
   }, []);
 
   const refresh = useCallback(async () => {
@@ -143,6 +146,23 @@ export function AuthProvider({ children }) {
     [refresh]
   );
 
+  const markRatingPromptShown = useCallback(async () => {
+    markGuestRatingPromptShown();
+    setRatingPromptShown(true);
+    if (!email) return;
+    try {
+      await authFetch("/rating/seen", { method: "POST", body: "{}" });
+    } catch {
+      /* local flag still stops a second automatic prompt on this device */
+    }
+  }, [email]);
+
+  useEffect(() => {
+    if (!ready || !email || ratingPromptShown) return;
+    if (!guestRatingPromptShown()) return;
+    markRatingPromptShown();
+  }, [ready, email, ratingPromptShown, markRatingPromptShown]);
+
   const listDecks = useCallback(() => authFetch("/library"), []);
   const saveDeck = useCallback(
     (deck) =>
@@ -186,6 +206,7 @@ export function AuthProvider({ children }) {
       canManage,
       deckLimit,
       playerLimit,
+      ratingPromptShown,
       ready,
       requestCode,
       verify,
@@ -201,8 +222,9 @@ export function AuthProvider({ children }) {
       deleteDeck,
       shareDeck,
       unshareDeck,
+      markRatingPromptShown,
     }),
-    [email, premium, canManage, deckLimit, playerLimit, ready, requestCode, verify, logout, deleteAccount, refresh, startCheckout, applyPromo, openPortal, confirmCheckout, listDecks, saveDeck, deleteDeck, shareDeck, unshareDeck]
+    [email, premium, canManage, deckLimit, playerLimit, ratingPromptShown, ready, requestCode, verify, logout, deleteAccount, refresh, startCheckout, applyPromo, openPortal, confirmCheckout, listDecks, saveDeck, deleteDeck, shareDeck, unshareDeck, markRatingPromptShown]
   );
 
   return createElement(AuthContext.Provider, { value }, children);

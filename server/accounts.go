@@ -115,12 +115,13 @@ func handleAuthMe(w http.ResponseWriter, r *http.Request) {
 	premium := refreshPremium(user)
 	customer, subscription := accounts.billingIDs(user)
 	writeJSON(w, http.StatusOK, map[string]any{
-		"email":       user.Email,
-		"premium":     premium,
-		"lifetime":    accounts.hasLifetime(user),
-		"canManage":   customer != "" && subscription != "",
-		"deckLimit":   accounts.deckLimit(user),
-		"playerLimit": playerLimit(premium),
+		"email":             user.Email,
+		"premium":           premium,
+		"lifetime":          accounts.hasLifetime(user),
+		"canManage":         customer != "" && subscription != "",
+		"deckLimit":         accounts.deckLimit(user),
+		"playerLimit":       playerLimit(premium),
+		"ratingPromptShown": accounts.ratingPromptShown(user.ID),
 	})
 }
 

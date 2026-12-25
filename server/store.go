@@ -80,6 +80,7 @@ func OpenStore(path string) (*Store, error) {
 	_, _ = db.Exec(`ALTER TABLE users ADD COLUMN stripe_customer TEXT`)
 	_, _ = db.Exec(`ALTER TABLE users ADD COLUMN stripe_subscription TEXT`)
 	_, _ = db.Exec(`ALTER TABLE users ADD COLUMN premium_lifetime INTEGER NOT NULL DEFAULT 0`)
+	_, _ = db.Exec(`ALTER TABLE users ADD COLUMN rating_prompt_shown INTEGER NOT NULL DEFAULT 0`)
 	if _, err := db.Exec(`
 		CREATE TABLE IF NOT EXISTS promo_redemptions (
 			code_hash TEXT NOT NULL,
@@ -93,6 +94,11 @@ func OpenStore(path string) (*Store, error) {
 			code_hash TEXT NOT NULL,
 			user_id TEXT NOT NULL,
 			created_at INTEGER NOT NULL
+		);
+		CREATE TABLE IF NOT EXISTS ratings (
+			id TEXT PRIMARY KEY,
+			created_at INTEGER NOT NULL,
+			entry_json TEXT NOT NULL
 		);
 	`); err != nil {
 		db.Close()
@@ -661,6 +667,36 @@ func cleanLibraryCards(cards []Card) ([]Card, bool) {
 		return nil, false
 	}
 	return out, true
+}
+
+func (s *Store) ratingPromptShown(userID string) bool {
+	var shown int
+	if err := s.db.QueryRow(`SELECT rating_prompt_shown FROM users WHERE id=?`, userID).Scan(&shown); err != nil {
+		return false
+	}
+	return shown != 0
+}
+
+func (s *Store) markRatingPromptShown(userID string) error {
+	_, err := s.db.Exec(`UPDATE users SET rating_prompt_shown=1 WHERE id=?`, userID)
+	return err
+}
+
+func (s *Store) saveRating(entryJSON string) (string, error) {
+	id, err := randomHex(16)
+	if err != nil {
+		return "", err
+	}
+	_, err = s.db.Exec(
+		`INSERT INTO ratings (id, created_at, entry_json) VALUES (?, ?, ?)`,
+		id,
+		time.Now().Unix(),
+		entryJSON,
+	)
+	if err != nil {
+		return "", err
+	}
+	return id, nil
 }
 
 func randomHex(n int) (string, error) {

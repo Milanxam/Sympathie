@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, ChevronDown, Plus, LogIn, UserRound, X } from "lucide-react";
 import { Screen, Button } from "../components/ui.jsx";
 import AccountBox from "../components/AccountBox.jsx";
+import StarRating from "../components/StarRating.jsx";
 import { useAuth } from "../auth.js";
 import { LANGUAGES, useI18n } from "../i18n.js";
 
@@ -94,6 +95,7 @@ export default function Home({
   const [mode, setMode] = useState(initialCode ? "join" : null);
   const [name, setName] = useState(initialName || previousRoom?.name || "");
   const [code, setCode] = useState(initialCode || "");
+  const [ratingOpen, setRatingOpen] = useState(false);
   const trimmedName = name.trim();
 
   function handleHost() {
@@ -248,7 +250,11 @@ export default function Home({
               <a className="underline" href="/delete-account.html">
                 {t("legal.delete")}
               </a>
+              <button type="button" className="underline" onClick={() => setRatingOpen(true)}>
+                {t("legal.rate")}
+              </button>
             </p>
+            {ratingOpen && <StarRating source="footer" onClose={() => setRatingOpen(false)} />}
           </section>
         </div>
       </div>
