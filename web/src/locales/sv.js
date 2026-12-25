@@ -751,4 +751,9 @@ export default {
   "game.exitConfirmBody": "Du lämnar rummet och går tillbaka till startsidan.",
   "game.exitCancel": "Stanna",
   "game.exitConfirm": "Lämna",
+  "deck.deleteConfirmTitle": "Ta bort den här kortleken permanent?",
+  "deck.deleteConfirmBody": "Den här kortleken tas bort permanent. Är du säker?",
+  "deck.deleteCancel": "Avbryt",
+  "deck.deleteConfirm": "Ta bort",
+  "deck.deleteFailed": "Kunde inte ta bort kortleken. Försök igen.",
 };

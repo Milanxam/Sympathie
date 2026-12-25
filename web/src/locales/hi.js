@@ -751,4 +751,9 @@ export default {
   "game.exitConfirmBody": "आप कमरा छोड़कर होम पर लौटेंगे।",
   "game.exitCancel": "रहें",
   "game.exitConfirm": "छोड़ें",
+  "deck.deleteConfirmTitle": "इस डेक को स्थायी रूप से हटाएं?",
+  "deck.deleteConfirmBody": "यह डेक स्थायी रूप से हटा दिया जाएगा। क्या आप सुनिश्चित हैं?",
+  "deck.deleteCancel": "रद्द करें",
+  "deck.deleteConfirm": "हटाएं",
+  "deck.deleteFailed": "वह डेक हटाया नहीं जा सका। फिर कोशिश करें।",
 };

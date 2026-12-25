@@ -53,35 +53,19 @@ export default function AccountBox({ quiet = false, bare = false }) {
       <div
         className={
           quiet
-            ? `flex flex-col gap-2 rounded-2xl bg-surface-muted px-4 py-3 text-left ${
+            ? `flex flex-col gap-1.5 rounded-2xl bg-surface-muted px-3 py-2 text-center ${
                 premium ? "ring-2 ring-[var(--color-accent)]" : ""
               }`
-            : `rounded-2xl bg-surface p-4 text-center ${
+            : `flex flex-col gap-1.5 rounded-2xl bg-surface px-3 py-2 text-center ${
                 premium ? "ring-2 ring-[var(--color-accent)]" : ""
               }`
         }
       >
-        <div className="flex items-center gap-2">
-          <p className="min-w-0 flex-1 truncate text-sm font-semibold text-primary">
-            {t("account.signedIn", { email })}
-          </p>
-          <span
-            role="button"
-            tabIndex={0}
-            onClick={logout}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                logout();
-              }
-            }}
-            className="logout-plain shrink-0"
-          >
-            {t("account.logout")}
-          </span>
-        </div>
+        <p className="w-full truncate text-center text-sm font-semibold text-primary">
+          {t("account.signedIn", { email })}
+        </p>
         {premiumEnabled && premium && (
-          <p className="text-xs leading-snug text-muted">
+          <p className="text-center text-xs leading-snug text-muted">
             {t("premium.active", { players: playerLimit, decks: deckLimit })}
           </p>
         )}
@@ -89,7 +73,7 @@ export default function AccountBox({ quiet = false, bare = false }) {
           <button
             type="button"
             onClick={openPremium}
-            className="min-h-11 w-full rounded-xl bg-accent py-2 text-sm font-bold text-on-accent ring-1 ring-border"
+            className="see-pro-button inline-flex w-full min-h-0 items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-[15px] font-bold text-on-accent shadow-md ring-1 ring-border transition hover:bg-[var(--color-see-pro-hover)] active:scale-95"
           >
             {t("premium.buy")}
           </button>
@@ -119,6 +103,22 @@ export default function AccountBox({ quiet = false, bare = false }) {
             {payError}
           </p>
         )}
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          <span
+            role="button"
+            tabIndex={0}
+            onClick={logout}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                logout();
+              }
+            }}
+            className="logout-plain"
+          >
+            {t("account.logout")}
+          </span>
+        </div>
       </div>
     );
   }

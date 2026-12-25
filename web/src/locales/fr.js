@@ -751,4 +751,9 @@ export default {
   "game.exitConfirmBody": "Tu quitteras le salon et reviendras à l’accueil.",
   "game.exitCancel": "Rester",
   "game.exitConfirm": "Quitter",
+  "deck.deleteConfirmTitle": "Supprimer définitivement ce deck ?",
+  "deck.deleteConfirmBody": "Ce deck sera définitivement supprimé. Es-tu sûr ?",
+  "deck.deleteCancel": "Annuler",
+  "deck.deleteConfirm": "Supprimer",
+  "deck.deleteFailed": "Impossible de supprimer ce deck. Réessaie.",
 };

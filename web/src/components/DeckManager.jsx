@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -20,7 +21,7 @@ import { useAuth } from "../auth.js";
 import AccountBox from "./AccountBox.jsx";
 import { useFeatures } from "../features.js";
 import { usePremiumSheet } from "../premium.jsx";
-import { SafeImage, Spinner } from "./ui.jsx";
+import { Button, SafeImage, Spinner } from "./ui.jsx";
 import EmojiTextDeck from "./EmojiTextDeck.jsx";
 import PinterestBoard from "./PinterestBoard.jsx";
 import PinterestPicker from "./PinterestPicker.jsx";
@@ -31,7 +32,7 @@ import PinterestPicker from "./PinterestPicker.jsx";
 export default function DeckManager({ decks, activeDeckId, players, onChange, onZoom }) {
   const { t, lang } = useI18n();
   const peopleOn = decks.some((d) => d.id === PEOPLE_DECK_ID);
-  const { email, premium, saveDeck, listDecks } = useAuth();
+  const { email, premium, saveDeck, listDecks, deleteDeck: deleteSavedDeck } = useAuth();
   const { openPremium } = usePremiumSheet();
   const cardLimit = deckCardLimit(premium);
   const { premiumEnabled } = useFeatures();
@@ -46,9 +47,13 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   const [editingId, setEditingId] = useState(null);
   const [addOpen, setAddOpen] = useState(null);
   const [uploading, setUploading] = useState(null); // { done, total } | null
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const fileRef = useRef(null);
   const decksRef = useRef(decks);
   decksRef.current = decks;
+  const deletedIdsRef = useRef(new Set());
 
   const editing = decks.find((d) => d.id === editingId);
 
@@ -61,6 +66,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       const copies = [];
       for (const deck of data.decks || []) {
         const key = deck.clientId || deck.id;
+        if (deletedIdsRef.current.has(key) || deletedIdsRef.current.has(deck.id)) continue;
         if (!deck.name || known.has(key) || known.has(deck.id) || names.has(deck.name)) continue;
         known.add(key);
         names.add(deck.name);
@@ -89,11 +95,17 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   useEffect(() => {
     if (!email) return undefined;
     const pending = decks.filter(
-      (deck) => deck?.name && deck.cards?.length && deck.id !== PEOPLE_DECK_ID && !isPremadeDeck(deck)
+      (deck) =>
+        deck?.name &&
+        deck.cards?.length &&
+        deck.id !== PEOPLE_DECK_ID &&
+        !isPremadeDeck(deck) &&
+        !deletedIdsRef.current.has(deck.id)
     );
     if (!pending.length) return undefined;
     const timer = setTimeout(() => {
       for (const deck of pending) {
+        if (deletedIdsRef.current.has(deck.id)) continue;
         saveDeck({
           id: deck.id,
           name: deck.name,
@@ -282,9 +294,62 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     commit(decks.map((d) => (d.id === id ? { ...d, name } : d)));
   }
 
-  function deleteDeck(id) {
-    commit(decks.filter((d) => d.id !== id));
-    if (editingId === id) setEditingId(null);
+  function requestDeleteDeck(deck) {
+    if (!deck || isPeopleDeck(deck) || isPremadeDeck(deck)) return;
+    setDeleteError("");
+    setPendingDelete(deck);
+  }
+
+  async function purgeAccountDeck(deck) {
+    const wipe = async () => {
+      const data = await listDecks();
+      const matches = (data.decks || []).filter(
+        (saved) => saved.mine !== false && (saved.clientId === deck.id || saved.id === deck.id)
+      );
+      for (const saved of matches) {
+        try {
+          await deleteSavedDeck(saved.id);
+        } catch (err) {
+          if (err.status !== 404) throw err;
+        }
+      }
+      try {
+        await deleteSavedDeck(deck.id);
+      } catch (err) {
+        if (err.status !== 404) throw err;
+      }
+    };
+    await wipe();
+    // A save started just before delete can still land. Wipe again after it.
+    for (let i = 0; i < 2; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      await wipe();
+    }
+  }
+
+  async function confirmDeleteDeck() {
+    const deck = pendingDelete;
+    if (!deck || isPeopleDeck(deck) || isPremadeDeck(deck)) {
+      setPendingDelete(null);
+      return;
+    }
+    setDeleteBusy(true);
+    setDeleteError("");
+    deletedIdsRef.current.add(deck.id);
+    try {
+      if (email) await purgeAccountDeck(deck);
+    } catch {
+      deletedIdsRef.current.delete(deck.id);
+      setDeleteBusy(false);
+      setDeleteError(t("deck.deleteFailed"));
+      return;
+    }
+    const next = decksRef.current.filter((d) => d.id !== deck.id);
+    decksRef.current = next;
+    commit(next);
+    if (editingId === deck.id) setEditingId(null);
+    setPendingDelete(null);
+    setDeleteBusy(false);
   }
 
   function removeCard(deckId, cardId) {
@@ -575,11 +640,11 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                   <Pencil className="h-4 w-4" />
                 </button>
                 )}
-                {decks.length > 1 && (
+                {!isPeopleDeck(d) && !isPremadeDeck(d) && (
                   <button
                     type="button"
                     aria-label={t("account.delete")}
-                    onClick={() => deleteDeck(d.id)}
+                    onClick={() => requestDeleteDeck(d)}
                     className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg text-[var(--color-danger)] active:bg-surface-muted"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -760,7 +825,72 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
         </AddPanel>
       )}
     </div>
+    {pendingDelete &&
+      createPortal(
+        <DeleteDeckConfirm
+          busy={deleteBusy}
+          error={deleteError}
+          onCancel={() => {
+            if (deleteBusy) return;
+            setPendingDelete(null);
+            setDeleteError("");
+          }}
+          onConfirm={confirmDeleteDeck}
+        />,
+        document.body
+      )}
     </>
+  );
+}
+
+function DeleteDeckConfirm({ busy, error, onCancel, onConfirm }) {
+  const { t } = useI18n();
+  const dialogRef = useRef(null);
+
+  useEffect(() => {
+    dialogRef.current?.querySelector("button")?.focus();
+    function onKey(e) {
+      if (e.key === "Escape") onCancel();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+
+  return (
+    <div
+      className="fixed inset-0 z-[90] flex items-end justify-center bg-overlay p-4 sm:items-center"
+      onClick={onCancel}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-deck-title"
+        aria-describedby="delete-deck-body"
+        className="w-full max-w-sm rounded-3xl bg-surface p-5 shadow-lg ring-1 ring-border"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 id="delete-deck-title" className="text-lg font-black text-primary">
+          {t("deck.deleteConfirmTitle")}
+        </h2>
+        <p id="delete-deck-body" className="mt-2 text-sm leading-relaxed text-muted">
+          {t("deck.deleteConfirmBody")}
+        </p>
+        {error && (
+          <p role="alert" className="mt-2 text-sm font-semibold text-[var(--color-danger)]">
+            {error}
+          </p>
+        )}
+        <div className="mt-5 flex flex-col gap-2">
+          <Button variant="secondary" onClick={onCancel} disabled={busy}>
+            {t("deck.deleteCancel")}
+          </Button>
+          <Button variant="danger" onClick={onConfirm} disabled={busy}>
+            {t("deck.deleteConfirm")}
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -769,158 +899,64 @@ function footerLimit() {
   return footer ? footer.getBoundingClientRect().top : window.innerHeight;
 }
 
-function sameDock(a, b) {
-  if (a === b) return true;
-  if (!a || !b) return false;
-  return a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height;
-}
-
-function readPreviewFit(slot, card, gap) {
+// The preview stays in the page under the Pro chips. If opening it would hide
+// the cards, See Pro, or the panel edge under the sticky Start game bar, scroll
+// once so that in-flow preview clears the bar. Later scrolling is left to the
+// player: re-applying this scroll on every scroll event pinned the page and
+// made the lobby impossible to move, especially on a phone.
+function revealPreviewOnce(slot, card) {
+  const gap = 12;
   const limit = footerLimit();
   const height = card.offsetHeight;
   const inner = slot.parentElement;
   const padBottom = inner ? parseFloat(getComputedStyle(inner).paddingBottom) || 0 : 12;
   const slotRect = slot.getBoundingClientRect();
-  // A lifted preview collapses the slot and its top margin. Add that margin
-  // back so the fit check uses the in-flow position under the chips.
-  const collapsed = slot.style.height === "0px";
-  const naturalTop = slotRect.top + (collapsed ? 12 : 0);
+  const naturalTop = slotRect.top;
   const naturalBottom = naturalTop + height;
   const naturalPanelBottom = naturalBottom + padBottom;
-  return {
-    limit,
-    height,
-    padBottom,
-    slotRect,
-    naturalTop,
-    naturalBottom,
-    naturalPanelBottom,
-    fits:
-      naturalTop >= 8 &&
-      naturalBottom <= limit - gap &&
-      naturalPanelBottom <= limit - gap,
-  };
+  const fits =
+    naturalTop >= 8 &&
+    naturalBottom <= limit - gap &&
+    naturalPanelBottom <= limit - gap;
+  if (fits || !(naturalPanelBottom > limit - gap)) return;
+
+  const scroller = document.scrollingElement || document.documentElement;
+  const overflow = naturalPanelBottom - (limit - gap);
+  // Keep the in-flow card on screen. A larger scroll would push its top
+  // above the viewport before the panel clears the sticky bar.
+  const topRoom = Math.max(0, naturalTop - 8);
+  const room = Math.max(0, scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop);
+  const delta = Math.min(overflow, topRoom, room);
+  if (delta > 0.5) scroller.scrollTop += delta;
 }
 
-// Keep the preview under the Pro chips when the cards, See Pro, and the panel
-// edge already sit above the sticky Start game bar. If that position would sit
-// under the bar, scroll only as far as needed for the same in-flow preview to
-// fit. Lifting the card above the chips would cover the Ready-made decks
-// heading and the deck rows.
 function PremiumDeckPreview({ preview, previewError, onBuy }) {
   const { t, lang } = useI18n();
   const slotRef = useRef(null);
   const cardRef = useRef(null);
-  const [dock, setDock] = useState(null);
 
   useLayoutEffect(() => {
     const slot = slotRef.current;
     const card = cardRef.current;
     if (!slot || !card) return undefined;
-
-    const place = () => {
-      const gap = 12;
-      const panel = slot.closest(".paper");
-      const inner = slot.parentElement;
-      let fit = readPreviewFit(slot, card, gap);
-      if (!fit.fits && fit.naturalPanelBottom > fit.limit - gap) {
-        const scroller = document.scrollingElement || document.documentElement;
-        const overflow = fit.naturalPanelBottom - (fit.limit - gap);
-        // Keep the in-flow card on screen. A larger scroll would push its top
-        // above the viewport before the panel clears the sticky bar.
-        const topRoom = Math.max(0, fit.naturalTop - 8);
-        const room = Math.max(0, scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop);
-        const delta = Math.min(overflow, topRoom, room);
-        if (delta > 0.5) {
-          scroller.scrollTop += delta;
-          fit = readPreviewFit(slot, card, gap);
-        }
-      }
-      if (fit.fits) {
-        slot.style.height = "";
-        slot.style.marginTop = "";
-        setDock((current) => (current ? null : current));
-        return;
-      }
-      const { limit, height, padBottom, slotRect } = fit;
-      const chips = document.querySelector("[data-pro-deck-chips]");
-      const chipRect = chips?.getBoundingClientRect();
-      const freeRows = panel?.querySelector(".flex.flex-wrap.justify-center.gap-2");
-      const rowsRect = freeRows?.getBoundingClientRect();
-      const liftedTop = Math.round(limit - gap - height);
-      const underTop = chipRect ? Math.round(chipRect.bottom + gap) : liftedTop;
-      // Stay under the chips only when the card, See Pro, and the panel edge
-      // all still clear the sticky bar. Otherwise the docked card slides down
-      // toward the bar and the green panel runs into it.
-      const canStayUnderChips =
-        !!chipRect &&
-        underTop >= gap &&
-        underTop + height <= limit - gap &&
-        underTop + height + padBottom <= limit - gap;
-      let top = liftedTop;
-      let spacer = height;
-      if (canStayUnderChips) {
-        top = underTop;
-        spacer = height;
-      } else if (chipRect) {
-        // Sit just above the chip row so the chips stay visible, and drop the
-        // spacer so that row is not followed by an empty band.
-        const aboveChips = Math.round(chipRect.top - gap - height);
-        spacer = 0;
-        top = aboveChips >= gap ? aboveChips : liftedTop;
-      }
-      // Do not cover the free deck rows when there is room below them and
-      // See Pro can still clear the sticky bar.
-      if (rowsRect) {
-        const belowRows = Math.round(rowsRect.bottom + gap);
-        if (belowRows + height <= limit - gap) top = Math.max(top, belowRows);
-      }
-      // See Pro has to stay fully above the sticky bar, even when the chip
-      // row itself is below that bar.
-      if (top + height > limit - gap) top = liftedTop;
-      if (top < gap) top = gap;
-      const width = Math.round(slotRect.width || inner?.clientWidth || 0);
-      const next = {
-        top,
-        left: Math.round(slotRect.left),
-        width,
-        height,
-      };
-      slot.style.height = `${spacer}px`;
-      // The in-flow slot keeps a 12px top margin. Collapse that margin with the
-      // spacer when the preview lifts above the chips, so the panel ends on its
-      // normal padding instead of growing into the Start game bar.
-      slot.style.marginTop = spacer === 0 ? "0px" : "";
-      setDock((current) => (sameDock(current, next) ? current : next));
-    };
-
-    place();
-    const observer = new ResizeObserver(place);
-    observer.observe(card);
-    observer.observe(slot);
-    window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
-      slot.style.height = "";
-      slot.style.marginTop = "";
-    };
+    revealPreviewOnce(slot, card);
+    const scroller = document.scrollingElement || document.documentElement;
+    const placed = scroller.scrollTop;
+    // One follow-up frame catches the card fan finishing its first measure.
+    // Skip it if the player has already scrolled, and never listen for scroll:
+    // re-applying the reveal on every scroll event pinned the page.
+    const frame = requestAnimationFrame(() => {
+      if (Math.abs(scroller.scrollTop - placed) > 2) return;
+      revealPreviewOnce(slot, card);
+    });
+    return () => cancelAnimationFrame(frame);
   }, [preview.id, previewError]);
 
   return (
     <div ref={slotRef} className="relative mt-3">
       <div
         ref={cardRef}
-        className={`pro-preview-card overflow-hidden rounded-2xl bg-surface px-4 py-3.5 text-left ring-1 ring-border ${
-          dock ? "fixed z-20 shadow-md" : ""
-        }`}
-        style={
-          dock
-            ? { top: dock.top, left: dock.left, width: dock.width }
-            : undefined
-        }
+        className="pro-preview-card overflow-hidden rounded-2xl bg-surface px-4 py-3.5 text-left ring-1 ring-border"
       >
         <p className="text-center text-sm font-bold text-primary">
           <span className="mr-1.5" aria-hidden>
@@ -943,13 +979,32 @@ function PremiumDeckPreview({ preview, previewError, onBuy }) {
         <button
           type="button"
           onClick={onBuy}
-          className="mt-3 min-h-11 w-full rounded-xl bg-accent px-3 py-2 text-sm font-bold text-on-accent ring-1 ring-border disabled:opacity-60"
+          className="see-pro-button mt-3 min-h-11 w-full rounded-xl px-3 py-2 text-sm font-bold text-on-accent ring-1 ring-border disabled:opacity-60"
         >
           {t("premium.buy")}
         </button>
       </div>
     </div>
   );
+}
+
+function isFlagEmoji(value) {
+  const emoji = String(value || "");
+  return /(?:\p{Regional_Indicator}){2}/u.test(emoji) || /\u{1F3F4}/u.test(emoji);
+}
+
+function fanCardIsPhoto(card) {
+  return Boolean(card && (card.type === "image" || (typeof card.src === "string" && card.src.length > 0)));
+}
+
+// Photo, flag, Night out, and Travel days cards read as pictures. Dream jobs
+// and other illustration emoji keep the smaller glyph unless a later pack
+// uses the same picture ids.
+function fanCardFillsPicture(card) {
+  if (!card) return false;
+  if (fanCardIsPhoto(card) || isFlagEmoji(card.emoji)) return true;
+  const id = String(card.id || "");
+  return id.startsWith("night-") || id.startsWith("trip-") || id.startsWith("country-");
 }
 
 // Premium preview fan: three center cards stay fully colored, and each card
@@ -973,10 +1028,12 @@ function CardFan({ cards }) {
 
   const compact = stageWidth > 0 && stageWidth < 420;
   const cardSize = compact ? 72 : 84;
-  const pad = compact ? 32 : 30;
+  // Leave a little edge room for the rotated outer cards, then space the
+  // stack so more of each card behind the front one stays visible.
+  const pad = compact ? 14 : 12;
   const inner = Math.max(cardSize, (stageWidth || cardSize) - pad * 2);
   const maxSpread = Math.max(0, (inner - cardSize) / 2);
-  const step = shown.length > 1 ? Math.min(cardSize * 0.34, maxSpread / Math.max(mid, 1)) : 0;
+  const step = shown.length > 1 ? Math.min(cardSize * 0.52, maxSpread / Math.max(mid, 1)) : 0;
   const stageHeight = cardSize + 16;
   const cardTop = Math.round((stageHeight - cardSize) / 2);
 
@@ -990,6 +1047,8 @@ function CardFan({ cards }) {
           const rotate = offset * 5;
           const shift = offset * step;
           const tone = swatches[index % swatches.length];
+          const photo = fanCardIsPhoto(card);
+          const fill = fanCardFillsPicture(card);
           return (
             <div
               key={card.id}
@@ -1004,9 +1063,18 @@ function CardFan({ cards }) {
                 filter: `saturate(${saturation})`,
               }}
             >
-              <span className="emoji-glyph emoji-glyph-fan" aria-hidden>
-                {card.emoji}
-              </span>
+              {photo ? (
+                <SafeImage
+                  src={resolveSrc(card.src)}
+                  alt=""
+                  className="pro-preview-fan-photo"
+                  imgClassName="h-full w-full object-cover"
+                />
+              ) : (
+                <span className={`emoji-glyph emoji-glyph-fan${fill ? " emoji-glyph-fan-fill" : ""}`} aria-hidden>
+                  {card.emoji}
+                </span>
+              )}
             </div>
           );
         })}

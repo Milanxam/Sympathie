@@ -202,7 +202,7 @@ func handleLibrary(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSON(w, http.StatusOK, deck)
 	case len(parts) == 1 && r.Method == http.MethodDelete:
-		if !validPlayerID(parts[0]) || accounts.deleteDeck(user, parts[0]) != nil {
+		if !validLibraryID(parts[0]) || accounts.deleteDeck(user, parts[0]) != nil {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": "not_found"})
 			return
 		}

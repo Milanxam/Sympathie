@@ -179,6 +179,47 @@ func TestDeleteUserRemovesAccountAndDecks(t *testing.T) {
 	}
 }
 
+func TestDeleteDeckByClientID(t *testing.T) {
+	dir := t.TempDir()
+	st, err := OpenStore(filepath.Join(dir, "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	user, err := st.ensureUser("delete@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := st.ensureUser("other@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cards := []Card{
+		{ID: "card0001", Type: "emoji", Emoji: "🍕", Label: "Pizza"},
+		{ID: "card0002", Type: "emoji", Emoji: "🌮", Label: "Taco"},
+		{ID: "card0003", Type: "emoji", Emoji: "🍣", Label: "Sushi"},
+		{ID: "card0004", Type: "emoji", Emoji: "🥗", Label: "Salad"},
+		{ID: "card0005", Type: "emoji", Emoji: "🍜", Label: "Ramen"},
+	}
+	saved, err := st.saveDeck(user, "deck_abc123_1", "Party snacks", "", cards)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.deleteDeck(other, saved.ClientID); err == nil {
+		t.Fatal("another account should not delete this deck")
+	}
+	if err := st.deleteDeck(user, "deck_abc123_1"); err != nil {
+		t.Fatal(err)
+	}
+	decks, err := st.listDecks(user)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(decks) != 0 {
+		t.Fatalf("deleted deck still listed: %+v", decks)
+	}
+}
+
 func TestSaveDeckKeepsCountryFlagCount(t *testing.T) {
 	dir := t.TempDir()
 	st, err := OpenStore(filepath.Join(dir, "t.db"))

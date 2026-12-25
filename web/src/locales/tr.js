@@ -751,4 +751,9 @@ export default {
   "game.exitConfirmBody": "Odadan çıkıp ana sayfaya dönersin.",
   "game.exitCancel": "Kal",
   "game.exitConfirm": "Çık",
+  "deck.deleteConfirmTitle": "Bu deste kalıcı olarak silinsin mi?",
+  "deck.deleteConfirmBody": "Bu deste kalıcı olarak silinecek. Emin misin?",
+  "deck.deleteCancel": "İptal",
+  "deck.deleteConfirm": "Sil",
+  "deck.deleteFailed": "Deste silinemedi. Tekrar dene.",
 };

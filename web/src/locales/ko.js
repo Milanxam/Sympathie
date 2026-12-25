@@ -751,4 +751,9 @@ export default {
   "game.exitConfirmBody": "방에서 나가 홈으로 돌아갑니다.",
   "game.exitCancel": "머물기",
   "game.exitConfirm": "나가기",
+  "deck.deleteConfirmTitle": "이 덱을 영구 삭제할까요?",
+  "deck.deleteConfirmBody": "이 덱은 영구적으로 삭제됩니다. 정말 삭제할까요?",
+  "deck.deleteCancel": "취소",
+  "deck.deleteConfirm": "삭제",
+  "deck.deleteFailed": "덱을 삭제하지 못했습니다. 다시 시도하세요.",
 };

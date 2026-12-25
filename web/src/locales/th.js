@@ -751,4 +751,9 @@ export default {
   "game.exitConfirmBody": "คุณจะออกจากห้องและกลับไปหน้าหลัก",
   "game.exitCancel": "อยู่ต่อ",
   "game.exitConfirm": "ออก",
+  "deck.deleteConfirmTitle": "ลบสำรับนี้ถาวรไหม?",
+  "deck.deleteConfirmBody": "สำรับนี้จะถูกลบอย่างถาวร คุณแน่ใจไหม?",
+  "deck.deleteCancel": "ยกเลิก",
+  "deck.deleteConfirm": "ลบ",
+  "deck.deleteFailed": "ลบสำรับนั้นไม่ได้ ลองอีกครั้ง",
 };

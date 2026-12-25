@@ -751,4 +751,9 @@ export default {
   "game.exitConfirmBody": "ستغادر الغرفة وتعود إلى الصفحة الرئيسية.",
   "game.exitCancel": "البقاء",
   "game.exitConfirm": "مغادرة",
+  "deck.deleteConfirmTitle": "حذف هذا الطابق نهائيًا؟",
+  "deck.deleteConfirmBody": "سيتم حذف هذا الطابق نهائيًا. هل أنت متأكد؟",
+  "deck.deleteCancel": "إلغاء",
+  "deck.deleteConfirm": "حذف",
+  "deck.deleteFailed": "تعذر حذف هذا الطابق. حاول مرة أخرى.",
 };

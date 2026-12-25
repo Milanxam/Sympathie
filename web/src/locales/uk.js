@@ -751,4 +751,9 @@ export default {
   "game.exitConfirmBody": "Ви залишите кімнату й повернетеся на головну.",
   "game.exitCancel": "Залишитися",
   "game.exitConfirm": "Вийти",
+  "deck.deleteConfirmTitle": "Видалити цю колоду назавжди?",
+  "deck.deleteConfirmBody": "Цю колоду буде видалено назавжди. Ви впевнені?",
+  "deck.deleteCancel": "Скасувати",
+  "deck.deleteConfirm": "Видалити",
+  "deck.deleteFailed": "Не вдалося видалити колоду. Спробуйте ще раз.",
 };

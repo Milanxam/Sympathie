@@ -346,6 +346,23 @@ func validPlayerID(id string) bool {
 	return true
 }
 
+// validLibraryID accepts a stored deck id or the host's own client deck id.
+// Client ids look like deck_<time>_<n>, so they can include underscores and
+// be longer than a player id.
+func validLibraryID(id string) bool {
+	if len(id) < 1 || len(id) > 64 {
+		return false
+	}
+	for _, c := range id {
+		switch {
+		case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c >= '0' && c <= '9', c == '_', c == '-':
+		default:
+			return false
+		}
+	}
+	return true
+}
+
 // normalizeCode validates a 4-digit numeric join code. Returns "" if the code
 // is not exactly four ASCII digits.
 func normalizeCode(code string) string {

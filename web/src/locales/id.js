@@ -751,4 +751,9 @@ export default {
   "game.exitConfirmBody": "Kamu akan meninggalkan ruangan dan kembali ke beranda.",
   "game.exitCancel": "Tetap di sini",
   "game.exitConfirm": "Keluar",
+  "deck.deleteConfirmTitle": "Hapus deck ini secara permanen?",
+  "deck.deleteConfirmBody": "Deck ini akan dihapus secara permanen. Apakah kamu yakin?",
+  "deck.deleteCancel": "Batal",
+  "deck.deleteConfirm": "Hapus",
+  "deck.deleteFailed": "Deck itu tidak bisa dihapus. Coba lagi.",
 };
