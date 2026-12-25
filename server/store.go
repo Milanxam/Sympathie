@@ -471,9 +471,16 @@ func (s *Store) deleteUser(user account) error {
 }
 
 func (s *Store) saveDeck(owner account, clientID, name, prompt string, cards []Card) (savedDeck, error) {
+	return s.saveDeckPreset(owner, clientID, name, prompt, "", cards)
+}
+
+func (s *Store) saveDeckPreset(owner account, clientID, name, prompt, presetID string, cards []Card) (savedDeck, error) {
 	cards, ok := cleanLibraryCards(cards)
 	if !ok {
 		return savedDeck{}, errors.New("bad cards")
+	}
+	if len(cards) > deckCardCap(s.isPremium(owner), presetID, clientID) {
+		return savedDeck{}, errDeckSize
 	}
 	name = clipRunes(strings.TrimSpace(name), 40)
 	if name == "" {

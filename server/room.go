@@ -387,6 +387,15 @@ func (r *Room) ensureHost(prefer *Client) {
 	r.hostID = ""
 }
 
+func (r *Room) trimDecks() {
+	for i := range r.decks {
+		limit := deckCardCap(r.hostPremium, r.decks[i].PresetID, r.decks[i].ID)
+		if len(r.decks[i].Cards) > limit {
+			r.decks[i].Cards = r.decks[i].Cards[:limit]
+		}
+	}
+}
+
 func (r *Room) handle(e envelope) {
 	isHost := e.client.id == r.hostID
 	switch e.msg.Type {
@@ -401,6 +410,7 @@ func (r *Room) handle(e envelope) {
 		}
 		r.hostPremium = refreshPremium(user)
 		r.maxPlayers = playerLimit(r.hostPremium)
+		r.trimDecks()
 
 	case "join":
 		name := sanitizeName(e.msg.Name)
@@ -446,11 +456,11 @@ func (r *Room) handle(e envelope) {
 			if !r.hostPremium && deckIsPremium(d) {
 				continue
 			}
-			if len(d.Cards) > maxDeckCards {
-				d.Cards = d.Cards[:maxDeckCards]
+			d.PresetID = clipRunes(strings.TrimSpace(d.PresetID), 40)
+			if limit := deckCardCap(r.hostPremium, d.PresetID, d.ID); len(d.Cards) > limit {
+				d.Cards = d.Cards[:limit]
 			}
 			d.Name = clipRunes(strings.TrimSpace(d.Name), 40)
-			d.PresetID = clipRunes(strings.TrimSpace(d.PresetID), 40)
 			d.Icon = clipRunes(strings.TrimSpace(d.Icon), 8)
 			d.Prompt = clipRunes(strings.TrimSpace(d.Prompt), 160)
 			decks = append(decks, d)

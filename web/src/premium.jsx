@@ -57,8 +57,9 @@ function PremiumSheet({ onClose }) {
   }
 
   const rows = [
-    ["premium.rowPlayers", "6", "16"],
-    ["premium.rowDecks", "3", "30"],
+    ["premium.rowPlayers", "8", "16"],
+    ["premium.rowDecks", "4", "30"],
+    ["premium.rowDeckSize", "100", "250"],
     ["premium.rowPremiumDecks", t("premium.no"), t("premium.yes")],
     ["premium.rowPins", "100", "200"],
   ];
@@ -212,12 +213,14 @@ function PremiumSheet({ onClose }) {
                   ? formatEuro(promoApplied.yearAmount, "/ year")
                   : t("premium.yearPrice")}
               </span>
+              <span className={`mt-0.5 block text-[11px] font-bold leading-tight ${plan === "year" ? "text-on-accent" : "text-muted"}`}>
+                {t("premium.yearSave")}
+              </span>
             </button>
           </div>
-          <p className="mt-2 text-center text-xs font-semibold text-muted">{t("premium.yearSave")}</p>
 
           <div className="mt-4 overflow-hidden rounded-2xl ring-1 ring-border">
-            <div className="grid grid-cols-[1.3fr_0.7fr_0.8fr] bg-surface-muted px-3 py-2 text-xs font-black uppercase tracking-wide text-soft">
+            <div className="grid grid-cols-[1.15fr_0.55fr_1.2fr] bg-surface-muted px-3 py-2 text-xs font-black uppercase tracking-wide text-soft">
               <span>{t("premium.compare")}</span>
               <span className="text-center">{t("premium.freeCol")}</span>
               <span className="text-center">{t("premium.badge")}</span>
@@ -225,12 +228,12 @@ function PremiumSheet({ onClose }) {
             {rows.map(([key, free, paid]) => (
               <div
                 key={key}
-                className="grid grid-cols-[1.3fr_0.7fr_0.8fr] items-center border-t border-border px-3 py-2.5 text-sm"
+                className="grid grid-cols-[1.15fr_0.55fr_1.2fr] items-center border-t border-border px-3 py-2.5 text-sm"
               >
                 <span className="pr-2 font-semibold leading-snug text-primary">{t(key)}</span>
                 <span className="text-center text-muted">{free}</span>
-                <span className="flex items-center justify-center gap-1 text-center font-black text-primary">
-                  <Check className="hidden h-3.5 w-3.5 text-success sm:block" />
+                <span className="flex items-center justify-center gap-1 text-center font-black leading-snug text-primary">
+                  <Check className="hidden h-3.5 w-3.5 shrink-0 text-success sm:block" />
                   {paid}
                 </span>
               </div>

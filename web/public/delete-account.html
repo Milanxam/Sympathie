@@ -24,6 +24,27 @@
         unicode-range: U+0041-005A, U+0061-007A;
       }
       .piko-text { font-family: "Melloida", system-ui, sans-serif; }
+      label { display: block; margin-top: 0.85rem; font-weight: 650; }
+      input, button {
+        width: 100%;
+        box-sizing: border-box;
+        margin-top: 0.4rem;
+        border-radius: 0.85rem;
+        border: 1px solid #d0c7be;
+        font: inherit;
+      }
+      input { padding: 0.8rem 0.9rem; background: #fff; }
+      button {
+        margin-top: 0.9rem;
+        padding: 0.8rem 0.9rem;
+        background: #8a3b2a;
+        color: #fffaf0;
+        font-weight: 750;
+        cursor: pointer;
+      }
+      button:disabled { opacity: 0.5; cursor: default; }
+      .note { color: #6b6256; }
+      [hidden] { display: none !important; }
     </style>
   </head>
   <body>
@@ -35,17 +56,32 @@
           If you created a Piko account, you can delete it and the decks
           saved on it. Playing a game does not require an account.
         </p>
-        <ol>
-          <li>Open Piko and go to the home screen.</li>
-          <li>Sign in with the email on the account.</li>
-          <li>Tap <strong>Delete account</strong>, then tap again to confirm.</li>
-        </ol>
         <p>
           Deletion cancels an active Pro subscription, then removes the
           email address, login sessions, and decks saved on that account.
           This cannot be undone. If the subscription cannot be canceled, the
           account stays until that cancel succeeds.
         </p>
+
+        <form id="signin" hidden>
+          <label>
+            Email
+            <input id="email" type="email" autocomplete="email" required />
+          </label>
+          <label id="code-label" hidden>
+            6-digit code
+            <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
+          </label>
+          <button id="signin-button" type="submit">Send a code</button>
+        </form>
+
+        <div id="ready" hidden>
+          <p id="signed-in"></p>
+          <button id="delete-button" type="button">Delete account</button>
+        </div>
+
+        <p id="status" class="note" role="status"></p>
+
         <p>
           If you cannot sign in, write to
           <a href="mailto:support@playpiko.app">support@playpiko.app</a>
@@ -54,5 +90,113 @@
         <p><a href="/privacy.html">Privacy policy</a></p>
       </div>
     </main>
+    <script>
+      const TOKEN_KEY = "sympathie.auth";
+      const api = location.hostname === "localhost" || location.hostname === "127.0.0.1"
+        ? ""
+        : "https://sympathie.onrender.com";
+      const signin = document.getElementById("signin");
+      const ready = document.getElementById("ready");
+      const status = document.getElementById("status");
+      const emailInput = document.getElementById("email");
+      const codeInput = document.getElementById("code");
+      const codeLabel = document.getElementById("code-label");
+      const signinButton = document.getElementById("signin-button");
+      const deleteButton = document.getElementById("delete-button");
+      let sent = false;
+      let confirmDelete = false;
+
+      function token() {
+        try { return localStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; }
+      }
+
+      async function call(path, options = {}) {
+        const headers = { ...(options.headers || {}) };
+        if (options.body) headers["Content-Type"] = "application/json";
+        const current = token();
+        if (current) headers.Authorization = "Bearer " + current;
+        const res = await fetch(api + path, { ...options, headers });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "request failed");
+        return data;
+      }
+
+      function showSignedIn(email) {
+        signin.hidden = true;
+        ready.hidden = false;
+        document.getElementById("signed-in").textContent = "Signed in as " + email + ".";
+      }
+
+      async function refresh() {
+        if (!token()) {
+          signin.hidden = false;
+          ready.hidden = true;
+          return;
+        }
+        try {
+          const me = await call("/auth/me");
+          if (me.email) showSignedIn(me.email);
+          else throw new Error("signed out");
+        } catch {
+          try { localStorage.removeItem(TOKEN_KEY); } catch {}
+          signin.hidden = false;
+          ready.hidden = true;
+        }
+      }
+
+      signin.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        status.textContent = "";
+        signinButton.disabled = true;
+        try {
+          if (!sent) {
+            const data = await call("/auth/request", {
+              method: "POST",
+              body: JSON.stringify({ email: emailInput.value.trim() }),
+            });
+            sent = true;
+            codeLabel.hidden = false;
+            signinButton.textContent = "Sign in";
+            status.textContent = data.devCode
+              ? "Your code is " + data.devCode
+              : "We sent a 6-digit code to that email.";
+          } else {
+            const data = await call("/auth/verify", {
+              method: "POST",
+              body: JSON.stringify({ email: emailInput.value.trim(), code: codeInput.value.trim() }),
+            });
+            localStorage.setItem(TOKEN_KEY, data.token);
+            showSignedIn(data.email || emailInput.value.trim());
+            status.textContent = "";
+          }
+        } catch {
+          status.textContent = sent ? "That code did not work. Try again." : "Could not send a code. Try again.";
+        } finally {
+          signinButton.disabled = false;
+        }
+      });
+
+      deleteButton.addEventListener("click", async () => {
+        if (!confirmDelete) {
+          confirmDelete = true;
+          deleteButton.textContent = "Delete your account and saved decks? This cannot be undone.";
+          return;
+        }
+        deleteButton.disabled = true;
+        try {
+          await call("/auth/delete", { method: "POST" });
+          localStorage.removeItem(TOKEN_KEY);
+          ready.hidden = true;
+          status.textContent = "The account is deleted.";
+        } catch {
+          confirmDelete = false;
+          deleteButton.textContent = "Delete account";
+          deleteButton.disabled = false;
+          status.textContent = "Could not delete the account. Try again.";
+        }
+      });
+
+      refresh();
+    </script>
   </body>
 </html>

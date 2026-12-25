@@ -20,6 +20,7 @@ import {
   saveDeckLibrary,
 } from "../decks.js";
 import { useI18n } from "../i18n.js";
+import { useAuth } from "../auth.js";
 import { joinUrl } from "../net.js";
 
 export default function Lobby({
@@ -33,6 +34,7 @@ export default function Lobby({
   onLeave,
 }) {
   const { t, lang } = useI18n();
+  const { premium } = useAuth();
   const [copied, setCopied] = useState(false);
   const [enlarged, setEnlarged] = useState(null);
   const players = state.players || [];
@@ -62,6 +64,13 @@ export default function Lobby({
     saveDeckLibrary(nextDecks, nextActive);
     setDecks(nextDecks, nextActive);
   }
+
+  useEffect(() => {
+    if (!isHost || !decks) return;
+    setDecks(decks, activeDeckId);
+    // Resend the library after Premium changes, so the room uses the new card limit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [premium]);
 
   useEffect(() => {
     if (!isHost || !decks) return;

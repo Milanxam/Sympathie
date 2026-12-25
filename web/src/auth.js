@@ -43,8 +43,8 @@ export function AuthProvider({ children }) {
   const [email, setEmail] = useState("");
   const [premium, setPremium] = useState(false);
   const [canManage, setCanManage] = useState(false);
-  const [deckLimit, setDeckLimit] = useState(3);
-  const [playerLimit, setPlayerLimit] = useState(6);
+  const [deckLimit, setDeckLimit] = useState(4);
+  const [playerLimit, setPlayerLimit] = useState(8);
   const [ratingPromptShown, setRatingPromptShown] = useState(false);
   const [ready, setReady] = useState(false);
 
@@ -52,8 +52,8 @@ export function AuthProvider({ children }) {
     setEmail(data?.email || "");
     setPremium(Boolean(data?.premium));
     setCanManage(Boolean(data?.canManage));
-    setDeckLimit(Number(data?.deckLimit) || (data?.premium ? 30 : 3));
-    setPlayerLimit(Number(data?.playerLimit) || (data?.premium ? 16 : 6));
+    setDeckLimit(Number(data?.deckLimit) || (data?.premium ? 30 : 4));
+    setPlayerLimit(Number(data?.playerLimit) || (data?.premium ? 16 : 8));
     setRatingPromptShown(Boolean(data?.ratingPromptShown));
   }, []);
 
@@ -172,6 +172,7 @@ export function AuthProvider({ children }) {
           id: deck.id || "",
           name: deck.name,
           prompt: deck.prompt || "",
+          presetId: deck.presetId || "",
           cards: deck.cards,
         }),
       }),

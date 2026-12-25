@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Link2, Share2 } from "lucide-react";
+import { Check, Share2 } from "lucide-react";
 import { getCssColor } from "../theme.js";
 import { useI18n } from "../i18n.js";
 
@@ -20,10 +20,23 @@ export default function JoinQR({ url, code }) {
   const [open, setOpen] = useState(false);
   const [fg, setFg] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
-  const canNativeShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+  const [sharing, setSharing] = useState(false);
+  const bannerRef = useRef(null);
 
   useEffect(() => {
     setFg(getCssColor("--color-text") || "#2b271b");
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    bannerFile()
+      .then((file) => {
+        if (!cancelled) bannerRef.current = file;
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -65,15 +78,42 @@ export default function JoinQR({ url, code }) {
     }
   }
 
-  async function shareNative() {
+  async function bannerFile() {
+    const res = await fetch("/og-banner.png");
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    return new File([blob], "sympathie.png", { type: blob.type || "image/png" });
+  }
+
+  async function shareInvite() {
+    if (sharing) return;
+    setSharing(true);
+    const title = t("qr.shareTitle");
+    const text = `${shareText(t, code, url)}\n${url}`;
     try {
-      await navigator.share({
-        title: t("qr.shareTitle"),
-        text: shareText(t, code, url),
-        url,
-      });
+      const file = bannerRef.current;
+      if (file && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ title, text, files: [file] });
+        return;
+      }
+      if (typeof navigator.share === "function") {
+        await navigator.share({ title, text, url });
+        return;
+      }
+      await copyLink();
     } catch (err) {
-      if (err?.name !== "AbortError") await copyLink();
+      if (err?.name === "AbortError") return;
+      try {
+        if (typeof navigator.share === "function") {
+          await navigator.share({ title, text, url });
+          return;
+        }
+      } catch (retryErr) {
+        if (retryErr?.name === "AbortError") return;
+      }
+      await copyLink();
+    } finally {
+      setSharing(false);
     }
   }
 
@@ -113,7 +153,7 @@ export default function JoinQR({ url, code }) {
       : null;
 
   const shareBtn =
-    "flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-surface-muted px-3 py-2 text-xs font-bold text-primary ring-1 ring-border transition active:scale-95";
+    "mx-auto mt-3 flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-surface-muted px-4 py-2 text-xs font-bold text-primary ring-1 ring-border transition active:scale-95 disabled:opacity-60";
 
   return (
     <>
@@ -131,24 +171,23 @@ export default function JoinQR({ url, code }) {
         </span>
       </button>
 
-      <div className="mt-3 flex w-full flex-wrap items-stretch justify-center gap-2">
-        {canNativeShare && (
-          <button type="button" onClick={shareNative} className={shareBtn}>
+      <button
+        type="button"
+        onClick={shareInvite}
+        disabled={sharing}
+        aria-live="polite"
+        className={shareBtn}
+      >
+        {linkCopied ? (
+          <>
+            <Check className="h-4 w-4 text-success" /> {t("qr.linkCopied")}
+          </>
+        ) : (
+          <>
             <Share2 className="h-4 w-4" /> {t("qr.shareMore")}
-          </button>
+          </>
         )}
-        <button type="button" onClick={copyLink} aria-live="polite" className={shareBtn}>
-          {linkCopied ? (
-            <>
-              <Check className="h-4 w-4 text-success" /> {t("qr.linkCopied")}
-            </>
-          ) : (
-            <>
-              <Link2 className="h-4 w-4" /> {t("qr.copyLink")}
-            </>
-          )}
-        </button>
-      </div>
+      </button>
       {overlay}
     </>
   );

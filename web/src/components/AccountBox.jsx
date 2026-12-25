@@ -8,7 +8,7 @@ import { usePremiumSheet } from "../premium.jsx";
 // configured, the code is shown here. On the deployed site it is emailed.
 export default function AccountBox({ quiet = false, bare = false }) {
   const { t } = useI18n();
-  const { email, premium, canManage, playerLimit, deckLimit, requestCode, verify, logout, deleteAccount, openPortal } = useAuth();
+  const { email, premium, canManage, playerLimit, deckLimit, requestCode, verify, logout, openPortal } = useAuth();
   const { openPremium } = usePremiumSheet();
   const { premiumEnabled } = useFeatures();
   const [payError, setPayError] = useState("");
@@ -18,7 +18,6 @@ export default function AccountBox({ quiet = false, bare = false }) {
   const [devCode, setDevCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   async function send(event) {
     event?.preventDefault();
@@ -49,30 +48,17 @@ export default function AccountBox({ quiet = false, bare = false }) {
     }
   }
 
-  async function removeAccount() {
-    if (!confirmDelete) {
-      setConfirmDelete(true);
-      return;
-    }
-    setBusy(true);
-    setError("");
-    try {
-      await deleteAccount();
-    } catch {
-      setError(t("account.deleteFailed"));
-      setConfirmDelete(false);
-    } finally {
-      setBusy(false);
-    }
-  }
-
   if (email) {
     return (
       <div
         className={
           quiet
-            ? "flex flex-col gap-1 rounded-2xl bg-surface-muted px-2.5 py-1.5 text-center"
-            : "flex flex-col gap-1 rounded-2xl bg-surface px-2.5 py-1.5 text-center"
+            ? `flex flex-col gap-1 rounded-2xl bg-surface-muted px-2.5 py-1.5 text-center ${
+                premium ? "ring-2 ring-[var(--color-accent)]" : ""
+              }`
+            : `flex flex-col gap-1 rounded-2xl bg-surface px-2.5 py-1.5 text-center ${
+                premium ? "ring-2 ring-[var(--color-accent)]" : ""
+              }`
         }
       >
         <p className="w-full truncate text-center text-[13px] font-semibold leading-tight text-primary">
@@ -96,7 +82,9 @@ export default function AccountBox({ quiet = false, bare = false }) {
                 setPayError(t("premium.portalFailed"));
               }
             }}
-            className="min-h-0 w-full rounded-xl bg-surface px-3 py-1.5 text-[13px] font-bold text-primary ring-1 ring-border"
+            className={`text-xs font-semibold text-muted underline-offset-2 hover:underline ${
+              quiet ? "self-start" : "mx-auto"
+            }`}
           >
             {t("premium.manage")}
           </button>
@@ -121,14 +109,6 @@ export default function AccountBox({ quiet = false, bare = false }) {
           >
             {t("account.logout")}
           </span>
-          <button
-            type="button"
-            onClick={removeAccount}
-            disabled={busy}
-            className="delete-account-plain"
-          >
-            {confirmDelete ? t("account.deleteConfirm") : t("account.deleteAccount")}
-          </button>
         </div>
         {premiumEnabled && !premium && (
           <button

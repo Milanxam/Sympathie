@@ -24,15 +24,17 @@ export default function PinterestBoard({ onCreate, disabled, embedded }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [count, setCount] = useState(PIN_COUNT_DEFAULT);
+  const needsPremium = premiumEnabled && !premium && count > PIN_COUNT_FREE;
 
   async function submit(event) {
     event?.preventDefault();
     const url = link.trim();
-    if (!url || busy || disabled) return;
-    if (premiumEnabled && !premium && count > PIN_COUNT_FREE) {
+    if (busy || disabled) return;
+    if (needsPremium) {
       openPremium();
       return;
     }
+    if (!url) return;
     setBusy(true);
     setError("");
     try {
@@ -63,11 +65,11 @@ export default function PinterestBoard({ onCreate, disabled, embedded }) {
       <PinCountSlider value={count} onChange={setCount} disabled={disabled || busy} />
       <button
         type="submit"
-        disabled={disabled || busy || !link.trim()}
-        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-surface py-2.5 text-sm font-bold text-primary ring-1 ring-border disabled:opacity-50"
+        disabled={disabled || busy || (!needsPremium && !link.trim())}
+        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-surface px-3 py-2.5 text-center text-sm font-bold text-primary ring-1 ring-border disabled:opacity-50"
       >
-        <Link2 className="h-4 w-4" />
-        {busy ? t("pin.boardWorking") : t("pin.boardAdd")}
+        {needsPremium ? null : <Link2 className="h-4 w-4" />}
+        {busy ? t("pin.boardWorking") : needsPremium ? t("pin.needPremium") : t("pin.boardAdd")}
       </button>
       {error && (
         <p role="alert" className="mt-2 text-sm text-[var(--color-danger)]">
