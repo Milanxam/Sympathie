@@ -31,8 +31,8 @@
   --color-text-faint: #665e44;
   --color-accent: #eccd85;
   --color-accent-hover: #d4b06a;
-  --color-see-pro: #e4d0a0;
-  --color-see-pro-hover: #d4c08c;
+  --color-see-pro: #e8dcc4;
+  --color-see-pro-hover: #dccfb4;
   --color-accent-text: #6e5520;
   --color-accent-soft: #f5e6c4;
   --color-accent-dark: #d0c7be;
@@ -143,7 +143,7 @@ button {
   background: none;
   box-shadow: none;
   color: #6b6b6b;
-  font-size: 0.875rem;
+  font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.25;
   text-align: center;
@@ -158,7 +158,7 @@ button {
   opacity: 0.5;
 }
 
-/* See Pro uses a quieter yellow than Host a game and Join a game. */
+/* See Pro uses a pale, less saturated yellow than Host a game and Join a game. */
 .see-pro-button {
   background-color: var(--color-see-pro);
 }
