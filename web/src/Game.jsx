@@ -97,7 +97,15 @@ export default function Game({ code, name, playerId, onLeave }) {
   const [joinSlow, setJoinSlow] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
   const [rateAfterLeave, setRateAfterLeave] = useState(false);
-  const finishedRound = useRef(false);
+  // Round whose results show has fully finished. The drumroll and the
+  // card-by-card reveal do not count, and neither does the game merely ending.
+  const revealedRound = useRef(0);
+  const gameResultsFinished = useRef(false);
+  const roundRef = useRef(0);
+  // Keep the round current during render. The reveal screen reports that its
+  // results are finished from a child effect, which runs before this screen's
+  // effects.
+  roundRef.current = state?.round || 0;
 
   useEffect(() => {
     if (state || roomFull) {
@@ -109,14 +117,22 @@ export default function Game({ code, name, playerId, onLeave }) {
   }, [state, roomFull]);
 
   useEffect(() => {
-    // A round counts as finished only when its results are showing, or when a
-    // later round has already started. Choosing a prompt, starting the round,
-    // or locking in an order is not enough. Ending the game before results
-    // does not count either.
-    if (state?.phase === "reveal" || (state?.round || 0) > 1) {
-      finishedRound.current = true;
+    // The game's results count as finished only after the last round's reveal
+    // has fully played and the room is on the final results. Reaching that
+    // screen does not open the rating prompt. Leaving does, and so does
+    // leaving the lobby later in the same visit if the room is back there.
+    if (
+      state?.phase === "gameOver" &&
+      revealedRound.current > 0 &&
+      revealedRound.current === state.round
+    ) {
+      gameResultsFinished.current = true;
     }
   }, [state]);
+
+  function markResultsFinished() {
+    if (roundRef.current > 0) revealedRound.current = roundRef.current;
+  }
 
   useEffect(() => {
     if (email) game.identify();
@@ -127,8 +143,18 @@ export default function Game({ code, name, playerId, onLeave }) {
   function handleLeave() {
     setConfirmExit(false);
     game.leave();
+    const finishedThisGame =
+      gameResultsFinished.current ||
+      (state?.phase === "gameOver" &&
+        revealedRound.current > 0 &&
+        revealedRound.current === state.round);
+    // Play again starts another round in the same room. Do not open the prompt
+    // while that later drumroll or results reveal is still running.
+    const revealStillRunning =
+      state?.phase === "reveal" && revealedRound.current !== state.round;
+    const resultsReady = finishedThisGame && !revealStillRunning;
     const firstGame =
-      finishedRound.current &&
+      resultsReady &&
       shouldShowFirstGameRating({ email, ready, ratingPromptShown });
     if (firstGame) {
       markGuestRatingPromptShown();
@@ -193,7 +219,12 @@ export default function Game({ code, name, playerId, onLeave }) {
     );
   }
 
-  const shared = { ...game, code, onLeave: () => setConfirmExit(true) };
+  const shared = {
+    ...game,
+    code,
+    onLeave: () => setConfirmExit(true),
+    onResultsFinished: markResultsFinished,
+  };
 
   let screen;
   switch (state.phase) {

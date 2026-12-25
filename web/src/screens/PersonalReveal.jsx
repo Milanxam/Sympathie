@@ -45,8 +45,17 @@ export default function PersonalReveal({
   isHost,
   callOut,
   resolveCallout,
+  onResultsFinished,
 }) {
   const { t } = useI18n();
+  const finishedRef = useRef(onResultsFinished);
+  finishedRef.current = onResultsFinished;
+
+  useEffect(() => {
+    // Compare mode shows every order at once, so its results are finished
+    // as soon as this screen is up.
+    finishedRef.current?.();
+  }, []);
   const [enlarged, setEnlarged] = useState(null);
   const players = state.players || [];
   const lockedIn = state.lockedIn || {};

@@ -82,6 +82,7 @@ function ClassicReveal({
   isHost,
   callOut,
   resolveCallout,
+  onResultsFinished,
 }) {
   const { t } = useI18n();
   const [enlarged, setEnlarged] = useState(null);
@@ -172,6 +173,14 @@ function ClassicReveal({
   const total = winnerAt + 1;
   const [step, setStep] = useState(0);
   const done = step >= total;
+  const finishedRef = useRef(onResultsFinished);
+  finishedRef.current = onResultsFinished;
+
+  useEffect(() => {
+    // Drumroll is step 0. The round's results are finished only when the show
+    // has played through, or the player skipped to the end.
+    if (done) finishedRef.current?.();
+  }, [done]);
 
   useEffect(() => {
     if (step >= total) return undefined;
