@@ -749,4 +749,9 @@ export default {
   "game.exitConfirmBody": "Вы покинете комнату и вернётесь на главную.",
   "game.exitCancel": "Остаться",
   "game.exitConfirm": "Выйти",
+  "deck.deleteConfirmTitle": "Удалить эту колоду навсегда?",
+  "deck.deleteConfirmBody": "Эта колода будет удалена навсегда. Вы уверены?",
+  "deck.deleteCancel": "Отмена",
+  "deck.deleteConfirm": "Удалить",
+  "deck.deleteFailed": "Не удалось удалить колоду. Попробуйте ещё раз.",
 };

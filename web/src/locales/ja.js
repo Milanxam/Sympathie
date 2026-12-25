@@ -749,4 +749,9 @@ export default {
   "game.exitConfirmBody": "部屋を出てホームに戻ります。",
   "game.exitCancel": "残る",
   "game.exitConfirm": "出る",
+  "deck.deleteConfirmTitle": "このデッキを完全に削除しますか？",
+  "deck.deleteConfirmBody": "このデッキは完全に削除されます。よろしいですか？",
+  "deck.deleteCancel": "キャンセル",
+  "deck.deleteConfirm": "削除",
+  "deck.deleteFailed": "デッキを削除できませんでした。もう一度お試しください。",
 };

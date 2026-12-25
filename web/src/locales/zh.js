@@ -749,4 +749,9 @@ export default {
   "game.exitConfirmBody": "你会离开房间并回到首页。",
   "game.exitCancel": "留下",
   "game.exitConfirm": "离开",
+  "deck.deleteConfirmTitle": "永久删除这个牌组？",
+  "deck.deleteConfirmBody": "这个牌组将被永久删除。确定吗？",
+  "deck.deleteCancel": "取消",
+  "deck.deleteConfirm": "删除",
+  "deck.deleteFailed": "无法删除该牌组。请再试一次。",
 };
