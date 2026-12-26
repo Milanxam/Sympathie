@@ -773,20 +773,16 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
           {uploadError}
         </p>
       )}
-      {email ? (
-        <AccountBox />
-      ) : (
-        <AddPanel
-          id="account"
-          tone="#f8f3e9"
-          open={addOpen}
-          setOpen={setAddOpen}
-          icon={<UserRound className="h-4 w-4" />}
-          label={t("account.compact")}
-        >
-          <AccountBox bare />
-        </AddPanel>
-      )}
+      <AddPanel
+        id="account"
+        tone="#f8f3e9"
+        open={addOpen}
+        setOpen={setAddOpen}
+        icon={<UserRound className="h-4 w-4" />}
+        label={email ? t("account.manage") : t("account.compact")}
+      >
+        <AccountBox bare />
+      </AddPanel>
     </div>
     {pendingDelete &&
       createPortal(

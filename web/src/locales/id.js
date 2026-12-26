@@ -301,6 +301,7 @@ export default {
   "account.login": "Masuk",
   "account.logout": "Keluar",
   "account.open": "Masuk atau buat akun",
+  "account.manage": "Kelola akun",
   "account.close": "Tutup",
   "account.signedIn": "Masuk sebagai {email}",
   "account.sent": "Sebuah email telah dikirim. Masukkan kode di bawah ini. Masa berlakunya habis dalam 10 menit.",

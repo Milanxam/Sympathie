@@ -301,6 +301,7 @@ export default {
   "account.login": "เข้าสู่ระบบ",
   "account.logout": "ออกจากระบบ",
   "account.open": "เข้าสู่ระบบหรือสร้างบัญชี",
+  "account.manage": "จัดการบัญชี",
   "account.close": "ปิด",
   "account.signedIn": "ลงชื่อเข้าใช้ด้วย {email}",
   "account.sent": "ส่งอีเมลแล้ว ใส่รหัสด้านล่าง มันจะหมดอายุใน 10 นาที",

@@ -301,6 +301,7 @@ export default {
   "account.login": "Inloggen",
   "account.logout": "Uitloggen",
   "account.open": "Inloggen of account maken",
+  "account.manage": "Account beheren",
   "account.close": "Sluiten",
   "account.signedIn": "Ingelogd als {email}",
   "account.sent": "Er is een e-mail verstuurd. Vul de code hieronder in. Die verloopt over 10 minuten.",

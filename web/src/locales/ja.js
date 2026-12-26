@@ -301,6 +301,7 @@ export default {
   "account.login": "ログイン",
   "account.logout": "ログアウト",
   "account.open": "ログインするかアカウントを作成してください",
+  "account.manage": "アカウントを管理",
   "account.close": "閉じる",
   "account.signedIn": "{email} としてサインインしています",
   "account.sent": "メールが送信されました。以下のコードを入力してください。有効期限は 10 分です。",

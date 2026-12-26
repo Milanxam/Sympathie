@@ -301,6 +301,7 @@ export default {
   "account.login": "登录",
   "account.logout": "退出",
   "account.open": "登录或创建帐户",
+  "account.manage": "管理帐户",
   "account.close": "关闭",
   "account.signedIn": "登录身份为{email}",
   "account.sent": "一封电子邮件已发送。输入下面的代码。 10 分钟后就会过期。",

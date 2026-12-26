@@ -301,6 +301,7 @@ export default {
   "account.login": "Zaloguj się",
   "account.logout": "Wyloguj się",
   "account.open": "Zaloguj się lub utwórz konto",
+  "account.manage": "Zarządzaj kontem",
   "account.close": "Zamknij",
   "account.signedIn": "Zalogowano jako {email}",
   "account.sent": "Wysłano e-mail. Wpisz kod poniżej. Wygasa za 10 minut.",

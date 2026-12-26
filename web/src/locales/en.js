@@ -313,6 +313,7 @@ export default {
   "account.login": "Log in",
   "account.logout": "Log out",
   "account.open": "Log in or create an account",
+  "account.manage": "Manage account",
   "account.close": "Close",
   "account.signedIn": "Signed in as {email}",
   "account.sent": "An email was sent. Enter the code below. It expires in 10 minutes.",

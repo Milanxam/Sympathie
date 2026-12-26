@@ -301,6 +301,7 @@ export default {
   "account.login": "Giriş yapmak",
   "account.logout": "Oturumu kapat",
   "account.open": "Giriş yapın veya bir hesap oluşturun",
+  "account.manage": "Hesabı yönet",
   "account.close": "Kapat",
   "account.signedIn": "{email} olarak oturum açıldı",
   "account.sent": "Bir e-posta gönderildi. Aşağıdaki kodu girin. 10 dakika içinde sona eriyor.",
