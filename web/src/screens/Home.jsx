@@ -35,7 +35,8 @@ function AccountEntry() {
       onToggle={() => setOpen((current) => !current)}
       icon={<UserRound className="h-4 w-4" />}
       label={email ? t("account.manage") : t("account.open")}
-      tone="#f8f3e9"
+      tone="var(--color-surface-muted)"
+      className="!rounded-2xl shadow-sm ring-1 ring-border"
     >
       <AccountBox bare />
     </SlidePanel>

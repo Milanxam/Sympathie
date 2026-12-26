@@ -2,9 +2,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 
 // Same paper slide-down used by the lobby create and account sections.
-export default function SlidePanel({ open, onToggle, icon, label, tone, children }) {
+export default function SlidePanel({ open, onToggle, icon, label, tone, className = "", children }) {
   return (
-    <div className="paper rounded-xl text-primary" style={{ "--paper": tone || "var(--color-surface)" }}>
+    <div className={`paper rounded-xl text-primary ${className}`} style={{ "--paper": tone || "var(--color-surface)" }}>
       <button
         type="button"
         aria-expanded={open}
