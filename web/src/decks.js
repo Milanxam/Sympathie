@@ -23,7 +23,7 @@ export function shuffle(arr) {
 }
 
 export function drawCards(deck, n = 5) {
-  return shuffle(deck?.cards || []).slice(0, n).map(withEmoji);
+  return shuffle(deck?.cards || []).slice(0, n);
 }
 
 export const PEOPLE_DECK_ID = "lobby-people";
@@ -77,7 +77,7 @@ export function createDeckDealer(deck) {
       blocked.add(key);
       seen.add(key);
     }
-    return out.map(withEmoji);
+    return out;
   }
 
   return {
@@ -479,91 +479,6 @@ const SCENARIOS = [
   },
 ];
 
-// Keyword → emoji, English and German. First match wins, so specific words
-// come before general ones.
-const EMOJI_HINTS = [
-  [["win", "won", "winner", "champion", "gewinn", "sieg", "pokal", "trophy"], "🏆"],
-  [["birthday", "geburtstag", "cake", "kuchen", "torte"], "🎂"],
-  [["gift", "present", "geschenk"], "🎁"],
-  [["party", "celebrat", "feier", "fest"], "🎉"],
-  [["money", "cash", "rich", "geld", "reich", "salary", "gehalt", "lohn"], "💰"],
-  [["pizza"], "🍕"],
-  [["burger"], "🍔"],
-  [["coffee", "kaffee"], "☕"],
-  [["cook", "kochen", "bake", "backen", "kitchen", "küche"], "🍳"],
-  [["eat", "dinner", "lunch", "essen", "food", "hungry", "hunger"], "🍽️"],
-  [["drink", "beer", "bier", "wine", "wein", "cocktail"], "🍹"],
-  [["ice cream", "eis"], "🍦"],
-  [["chocolate", "schoko"], "🍫"],
-  [["late", "spät", "clock", "uhr", "deadline"], "⏰"],
-  [["rain", "regen", "storm", "sturm"], "🌧️"],
-  [["snow", "schnee", "winter", "cold", "kalt"], "❄️"],
-  [["sun", "sonne", "summer", "sommer", "hot", "heiß", "heiss"], "☀️"],
-  [["beach", "strand", "sea", "meer", "ocean"], "🏖️"],
-  [["holiday", "vacation", "urlaub", "ferien", "trip", "reise", "travel"], "✈️"],
-  [["train", "zug", "bahn"], "🚆"],
-  [["car", "auto", "drive", "fahren", "traffic", "stau"], "🚗"],
-  [["bike", "fahrrad", "cycle"], "🚲"],
-  [["lost", "verlauf", "verirr", "map", "karte"], "🧭"],
-  [["phone", "handy", "smartphone", "battery", "akku"], "📱"],
-  [["power", "strom", "electric"], "🔌"],
-  [["lock", "schloss", "schlüssel", "key", "ausgesperrt"], "🔑"],
-  [["cancel", "absag", "ausfall", "fallen aus"], "❌"],
-  [["argu", "fight", "streit", "angry", "wut", "ärger"], "💢"],
-  [["silence", "stille", "awkward", "peinlich", "embarrass"], "😬"],
-  [["laugh", "lachen", "funny", "lustig", "joke", "witz"], "😂"],
-  [["cry", "weinen", "sad", "traurig", "tears", "träne"], "😢"],
-  [["love", "liebe", "date", "kiss", "kuss", "romantic"], "❤️"],
-  [["friend", "freund", "together", "zusammen", "hug", "umarm"], "🤗"],
-  [["help", "hilf", "support", "unterstütz"], "🤝"],
-  [["visit", "besuch", "guest", "gast", "door", "tür"], "🚪"],
-  [["news", "nachricht", "neuigkeit", "newspaper", "zeitung"], "📰"],
-  [["surprise", "überrasch"], "🎊"],
-  [["sleep", "schlaf", "nap", "bed", "bett", "tired", "müde"], "😴"],
-  [["free day", "freier tag", "day off", "relax", "entspann", "chill"], "🌴"],
-  [["work", "arbeit", "job", "office", "büro", "boss", "chef"], "💼"],
-  [["school", "schule", "exam", "prüfung", "test", "study", "lernen", "homework"], "📚"],
-  [["book", "buch", "read", "lesen"], "📖"],
-  [["movie", "film", "cinema", "kino"], "🎬"],
-  [["music", "musik", "song", "concert", "konzert", "sing"], "🎵"],
-  [["game", "spiel", "gaming", "play", "zocken"], "🎮"],
-  [["sport", "gym", "fitness", "run", "laufen", "football", "fußball", "soccer"], "⚽"],
-  [["hike", "wander", "mountain", "berg", "walk", "spazier"], "🥾"],
-  [["shop", "einkauf", "kaufen", "buy"], "🛍️"],
-  [["clean", "putzen", "aufräum", "chore", "haushalt", "wash", "wasch"], "🧹"],
-  [["spill", "verschütt", "kleckern", "mess"], "🫗"],
-  [["plan", "pläne", "goal", "ziel", "idea", "idee"], "✅"],
-  [["health", "gesund", "doctor", "arzt", "sick", "krank"], "🩺"],
-  [["dog", "hund"], "🐶"],
-  [["cat", "katze"], "🐱"],
-  [["baby", "kind", "child"], "👶"],
-  [["flower", "blume", "garden", "garten"], "🌷"],
-  [["star", "stern", "wish", "wunsch", "dream", "traum"], "⭐"],
-  [["fear", "angst", "scary", "gruselig", "spider", "spinne"], "😱"],
-  [["luck", "glück", "lucky"], "🍀"],
-  [["secret", "geheimnis"], "🤫"],
-  [["time", "zeit", "wait", "warten"], "⏳"],
-];
-
-const EMOJI_FALLBACKS = ["✨", "🌟", "💫", "🎈", "🧩", "🎯", "🪄", "🌈"];
-
-/** Picks a fitting emoji for a card's text, with a stable fallback for unknown words. */
-export function suggestEmoji(label) {
-  const text = String(label || "").toLowerCase();
-  for (const [keys, emoji] of EMOJI_HINTS) {
-    if (keys.some((key) => text.includes(key))) return emoji;
-  }
-  let hash = 0;
-  for (let i = 0; i < text.length; i += 1) hash = (hash * 31 + text.charCodeAt(i)) | 0;
-  return EMOJI_FALLBACKS[Math.abs(hash) % EMOJI_FALLBACKS.length];
-}
-
-/** Makes sure every emoji card has an emoji; photo cards are left alone. */
-export function withEmoji(card) {
-  if (!card || card.type === "image" || card.emoji) return card;
-  return { ...card, emoji: suggestEmoji(card.label) };
-}
-
 const UK_NATION_NAMES = {
   "GB-ENG": { en: "England", de: "England" },
   "GB-SCT": { en: "Scotland", de: "Schottland" },
@@ -637,17 +552,19 @@ function premadeKey(deck) {
   return scenarioIdForDeck(deck);
 }
 
-/** The icon shown next to a deck: its own, a scenario deck's by name, or a fallback by content. */
+/** The icon shown next to a deck. Custom decks keep no icon unless one was saved. */
 export function deckIcon(deck) {
-  if (!deck) return "🃏";
+  if (!deck) return "";
   if (deck.icon) return deck.icon;
-  for (const scenario of SCENARIOS) {
-    if (scenario.name.includes(deck.name)) return scenario.icon;
-  }
   if (deck.id === "animals") return "🐾";
   if (deck.id === PEOPLE_DECK_ID) return "👥";
-  if ((deck.cards || []).some((c) => c.type === "image")) return "🖼️";
-  return "🃏";
+  const presetId = typeof deck.presetId === "string" ? deck.presetId : "";
+  if (presetId) {
+    const scenario = SCENARIOS.find((item) => item.id === presetId);
+    if (scenario?.icon) return scenario.icon;
+  }
+  const byId = SCENARIOS.find((item) => item.id === deck.id);
+  return byId?.icon || "";
 }
 
 export function emojiDeckPresets(lang) {
@@ -852,7 +769,11 @@ const DECK_LIBRARY_KEY = "sympathie.decks";
 
 function validCard(card) {
   if (!card || typeof card.id !== "string") return false;
-  if (card.type === "emoji") return typeof card.emoji === "string";
+  if (card.type === "emoji") {
+    const emoji = typeof card.emoji === "string" ? card.emoji : "";
+    const label = typeof card.label === "string" ? card.label : "";
+    return Boolean(emoji || label);
+  }
   if (card.type === "image") return typeof card.src === "string" && card.src.length > 0;
   return false;
 }
