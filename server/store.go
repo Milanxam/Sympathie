@@ -427,6 +427,19 @@ func (s *Store) userByStripe(customerID, subscriptionID string) (account, error)
 	return account{}, err
 }
 
+func (s *Store) accountStats() (accounts int, paying int, sessions int, err error) {
+	if err = s.db.QueryRow(`SELECT COUNT(*) FROM users`).Scan(&accounts); err != nil {
+		return 0, 0, 0, err
+	}
+	if err = s.db.QueryRow(`SELECT COUNT(*) FROM users WHERE premium=1`).Scan(&paying); err != nil {
+		return 0, 0, 0, err
+	}
+	if err = s.db.QueryRow(`SELECT COUNT(*) FROM sessions WHERE expires_at>?`, time.Now().Unix()).Scan(&sessions); err != nil {
+		return 0, 0, 0, err
+	}
+	return accounts, paying, sessions, nil
+}
+
 func (s *Store) deckCount(user account) (int, error) {
 	var n int
 	err := s.db.QueryRow(`SELECT COUNT(*) FROM decks WHERE owner_id=?`, user.ID).Scan(&n)
