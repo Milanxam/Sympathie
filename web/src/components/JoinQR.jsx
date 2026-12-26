@@ -113,7 +113,21 @@ export default function JoinQR({ url, code }) {
       : null;
 
   const shareBtn =
-    "flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-surface-muted px-3 py-2 text-xs font-bold text-primary ring-1 ring-border transition active:scale-95";
+    "flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-surface-muted px-3 py-2 text-xs font-bold text-primary ring-1 ring-border transition active:scale-95";
+
+  const copyLinkButton = (
+    <button type="button" onClick={copyLink} aria-live="polite" className={`${shareBtn} flex-1`}>
+      {linkCopied ? (
+        <>
+          <Check className="h-4 w-4 text-success" /> {t("qr.linkCopied")}
+        </>
+      ) : (
+        <>
+          <Link2 className="h-4 w-4" /> {t("qr.copyLink")}
+        </>
+      )}
+    </button>
+  );
 
   return (
     <>
@@ -131,23 +145,19 @@ export default function JoinQR({ url, code }) {
         </span>
       </button>
 
-      <div className="mt-3 flex w-full flex-wrap items-stretch justify-center gap-2">
+      {/* Phones share from one centered button; copy stays on wider screens. */}
+      <div className="mt-3 flex w-full justify-center lg:hidden">
+        <button type="button" onClick={shareNative} className={shareBtn}>
+          <Share2 className="h-4 w-4" /> {t("qr.shareMore")}
+        </button>
+      </div>
+      <div className="mt-3 hidden w-full flex-wrap items-stretch justify-center gap-2 lg:flex">
         {canNativeShare && (
-          <button type="button" onClick={shareNative} className={shareBtn}>
+          <button type="button" onClick={shareNative} className={`${shareBtn} flex-1`}>
             <Share2 className="h-4 w-4" /> {t("qr.shareMore")}
           </button>
         )}
-        <button type="button" onClick={copyLink} aria-live="polite" className={shareBtn}>
-          {linkCopied ? (
-            <>
-              <Check className="h-4 w-4 text-success" /> {t("qr.linkCopied")}
-            </>
-          ) : (
-            <>
-              <Link2 className="h-4 w-4" /> {t("qr.copyLink")}
-            </>
-          )}
-        </button>
+        {copyLinkButton}
       </div>
       {overlay}
     </>

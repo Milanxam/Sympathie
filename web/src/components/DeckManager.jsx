@@ -3,12 +3,16 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
+  BookOpen,
   Camera,
   ChevronDown,
   Check,
+  FolderOpen,
+  GitMerge,
   Link2,
   Pencil,
   Search,
+  Sparkles,
   UserRound,
   X,
 } from "lucide-react";
@@ -50,7 +54,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   const [deleteError, setDeleteError] = useState("");
   const [createdDecks, setCreatedDecks] = useState(() => loadCreatedDecks());
   const [menuDeckId, setMenuDeckId] = useState(null);
-  const [mergeSourceId, setMergeSourceId] = useState("");
+  const [mergeOpen, setMergeOpen] = useState(false);
   const fileRef = useRef(null);
   const decksRef = useRef(decks);
   decksRef.current = decks;
@@ -149,13 +153,18 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   }, [decks]);
 
   useEffect(() => {
-    if (!menuDeckId) return undefined;
+    if (!menuDeckId && !mergeOpen) return undefined;
     function close(event) {
       if (event.target.closest?.("[data-deck-menu]")) return;
+      if (event.target.closest?.("[data-merge-menu]")) return;
       setMenuDeckId(null);
+      setMergeOpen(false);
     }
     function onKey(event) {
-      if (event.key === "Escape") setMenuDeckId(null);
+      if (event.key === "Escape") {
+        setMenuDeckId(null);
+        setMergeOpen(false);
+      }
     }
     window.addEventListener("pointerdown", close);
     window.addEventListener("keydown", onKey);
@@ -163,7 +172,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       window.removeEventListener("pointerdown", close);
       window.removeEventListener("keydown", onKey);
     };
-  }, [menuDeckId]);
+  }, [menuDeckId, mergeOpen]);
 
   useEffect(() => {
     if (!email) return undefined;
@@ -357,7 +366,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   }
 
   function requestDeleteDeck(deck) {
-    if (!deck || isPeopleDeck(deck) || isPremadeDeck(deck)) return;
+    if (!deck || isPeopleDeck(deck)) return;
     setMenuDeckId(null);
     setDeleteError("");
     setPendingDelete(deck);
@@ -404,7 +413,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       .map((deck) => (deck.id === targetId ? { ...deck, cards } : deck));
     decksRef.current = next;
     commit(next, activeDeckId === sourceId ? targetId : activeDeckId);
-    setMergeSourceId("");
+    setMergeOpen(false);
   }
 
   function startLongPress(deck) {
@@ -462,7 +471,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
 
   async function confirmDeleteDeck() {
     const deck = pendingDelete;
-    if (!deck || isPeopleDeck(deck) || isPremadeDeck(deck)) {
+    if (!deck || isPeopleDeck(deck)) {
       setPendingDelete(null);
       return;
     }
@@ -473,7 +482,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     dropDeckLocally(deck);
     setPendingDelete(null);
     setDeleteBusy(false);
-    if (!email) return;
+    if (!email || isPremadeDeck(deck)) return;
     try {
       await purgeAccountDeck(deck);
     } catch {
@@ -541,48 +550,58 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       <div className="rounded-2xl bg-surface p-4 ring-1 ring-border">
         <button
           type="button"
-          onClick={() => setEditingId(null)}
+          onClick={() => {
+            setMergeOpen(false);
+            setEditingId(null);
+          }}
           className="mb-3 flex items-center gap-1 text-sm font-semibold text-soft"
         >
           <ArrowLeft className="h-4 w-4" /> {t("deck.done")}
         </button>
-        <input
-          value={editing.name}
-          onChange={(e) => renameDeck(editing.id, e.target.value)}
-          aria-label={t("deck.customName")}
-          className="mb-3 w-full rounded-xl bg-surface-muted px-3 py-2 text-lg font-bold text-primary outline-none ring-1 ring-border focus:ring-2 focus:ring-[var(--color-accent)]"
-        />
-        {decks.some((deck) => deck.id !== editing.id) && (
-          <div className="mb-3 rounded-xl bg-surface-muted p-3 ring-1 ring-border">
-            <p className="mb-2 text-center text-sm font-bold text-primary">{t("deck.merge")}</p>
-            <label className="mb-2 block">
-              <span className="sr-only">{t("deck.mergePick")}</span>
-              <select
-                value={mergeSourceId}
-                onChange={(e) => setMergeSourceId(e.target.value)}
-                aria-label={t("deck.mergePick")}
-                className="min-h-11 w-full rounded-xl bg-surface px-3 text-sm font-semibold text-primary outline-none ring-1 ring-border"
+        <div className="relative mb-3 flex items-stretch gap-2">
+          <input
+            value={editing.name}
+            onChange={(e) => renameDeck(editing.id, e.target.value)}
+            aria-label={t("deck.customName")}
+            className="min-w-0 flex-1 rounded-xl bg-surface-muted px-3 py-2 text-lg font-bold text-primary outline-none ring-1 ring-border focus:ring-2 focus:ring-[var(--color-accent)]"
+          />
+          {decks.some((deck) => deck.id !== editing.id) && (
+            <div className="relative shrink-0" data-merge-menu="">
+              <button
+                type="button"
+                aria-label={t("deck.merge")}
+                aria-haspopup="listbox"
+                aria-expanded={mergeOpen}
+                onClick={() => setMergeOpen((open) => !open)}
+                className="flex h-full min-h-11 w-11 items-center justify-center rounded-xl bg-surface-muted text-primary ring-1 ring-border"
               >
-                <option value="">{t("deck.mergePick")}</option>
-                {decks
-                  .filter((deck) => deck.id !== editing.id)
-                  .map((deck) => (
-                    <option key={deck.id} value={deck.id}>
-                      {deck.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <button
-              type="button"
-              disabled={!mergeSourceId}
-              onClick={() => mergeDecks(editing.id, mergeSourceId)}
-              className="min-h-11 w-full rounded-xl bg-surface text-sm font-bold text-primary ring-1 ring-border disabled:opacity-50"
-            >
-              {t("deck.mergeAction")}
-            </button>
-          </div>
-        )}
+                <GitMerge className="h-4 w-4" />
+              </button>
+              {mergeOpen && (
+                <div
+                  role="listbox"
+                  aria-label={t("deck.mergePick")}
+                  className="absolute right-0 z-40 mt-1 min-w-44 overflow-hidden rounded-xl bg-surface py-1 shadow-lg ring-1 ring-border"
+                >
+                  <p className="px-3 py-2 text-xs font-bold text-muted">{t("deck.mergePick")}</p>
+                  {decks
+                    .filter((deck) => deck.id !== editing.id)
+                    .map((deck) => (
+                      <button
+                        key={deck.id}
+                        type="button"
+                        role="option"
+                        onClick={() => mergeDecks(editing.id, deck.id)}
+                        className="flex min-h-11 w-full items-center px-3 text-left text-sm font-bold text-primary"
+                      >
+                        {deck.name}
+                      </button>
+                    ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         {isPhoto && (
           <>
@@ -778,8 +797,8 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                   <span className="min-w-0 flex-1 truncate font-semibold text-primary">{d.name}</span>
                   <span className="shrink-0 text-xs text-muted">{d.cards.length}</span>
                 </button>
-                {isCustomDeck(d) ? (
-                  <div className="relative" data-deck-menu="">
+                {!isPeopleDeck(d) && (
+                  <div className="relative flex shrink-0 items-center" data-deck-menu="">
                     <button
                       type="button"
                       aria-label={t("deck.menu")}
@@ -790,17 +809,26 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                     >
                       <Pencil className="h-4 w-4" />
                     </button>
+                    <button
+                      type="button"
+                      aria-label={`${t("deck.remove")} ${d.name}`}
+                      data-deck-remove={d.id}
+                      onClick={() => removeDeckFromGame(d)}
+                      className="flex h-11 w-8 touch-manipulation items-center justify-center rounded-lg text-soft active:bg-surface-muted"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
                     {menuDeckId === d.id && (
                       <div
                         role="menu"
-                        className="absolute right-0 z-40 mt-1 min-w-36 overflow-hidden rounded-xl bg-surface py-1 shadow-lg ring-1 ring-border"
+                        className="absolute right-0 top-full z-40 mt-1 min-w-36 overflow-hidden rounded-xl bg-surface py-1 shadow-lg ring-1 ring-border"
                       >
                         <button
                           type="button"
                           role="menuitem"
                           onClick={() => {
                             setMenuDeckId(null);
-                            setMergeSourceId("");
+                            setMergeOpen(false);
                             setEditingId(d.id);
                           }}
                           className="flex min-h-11 w-full items-center px-3 text-left text-sm font-bold text-primary"
@@ -826,17 +854,6 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                       </div>
                     )}
                   </div>
-                ) : (
-                  !isPeopleDeck(d) && (
-                    <button
-                      type="button"
-                      aria-label={t("deck.edit")}
-                      onClick={() => setEditingId(d.id)}
-                      className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg text-soft active:bg-surface-muted"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </button>
-                  )
                 )}
               </div>
               {d.cards.some((c) => c.type === "image" || c.emoji) && (
@@ -876,10 +893,10 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
         <div className="mt-5" id="my-decks">
           <AddPanel
             id="mine"
-            tone="#f8f3e9"
+            tone="var(--color-bg)"
             open={addOpen}
             setOpen={setAddOpen}
-            icon={<span aria-hidden>🗂️</span>}
+            icon={<FolderOpen className="h-4 w-4" />}
             label={t("deck.mineTitle")}
           >
             <p className="mb-3 text-center text-xs leading-relaxed text-muted">{t("deck.mineHint")}</p>
@@ -933,9 +950,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       )}
 
       <div className="mb-3 mt-5 flex items-center justify-center gap-2 text-primary">
-        <span className="text-lg leading-none" aria-hidden>
-          ✨
-        </span>
+        <Sparkles className="h-4 w-4 shrink-0 text-primary" aria-hidden />
         <h2 className="text-base font-bold">{t("deck.createTitle")}</h2>
       </div>
       <div className="flex flex-col gap-2">
@@ -944,7 +959,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
           tone="var(--color-bg)"
           open={addOpen}
           setOpen={setAddOpen}
-          icon={<span aria-hidden>📚</span>}
+          icon={<BookOpen className="h-4 w-4" />}
           label={t("deck.readyTitle")}
         >
           <p className="mb-3 text-center text-xs leading-relaxed text-muted">{t("deck.readyHint")}</p>
@@ -1056,11 +1071,12 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       )}
       <AddPanel
         id="account"
-        tone="#f8f3e9"
+        tone="var(--color-surface-muted)"
         open={addOpen}
         setOpen={setAddOpen}
         icon={<UserRound className="h-4 w-4" />}
         label={email ? t("account.manage") : t("account.compact")}
+        className="!rounded-2xl shadow-sm ring-1 ring-border"
       >
         <AccountBox bare />
       </AddPanel>
@@ -1441,10 +1457,10 @@ function PhotoCreate({ disabled, onCreate, t }) {
   );
 }
 
-function AddPanel({ id, open, setOpen, icon, label, tone, children }) {
+function AddPanel({ id, open, setOpen, icon, label, tone, className = "", children }) {
   const expanded = open === id;
   return (
-    <div className="paper rounded-xl text-primary" style={{ "--paper": tone || "var(--color-surface)" }}>
+    <div className={`paper rounded-xl text-primary ${className}`} style={{ "--paper": tone || "var(--color-surface)" }}>
       <button
         type="button"
         aria-expanded={expanded}
