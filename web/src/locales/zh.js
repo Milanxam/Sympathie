@@ -46,7 +46,7 @@ export default {
   "deck.label": "标签",
   "deck.empty": "还没有卡片 - 添加一些照片。",
   "deck.mineTitle": "我的套牌",
-  "deck.mineHint": "本游戏中的套牌。点击其中一个即可将其用于下一轮。",
+  "deck.mineHint": "点按套牌即可加入，再点一次即可移除。",
   "deck.createTitle": "创建新套牌",
   "deck.createHint": "来自手机、Pinterest 搜索、公共看板或表情符号组的照片。",
   "deck.readyTitle": "现成套牌",
@@ -755,4 +755,9 @@ export default {
   "deck.deleteCancel": "取消",
   "deck.deleteConfirm": "删除",
   "deck.deleteFailed": "无法删除该牌组。请再试一次。",
+  "deck.remove": "移除",
+  "deck.menu": "套牌菜单",
+  "deck.merge": "合并套牌",
+  "deck.mergePick": "选择要合并的套牌",
+  "deck.mergeAction": "合并",
 };

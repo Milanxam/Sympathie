@@ -46,7 +46,7 @@ export default {
   "deck.label": "Bezeichnung",
   "deck.empty": "Noch keine Karten – füge Fotos hinzu.",
   "deck.mineTitle": "Meine Decks",
-  "deck.mineHint": "Decks in diesem Spiel. Tippe eines an, um es für die nächste Runde zu nutzen.",
+  "deck.mineHint": "Tippe ein Deck an, um es hinzuzufügen. Tippe es erneut an, um es zu entfernen.",
   "deck.createTitle": "Neue Decks erstellen",
   "deck.createHint": "Fotos vom Handy, eine Pinterest-Suche oder eine öffentliche Pinnwand.",
   "deck.readyTitle": "Fertige Decks",
@@ -769,4 +769,9 @@ export default {
   "deck.deleteCancel": "Abbrechen",
   "deck.deleteConfirm": "Löschen",
   "deck.deleteFailed": "Das Deck konnte nicht gelöscht werden. Versuch es noch einmal.",
+  "deck.remove": "Entfernen",
+  "deck.menu": "Deck-Menü",
+  "deck.merge": "Decks zusammenführen",
+  "deck.mergePick": "Deck zum Zusammenführen wählen",
+  "deck.mergeAction": "Zusammenführen",
 };

@@ -46,7 +46,7 @@ export default {
   "deck.label": "Etiqueta",
   "deck.empty": "Aún no hay cartas — añade algunas fotos.",
   "deck.mineTitle": "Mis mazos",
-  "deck.mineHint": "Mazos en esta partida. Toca uno para usarlo en la siguiente ronda.",
+  "deck.mineHint": "Toca un mazo para añadirlo. Tócalo otra vez para quitarlo.",
   "deck.createTitle": "Crear mazos nuevos",
   "deck.createHint": "Fotos de tu teléfono, una búsqueda en Pinterest, un tablero público o un mazo de emoji.",
   "deck.readyTitle": "Mazos listos",
@@ -755,4 +755,9 @@ export default {
   "deck.deleteCancel": "Cancelar",
   "deck.deleteConfirm": "Eliminar",
   "deck.deleteFailed": "No se pudo eliminar ese mazo. Inténtalo de nuevo.",
+  "deck.remove": "Quitar",
+  "deck.menu": "Menú del mazo",
+  "deck.merge": "Combinar mazos",
+  "deck.mergePick": "Elige un mazo para combinar",
+  "deck.mergeAction": "Combinar",
 };

@@ -46,7 +46,7 @@ export default {
   "deck.label": "Etykieta",
   "deck.empty": "Nie ma jeszcze kart — dodaj kilka zdjęć.",
   "deck.mineTitle": "Moje talie",
-  "deck.mineHint": "Talie w tej grze. Stuknij jedną, by użyć jej w następnej rundzie.",
+  "deck.mineHint": "Stuknij talię, by ją dodać. Stuknij ponownie, by ją usunąć.",
   "deck.createTitle": "Utwórz nowe talie",
   "deck.createHint": "Zdjęcia z telefonu, wyszukiwanie na Pinterest, publiczna tablica albo talia emoji.",
   "deck.readyTitle": "Gotowe talie",
@@ -755,4 +755,9 @@ export default {
   "deck.deleteCancel": "Anuluj",
   "deck.deleteConfirm": "Usuń",
   "deck.deleteFailed": "Nie udało się usunąć tej talii. Spróbuj ponownie.",
+  "deck.remove": "Usuń z gry",
+  "deck.menu": "Menu talii",
+  "deck.merge": "Połącz talie",
+  "deck.mergePick": "Wybierz talię do połączenia",
+  "deck.mergeAction": "Połącz",
 };
