@@ -104,6 +104,8 @@ func OpenStore(path string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
+	_, _ = db.Exec(`CREATE INDEX IF NOT EXISTS users_stripe_customer ON users(stripe_customer)`)
+	_, _ = db.Exec(`CREATE INDEX IF NOT EXISTS users_stripe_subscription ON users(stripe_subscription)`)
 	if _, err := db.Exec(`
 		CREATE UNIQUE INDEX IF NOT EXISTS decks_owner_client
 		ON decks(owner_id, client_id)
@@ -159,6 +161,7 @@ func (s *Store) saveLoginCode(email string) (string, error) {
 		return "", err
 	}
 	hash := hashCode(salt, code)
+	now := time.Now().Unix()
 	expires := time.Now().Add(10 * time.Minute).Unix()
 	_, err = s.db.Exec(`
 		INSERT INTO login_codes (email, code_hash, salt, expires_at, attempts)
@@ -168,7 +171,7 @@ func (s *Store) saveLoginCode(email string) (string, error) {
 			salt=excluded.salt,
 			expires_at=excluded.expires_at,
 			attempts=CASE WHEN login_codes.expires_at < ? THEN 0 ELSE login_codes.attempts END
-	`, email, hash, salt, expires, time.Now().Unix())
+	`, email, hash, salt, expires, now)
 	return code, err
 }
 

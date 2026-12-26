@@ -112,10 +112,22 @@ func checkoutSessionFormAmount(user account, customerID, origin, requestedInterv
 		form.Set("customer_email", user.Email)
 	}
 	form.Set("line_items[0][quantity]", "1")
-	form.Set("line_items[0][price_data][currency]", "eur")
-	form.Set("line_items[0][price_data][unit_amount]", amount)
-	form.Set("line_items[0][price_data][recurring][interval]", interval)
-	form.Set("line_items[0][price_data][product_data][name]", "Piko Pro")
+	priceID := strings.TrimSpace(os.Getenv("STRIPE_PRICE_MONTH"))
+	listed := pikoProMonthAmount
+	if interval == "year" {
+		priceID = strings.TrimSpace(os.Getenv("STRIPE_PRICE_YEAR"))
+		listed = pikoProYearAmount
+	}
+	// A dashboard Price is the full listed charge. A promo changes the amount,
+	// so that checkout stays on the inline euro price.
+	if priceID != "" && amount == listed {
+		form.Set("line_items[0][price]", priceID)
+	} else {
+		form.Set("line_items[0][price_data][currency]", "eur")
+		form.Set("line_items[0][price_data][unit_amount]", amount)
+		form.Set("line_items[0][price_data][recurring][interval]", interval)
+		form.Set("line_items[0][price_data][product_data][name]", "Piko Pro")
+	}
 	return form
 }
 
