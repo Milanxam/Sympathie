@@ -8,21 +8,20 @@ import {
   Check,
   Link2,
   Pencil,
-  GripVertical,
   Search,
   Trash2,
   UserRound,
   X,
 } from "lucide-react";
 import { DECK_CARD_FREE, PEOPLE_DECK_ID, deckCardLimit, deckPlayable, emojiDeckPresets, isPeopleDeck, isPremadeDeck, newCardId, newId, peopleDeckFromPlayers, promptSuggestions, scenarioDeckPresets, scenarioIdForDeck } from "../decks.js";
-import { assignTones, deckToneOrder, swatchInk, swatches } from "../theme.js";
+import { assignTones, deckToneOrder, swatches } from "../theme.js";
 import { useI18n } from "../i18n.js";
 import { uploadImage, resolveSrc, importSearchedImage, searchBoard } from "../net.js";
 import { useAuth } from "../auth.js";
 import AccountBox from "./AccountBox.jsx";
 import { useFeatures } from "../features.js";
 import { usePremiumSheet } from "../premium.jsx";
-import { Button, SafeImage, Spinner, useCardTones } from "./ui.jsx";
+import { Button, CardMedia, SafeImage, Spinner, useCardTones } from "./ui.jsx";
 import EmojiTextDeck from "./EmojiTextDeck.jsx";
 import PinterestBoard from "./PinterestBoard.jsx";
 import PinterestPicker from "./PinterestPicker.jsx";
@@ -561,7 +560,9 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
         onClick={(e) => {
           if (premiumEnabled && preset.premium && !premium) {
             setSaveNote("");
-            setPremiumPreviewId((current) => (current === preset.id ? "" : preset.id));
+            keepScroll(() => {
+              setPremiumPreviewId((current) => (current === preset.id ? "" : preset.id));
+            }, e.currentTarget);
             return;
           }
           setPremiumPreviewId("");
@@ -582,12 +583,13 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
         }}
         disabled={!!uploading}
         aria-pressed={added || previewing}
+        data-premium-selected={previewing ? "true" : undefined}
         style={{
           backgroundColor: added ? `color-mix(in srgb, ${tone} 58%, #c9c4b6)` : tone,
           opacity: added ? 0.78 : 1,
         }}
         className={`inline-flex min-h-11 items-center rounded-full px-3 py-2 text-sm font-bold text-primary ${
-          previewing ? "ring-2 ring-[var(--color-accent-text)]" : "ring-1 ring-border"
+          previewing ? "ring-2 ring-[var(--color-text)]" : "ring-1 ring-border"
         }`}
       >
         {added && <Check className="mr-1 h-3.5 w-3.5 shrink-0 text-success" aria-hidden />}
@@ -716,17 +718,58 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
               </div>
             </section>
           )}
-          {premiumEnabled && premiumPreview && !premium && (
-            <PremiumDeckPreview
-              preview={premiumPreview}
-              previewError={previewError}
-              onBuy={() => {
-                setPreviewError("");
-                setSaveNote("");
-                openPremium();
-              }}
-            />
-          )}
+          <AnimatePresence initial={false}>
+            {premiumEnabled && premiumPreview && !premium && (
+              <motion.div
+                key="premium-preview"
+                data-premium-preview=""
+                initial={{ height: 0, opacity: 0, y: -10 }}
+                animate={{ height: "auto", opacity: 1, y: 0 }}
+                exit={{ height: 0, opacity: 0, y: -8 }}
+                transition={{ duration: 0.16, ease: "easeOut" }}
+                className="overflow-hidden"
+              >
+                <div className="mt-4 overflow-hidden rounded-[1.4rem] bg-surface text-center ring-1 ring-border">
+                  <div className="border-b border-border bg-[color-mix(in_srgb,var(--color-accent)_22%,var(--color-surface))] px-3 py-2.5">
+                    <p className="text-center text-sm font-black text-primary">
+                      <span className="mr-1.5" aria-hidden>
+                        {premiumPreview.icon}
+                      </span>
+                      {premiumPreview.name}
+                    </p>
+                  </div>
+                  <div className="px-3 py-3">
+                    <p className="text-center text-lg font-semibold leading-snug text-primary">
+                      {t("premium.previewCards", { cards: premiumPreview.cards.length })}
+                      {" + "}
+                      {t("premium.previewFunny", { prompts: promptSuggestions(lang, premiumPreview).length })}
+                    </p>
+                    <div className="mx-auto mt-3 w-full max-w-[22rem]">
+                      <div className="-mx-1.5 w-[calc(100%+0.75rem)]">
+                        <PreviewFan cards={premiumPreview.cards} tones={previewTones} />
+                      </div>
+                    </div>
+                    {previewError && (
+                      <p role="alert" className="mt-2 text-center text-sm font-semibold text-[var(--color-danger)]">
+                        {previewError}
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPreviewError("");
+                        setSaveNote("");
+                        openPremium();
+                      }}
+                      className="mx-auto mt-3 flex min-h-10 w-fit items-center justify-center rounded-2xl bg-accent px-4 py-2 text-sm font-black text-on-accent ring-1 ring-border disabled:opacity-60"
+                    >
+                      {t("premium.buy")}
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </AddPanel>
         <AddPanel
           id="photos"
@@ -1122,7 +1165,7 @@ function PhotoCreate({ disabled, onCreate, t }) {
       <p className="mb-3 text-xs leading-relaxed text-muted">{t("deck.photosHint")}</p>
       {files.length === 0 ? (
         <label
-          className={`flex min-h-28 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--tone-blush)_52%,var(--color-surface))] px-4 py-5 text-sm font-bold text-primary active:opacity-90 ${
+          className={`flex min-h-28 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--tone-blush)_46%,var(--color-surface))] px-4 py-5 text-sm font-bold text-primary active:opacity-90 ${
             disabled ? "pointer-events-none opacity-50" : ""
           }`}
         >
@@ -1203,42 +1246,95 @@ function PhotoCreate({ disabled, onCreate, t }) {
   );
 }
 
-function PreviewRankRow({ card, rank, color, placeholder = false }) {
+const PREVIEW_CLEAR_CARDS = 3;
+
+const PREVIEW_FAN = [
+  { x: 2, y: 28, r: -6 },
+  { x: -70, y: 10, r: 13 },
+  { x: 74, y: 18, r: -17 },
+  { x: -46, y: -6, r: 8 },
+  { x: 34, y: -14, r: -10 },
+  { x: -22, y: -22, r: 16 },
+  { x: 48, y: 2, r: 4 },
+  { x: -52, y: 16, r: -12 },
+  { x: 8, y: -28, r: 3 },
+  { x: 40, y: -18, r: -14 },
+  { x: -36, y: -8, r: 19 },
+  { x: 18, y: 0, r: -3 },
+  { x: -50, y: 12, r: 9 },
+  { x: 54, y: -10, r: -11 },
+  { x: -12, y: 20, r: 15 },
+  { x: 26, y: -24, r: -7 },
+];
+
+function PreviewFan({ cards, tones }) {
+  const clearCount = Math.min(PREVIEW_CLEAR_CARDS, cards.length);
+  const fanRef = useRef(null);
+  const [fanWidth, setFanWidth] = useState(320);
+  useLayoutEffect(() => {
+    const node = fanRef.current;
+    if (!node) return undefined;
+    const update = () => setFanWidth(node.clientWidth || 320);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  let cardW = 112;
+  let cardH = 154;
+  let spread = 1;
+  for (let step = 0; step < 9; step += 1) {
+    cardH = Math.round(cardW * (154 / 112));
+    const tilt = (19 * Math.PI) / 180;
+    const halfReach = (cardW / 2) * Math.cos(tilt) + (cardH / 2) * Math.sin(tilt);
+    const maxOffset = fanWidth / 2 - halfReach - 4;
+    spread = Math.max(0.4, Math.min(1.08, maxOffset / 74));
+    if (maxOffset >= cardW * 0.62 || cardW <= 80) break;
+    cardW -= 4;
+  }
+  const scale = cardH / 154;
+  const sideShift = 70 * spread < cardW / 2 + 6;
+  const media = cardW >= 104 ? "xl" : "lg";
   return (
-    <li
-      className={`paper rank-preview-card relative flex h-[4.35rem] items-center gap-2 rounded-2xl px-2.5 ${
-        placeholder ? "rank-preview-placeholder" : ""
-      }`}
-      style={{ "--paper": color }}
-      aria-hidden={placeholder || undefined}
+    <div
+      ref={fanRef}
+      className="relative mx-auto w-full"
+      style={{ height: Math.round(216 * scale) }}
+      data-preview-fan={cards.length}
     >
-      {!placeholder && card?.emoji && (
-        <span className="rank-card-wash" aria-hidden="true">
-          <span className="rank-card-emoji">{card.emoji}</span>
-        </span>
-      )}
-      <span
-        className="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-bold"
-        style={{ color: swatchInk(color) }}
-      >
-        {rank}
-      </span>
-      <span className="relative z-10 flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-muted ring-1 ring-border">
-        {placeholder ? (
-          <span className="h-8 w-8 rounded-lg bg-border" />
-        ) : (
-          <span className="emoji-tile emoji-tile-lg">{card.emoji}</span>
-        )}
-      </span>
-      {placeholder ? (
-        <span className="relative z-10 h-3 w-28 max-w-[55%] rounded-full bg-[color-mix(in_srgb,var(--color-text)_16%,transparent)]" />
-      ) : (
-        <span className="relative z-10 min-w-0 flex-1 truncate text-sm font-semibold text-primary">
-          {card.label}
-        </span>
-      )}
-      <GripVertical className="relative z-10 h-5 w-5 shrink-0 text-soft" aria-hidden="true" />
-    </li>
+      {cards.map((card, index) => {
+        const color = tones[card.id];
+        const clear = index < clearCount;
+        const depth = Math.max(0, index - clearCount + 1);
+        const pose = PREVIEW_FAN[index % PREVIEW_FAN.length];
+        const wash = clear ? 82 : Math.max(8, 70 - depth * 7);
+        return (
+          <div
+            key={card.id}
+            data-preview-card={index + 1}
+            className={`absolute flex flex-col overflow-hidden rounded-[1.15rem] px-1.5 pb-2 pt-2 ring-1 ring-border ${
+              sideShift && index === 1 ? "items-start" : sideShift && index === 2 ? "items-end" : "items-center"
+            }`}
+            style={{
+              width: cardW,
+              height: cardH,
+              left: `calc(50% + ${Math.round(pose.x * spread)}px)`,
+              top: Math.round((28 + pose.y) * scale),
+              zIndex: cards.length - index,
+              opacity: 1,
+              filter: clear ? "none" : `saturate(${Math.max(0.05, 1 - depth * 0.11)})`,
+              transform: `translateX(-50%) rotate(${pose.r}deg)`,
+              backgroundColor: `color-mix(in srgb, ${color} ${wash}%, var(--color-surface))`,
+            }}
+          >
+            <CardMedia card={card} size={media} />
+            <span className="mt-1 max-w-full rounded-full bg-surface px-1.5 py-0.5 text-center text-[11px] font-bold leading-tight text-primary ring-1 ring-border">
+              {card.label}
+            </span>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 

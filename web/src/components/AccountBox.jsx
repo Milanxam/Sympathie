@@ -129,10 +129,10 @@ export default function AccountBox({ quiet = false, bare = false }) {
               inputMode="numeric"
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              placeholder={t("account.code")}
+              placeholder="000000"
               aria-label={t("account.code")}
               autoComplete="one-time-code"
-              className="min-w-0 flex-1 bg-transparent px-4 py-3 text-left text-base font-medium tracking-[0.2em] text-primary outline-none placeholder:text-left placeholder:font-normal placeholder:tracking-normal placeholder:text-faint"
+              className="min-w-0 flex-1 bg-transparent px-4 py-3 text-left text-base font-medium tracking-[0.2em] text-primary outline-none placeholder:text-left placeholder:font-normal placeholder:tracking-[0.2em] placeholder:text-faint"
             />
           ) : (
             <input
@@ -185,10 +185,10 @@ export default function AccountBox({ quiet = false, bare = false }) {
           inputMode="numeric"
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-          placeholder={t("account.code")}
+          placeholder="000000"
           aria-label={t("account.code")}
           autoComplete="one-time-code"
-          className="mb-2 w-full rounded-xl bg-surface px-3 py-3 text-center text-sm font-semibold tracking-[0.3em] text-primary outline-none ring-1 ring-border placeholder:text-center placeholder:tracking-normal placeholder:text-faint"
+          className="mb-2 w-full rounded-xl bg-surface px-3 py-3 text-center text-sm font-semibold tracking-[0.3em] text-primary outline-none ring-1 ring-border placeholder:text-center placeholder:tracking-[0.3em] placeholder:text-faint"
         />
       )}
       <button
