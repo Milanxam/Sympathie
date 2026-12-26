@@ -301,6 +301,7 @@ export default {
   "account.login": "लॉग इन करें",
   "account.logout": "लॉग आउट",
   "account.open": "लॉग इन करें या खाता बनाएं",
+  "account.manage": "खाता प्रबंधित करें",
   "account.close": "बंद करें",
   "account.signedIn": "{email} के रूप में साइन इन किया गया",
   "account.sent": "एक ईमेल भेजा गया था. नीचे दिए गए कोड दर्ज करें। यह 10 मिनट में समाप्त हो जाता है.",

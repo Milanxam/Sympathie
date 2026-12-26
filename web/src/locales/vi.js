@@ -301,6 +301,7 @@ export default {
   "account.login": "Đăng nhập",
   "account.logout": "Đăng xuất",
   "account.open": "Đăng nhập hoặc tạo tài khoản",
+  "account.manage": "Quản lý tài khoản",
   "account.close": "Đóng",
   "account.signedIn": "Đã đăng nhập với tên {email}",
   "account.sent": "Một email đã được gửi. Nhập mã bên dưới. Nó hết hạn sau 10 phút.",

@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useAuth } from "../auth.js";
 import { useI18n } from "../i18n.js";
 import { useFeatures } from "../features.js";
 import { usePremiumSheet } from "../premium.jsx";
+import { Button } from "./ui.jsx";
 
 // Sign-in is an email plus a 6-digit code. On localhost, with no mail server
 // configured, the code is shown here. On the deployed site it is emailed.
-export default function AccountBox({ quiet = false, bare = false }) {
+export default function AccountBox({ bare = false }) {
   const { t } = useI18n();
   const { email, premium, canManage, playerLimit, deckLimit, requestCode, verify, logout, deleteAccount, openPortal } = useAuth();
   const { openPremium } = usePremiumSheet();
@@ -50,17 +52,13 @@ export default function AccountBox({ quiet = false, bare = false }) {
   }
 
   async function removeAccount() {
-    if (!confirmDelete) {
-      setConfirmDelete(true);
-      return;
-    }
     setBusy(true);
     setError("");
     try {
       await deleteAccount();
+      setConfirmDelete(false);
     } catch {
       setError(t("account.deleteFailed"));
-      setConfirmDelete(false);
     } finally {
       setBusy(false);
     }
@@ -68,18 +66,12 @@ export default function AccountBox({ quiet = false, bare = false }) {
 
   if (email) {
     return (
-      <div
-        className={
-          quiet
-            ? "flex flex-col gap-1 rounded-2xl bg-surface-muted px-2.5 py-1.5 text-center"
-            : "flex flex-col gap-1 rounded-2xl bg-surface px-2.5 py-1.5 text-center"
-        }
-      >
-        <p className="w-full truncate text-center text-[13px] font-semibold leading-tight text-primary">
+      <div className={bare ? "flex flex-col gap-2 text-center" : "flex flex-col gap-2 rounded-2xl bg-surface px-3 py-3 text-center"}>
+        <p className="w-full truncate text-center text-sm font-semibold leading-tight text-primary">
           {t("account.signedIn", { email })}
         </p>
         {premiumEnabled && premium && (
-          <p className="text-center text-[11px] leading-snug text-muted">
+          <p className="text-center text-xs leading-snug text-muted">
             {t("premium.active", { players: playerLimit, decks: deckLimit })}
           </p>
         )}
@@ -96,7 +88,7 @@ export default function AccountBox({ quiet = false, bare = false }) {
                 setPayError(t("premium.portalFailed"));
               }
             }}
-            className="min-h-0 w-full rounded-xl bg-surface px-3 py-1.5 text-[13px] font-bold text-primary ring-1 ring-border"
+            className="min-h-11 w-full rounded-xl bg-surface px-3 py-2 text-sm font-bold text-primary ring-1 ring-border"
           >
             {t("premium.manage")}
           </button>
@@ -106,96 +98,51 @@ export default function AccountBox({ quiet = false, bare = false }) {
             {payError}
           </p>
         )}
-        <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5">
-          <span
-            role="button"
-            tabIndex={0}
-            onClick={logout}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                logout();
-              }
-            }}
-            className="logout-plain"
-          >
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          <button type="button" onClick={logout} className="logout-plain">
             {t("account.logout")}
-          </span>
+          </button>
           <button
             type="button"
-            onClick={removeAccount}
+            onClick={() => {
+              setError("");
+              setConfirmDelete(true);
+            }}
             disabled={busy}
             className="delete-account-plain"
           >
-            {confirmDelete ? t("account.deleteConfirm") : t("account.deleteAccount")}
+            {t("account.deleteAccount")}
           </button>
         </div>
-        {premiumEnabled && !premium && (
-          <button
-            type="button"
-            onClick={openPremium}
-            className="see-pro-button inline-flex w-full min-h-0 items-center justify-center rounded-xl px-3 py-1.5 text-[13px] font-bold leading-tight text-on-accent ring-1 ring-border transition hover:bg-[var(--color-see-pro-hover)] active:scale-95"
-          >
-            {t("premium.buy")}
-          </button>
-        )}
-        {error && (
+        {error && !confirmDelete && (
           <p role="alert" className="text-xs text-[var(--color-danger)]">
             {error}
           </p>
         )}
-      </div>
-    );
-  }
-
-  if (quiet) {
-    return (
-      <form onSubmit={sent ? login : send} className="text-left">
-        <p className="mb-1.5 text-base font-semibold text-primary short:mb-1">{t("account.homeLabel")}</p>
-        {sent && !devCode && (
-          <p role="status" className="mb-2 text-xs leading-relaxed text-muted">{t("account.sent")}</p>
-        )}
-        {devCode && (
-          <p role="status" className="mb-2 text-sm font-semibold text-primary">
-            {t("account.devCode", { code: devCode })}
-          </p>
-        )}
-        <div className="flex items-center overflow-hidden rounded-2xl bg-surface-muted ring-1 ring-border">
-          {sent ? (
-            <input
-              inputMode="numeric"
-              value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              placeholder={t("account.code")}
-              aria-label={t("account.code")}
-              autoComplete="one-time-code"
-              className="min-w-0 flex-1 bg-transparent px-4 py-3 text-left text-base font-medium tracking-[0.2em] text-primary outline-none placeholder:text-left placeholder:font-normal placeholder:tracking-normal placeholder:text-faint"
-            />
-          ) : (
-            <input
-              type="email"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder={t("account.email")}
-              aria-label={t("account.email")}
-              autoComplete="email"
-              className="min-w-0 flex-1 bg-transparent px-4 py-3 text-left text-base font-medium text-primary outline-none placeholder:text-left placeholder:font-normal placeholder:text-faint"
-            />
-          )}
+        {premiumEnabled && !premium && (
           <button
-            type="submit"
-            disabled={busy || !address.trim() || (sent && code.length !== 6)}
-            className="shrink-0 px-4 py-4 text-sm font-bold text-soft disabled:opacity-40"
+            type="button"
+            onClick={openPremium}
+            className="see-pro-button mt-1 min-h-11 w-full rounded-xl px-3 py-2 text-sm font-bold text-on-accent ring-1 ring-border disabled:opacity-60"
           >
-            {sent ? t("account.login") : t("account.send")}
+            {t("premium.buy")}
           </button>
-        </div>
-        {error && (
-          <p role="alert" className="mt-2 text-sm text-[var(--color-danger)]">
-            {error}
-          </p>
         )}
-      </form>
+        {confirmDelete &&
+          createPortal(
+            <DeleteAccountConfirm
+              busy={busy}
+              error={error}
+              onCancel={() => {
+                if (busy) return;
+                setConfirmDelete(false);
+                setError("");
+              }}
+              onConfirm={removeAccount}
+            />,
+            document.body
+          )}
+      </div>
     );
   }
 
@@ -251,5 +198,56 @@ export default function AccountBox({ quiet = false, bare = false }) {
         </p>
       )}
     </form>
+  );
+}
+
+function DeleteAccountConfirm({ busy, error, onCancel, onConfirm }) {
+  const { t } = useI18n();
+  const dialogRef = useRef(null);
+
+  useEffect(() => {
+    dialogRef.current?.querySelector("button")?.focus();
+    function onKey(e) {
+      if (e.key === "Escape") onCancel();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+
+  return (
+    <div
+      className="fixed inset-0 z-[90] flex items-end justify-center bg-overlay p-4 sm:items-center"
+      onClick={onCancel}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-account-title"
+        aria-describedby="delete-account-body"
+        className="w-full max-w-sm rounded-3xl bg-surface p-5 shadow-lg ring-1 ring-border"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 id="delete-account-title" className="text-lg font-black text-primary">
+          {t("account.deleteAccount")}
+        </h2>
+        <p id="delete-account-body" className="mt-2 text-sm leading-relaxed text-muted">
+          {t("account.deleteConfirm")}
+        </p>
+        {error && (
+          <p role="alert" className="mt-2 text-sm font-semibold text-[var(--color-danger)]">
+            {error}
+          </p>
+        )}
+        <div className="mt-5 flex flex-col gap-2">
+          <Button variant="secondary" onClick={onCancel} disabled={busy}>
+            {t("deck.deleteCancel")}
+          </Button>
+          <Button variant="danger" onClick={onConfirm} disabled={busy}>
+            {t("account.deleteAccount")}
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }

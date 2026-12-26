@@ -301,6 +301,7 @@ export default {
   "account.login": "Авторизоваться",
   "account.logout": "Выйти",
   "account.open": "Войдите или создайте учетную запись",
+  "account.manage": "Управление аккаунтом",
   "account.close": "Закрыть",
   "account.signedIn": "Выполнен вход как {email}",
   "account.sent": "Было отправлено электронное письмо. Введите код ниже. Срок действия истекает через 10 минут.",

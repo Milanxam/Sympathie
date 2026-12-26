@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, ChevronDown, Plus, LogIn, UserRound, X } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeft, ArrowRight, ChevronDown, Plus, LogIn, UserRound } from "lucide-react";
 import { Screen, Button } from "../components/ui.jsx";
 import AccountBox from "../components/AccountBox.jsx";
+import SlidePanel from "../components/SlidePanel.jsx";
 import StarRating from "../components/StarRating.jsx";
 import { useAuth } from "../auth.js";
 import { LANGUAGES, useI18n } from "../i18n.js";
@@ -22,63 +23,22 @@ function randomCode() {
   return out;
 }
 
-// Signing in is a button that opens a small sheet, so the home screen keeps
-// only the name and the two game buttons.
+// Create account and manage account use the same paper slide-down as the lobby.
 function AccountEntry() {
   const { t } = useI18n();
   const { email } = useAuth();
   const [open, setOpen] = useState(false);
 
-  useEffect(() => {
-    if (email) setOpen(false);
-  }, [email]);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    function onKey(e) {
-      if (e.key === "Escape") setOpen(false);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
-
-  if (email) return <AccountBox quiet />;
   return (
-    <>
-      <Button variant="secondary" onClick={() => setOpen(true)} className={homeButton}>
-        <UserRound className="h-4 w-4" /> {t("account.open")}
-      </Button>
-      {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-overlay p-4 sm:items-center"
-          onClick={() => setOpen(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="account-dialog-title"
-            className="w-full max-w-sm"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <p id="account-dialog-title" className="sr-only">
-              {t("account.title")}
-            </p>
-            <div className="mb-2 flex justify-end">
-              <button
-                type="button"
-                autoFocus
-                onClick={() => setOpen(false)}
-                aria-label={t("account.close")}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-surface text-primary ring-1 ring-border"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <AccountBox />
-          </div>
-        </div>
-      )}
-    </>
+    <SlidePanel
+      open={open}
+      onToggle={() => setOpen((current) => !current)}
+      icon={<UserRound className="h-4 w-4" />}
+      label={email ? t("account.manage") : t("account.open")}
+      tone="#f8f3e9"
+    >
+      <AccountBox bare />
+    </SlidePanel>
   );
 }
 

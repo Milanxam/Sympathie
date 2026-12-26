@@ -301,6 +301,7 @@ export default {
   "account.login": "авторизуватися",
   "account.logout": "Вийти",
   "account.open": "Увійдіть або створіть обліковий запис",
+  "account.manage": "Керувати обліковим записом",
   "account.close": "Закрити",
   "account.signedIn": "Ви ввійшли як {email}",
   "account.sent": "Електронний лист надіслано. Введіть код нижче. Термін дії закінчується через 10 хвилин.",

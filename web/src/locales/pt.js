@@ -301,6 +301,7 @@ export default {
   "account.login": "Entrar",
   "account.logout": "Sair",
   "account.open": "Entrar ou criar conta",
+  "account.manage": "Gerenciar conta",
   "account.close": "Fechar",
   "account.signedIn": "Ligado como {email}",
   "account.sent": "Foi enviado um email. Introduz o código abaixo. Expira em 10 minutos.",

@@ -301,6 +301,7 @@ export default {
   "account.login": "Logga in",
   "account.logout": "Logga ut",
   "account.open": "Logga in eller skapa ett konto",
+  "account.manage": "Hantera konto",
   "account.close": "Stäng",
   "account.signedIn": "Inloggad som {email}",
   "account.sent": "Ett mejl har skickats. Ange koden nedan. Den löper ut om 10 minuter.",

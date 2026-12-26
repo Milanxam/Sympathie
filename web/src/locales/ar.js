@@ -301,6 +301,7 @@ export default {
   "account.login": "تسجيل الدخول",
   "account.logout": "تسجيل الخروج",
   "account.open": "تسجيل الدخول أو إنشاء حساب",
+  "account.manage": "إدارة الحساب",
   "account.close": "إغلاق",
   "account.signedIn": "تم تسجيل الدخول باسم {email}",
   "account.sent": "تم إرسال بريد إلكتروني. أدخل الرمز أدناه. تنتهي صلاحيته خلال 10 دقائق.",

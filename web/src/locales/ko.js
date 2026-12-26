@@ -301,6 +301,7 @@ export default {
   "account.login": "로그인",
   "account.logout": "로그아웃",
   "account.open": "로그인 또는 계정 만들기",
+  "account.manage": "계정 관리",
   "account.close": "닫기",
   "account.signedIn": "{email} 계정으로 로그인됨",
   "account.sent": "이메일을 보냈어요. 아래에 코드를 입력하세요. 10분 후 만료돼요.",
