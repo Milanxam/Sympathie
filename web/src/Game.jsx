@@ -193,12 +193,15 @@ export default function Game({ code, name, playerId, onLeave }) {
     );
   }
 
-  // The lobby Leave button exits at once. During a game, and on the results
-  // screen, leaving still asks first so a stray tap does not drop the player.
+  // Leave asks first only while a round is underway. The lobby and the
+  // results screen exit immediately.
+  const gameInProgress =
+    state.phase === "prompt" || state.phase === "ranking" || state.phase === "reveal";
+  const requestLeave = gameInProgress ? () => setConfirmExit(true) : handleLeave;
   const shared = {
     ...game,
     code,
-    onLeave: state.phase === "lobby" ? handleLeave : () => setConfirmExit(true),
+    onLeave: requestLeave,
   };
 
   let screen;
@@ -231,7 +234,7 @@ export default function Game({ code, name, playerId, onLeave }) {
         <div key={state.phase} className="anim-enter">{screen}</div>
       </ScreenBoundary>
       <HostNotice {...game} state={state} />
-      {state.phase !== "lobby" && <ExitButton onClick={() => setConfirmExit(true)} />}
+      {state.phase !== "lobby" && <ExitButton onClick={requestLeave} />}
       {confirmExit && (
         <LeaveConfirm
           onCancel={() => setConfirmExit(false)}
@@ -245,8 +248,8 @@ export default function Game({ code, name, playerId, onLeave }) {
 }
 
 // Small grey exit control, top left during a game and after it. The lobby
-// keeps its own Leave button, and that button leaves immediately. Elsewhere,
-// leaving waits for the confirmation popup so a stray tap does not drop the player.
+// Leave button and the results Leave room button exit immediately. During a
+// round, leaving waits for the confirmation popup so a stray tap does not drop the player.
 function ExitButton({ onClick }) {
   const { t } = useI18n();
   return (
