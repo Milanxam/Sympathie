@@ -187,6 +187,8 @@ func main() {
 	http.HandleFunc("/admin", handleAdminPage)
 	http.HandleFunc("/admin/", handleAdminPage)
 	http.HandleFunc("/admin/stats", handleAdminStats)
+	http.HandleFunc("/admin/history", handleAdminHistory)
+	go sampleStatsLoop()
 
 	// Serve uploaded images statically.
 	if err := os.MkdirAll(uploadsDir, 0o755); err != nil {

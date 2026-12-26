@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
 import { useAuth } from "../auth.js";
 import { useI18n } from "../i18n.js";
 import { useFeatures } from "../features.js";
@@ -50,72 +49,49 @@ export default function AccountBox({ quiet = false, bare = false }) {
   }
 
   if (email) {
-    const initial = (email.trim()[0] || "?").toUpperCase();
     return (
       <div
-        className={`paper flex flex-col gap-3 rounded-2xl px-4 text-left ${
-          quiet ? "py-3" : "py-4"
-        } ${premium ? "ring-2 ring-[var(--color-accent-text)]" : ""}`}
+        className={`flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-2xl bg-surface-muted px-3 py-2 text-left ${
+          premiumEnabled && premium ? "ring-2 ring-[var(--color-accent-text)]" : "ring-1 ring-border"
+        }`}
       >
-        <div className="flex items-center gap-2.5">
-          <span
-            aria-hidden
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-black ${
-              premium
-                ? "bg-accent text-on-accent"
-                : "bg-surface-muted text-primary ring-1 ring-border"
-            }`}
-          >
-            {initial}
-          </span>
-          <p className="min-w-0 flex-1 truncate text-sm font-semibold text-primary" title={email}>
-            {t("account.signedIn", { email })}
-          </p>
-        </div>
         {premiumEnabled && premium && (
-          <p className="text-sm leading-relaxed text-muted">
-            {t("premium.active", { players: playerLimit, decks: deckLimit })}
-          </p>
+          <span
+            className="shrink-0 text-[13px] font-black tracking-wide"
+            style={{ color: "color-mix(in srgb, var(--color-chart-1) 38%, var(--color-text))" }}
+          >
+            {t("premium.badge")}
+          </span>
         )}
-        {premiumEnabled && premium && canManage && (
+        <p className="max-w-full text-[13px] font-semibold text-primary [overflow-wrap:anywhere]" title={email}>
+          {t("account.signedIn", { email })}
+        </p>
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          {premiumEnabled && premium && canManage && (
+            <button
+              type="button"
+              onClick={async () => {
+                setPayError("");
+                try {
+                  const data = await openPortal();
+                  if (data.url) window.location.assign(data.url);
+                  else setPayError(t("premium.portalFailed"));
+                } catch {
+                  setPayError(t("premium.portalFailed"));
+                }
+              }}
+              className="min-h-8 text-[13px] font-bold text-soft"
+            >
+              {t("premium.manage")}
+            </button>
+          )}
           <button
             type="button"
-            onClick={async () => {
-              setPayError("");
-              try {
-                const data = await openPortal();
-                if (data.url) window.location.assign(data.url);
-                else setPayError(t("premium.portalFailed"));
-              } catch {
-                setPayError(t("premium.portalFailed"));
-              }
-            }}
-            className="inline-flex min-h-9 items-center gap-0.5 self-start text-sm font-semibold text-soft underline decoration-[var(--color-border)] underline-offset-4"
-          >
-            {t("premium.manage")}
-            <ChevronRight className="h-4 w-4" aria-hidden />
-          </button>
-        )}
-        {payError && (
-          <p role="alert" className="text-xs text-[var(--color-danger)]">
-            {payError}
-          </p>
-        )}
-        <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5">
-          <span
-            role="button"
-            tabIndex={0}
             onClick={logout}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                logout();
-              }
-            }}
-            className="logout-plain"
+            className="min-h-8 rounded-2xl bg-surface px-2.5 text-[13px] font-bold text-primary ring-1 ring-border"
           >
             {t("account.logout")}
-          </span>
+          </button>
         </div>
         {premiumEnabled && !premium && (
           <button
@@ -126,9 +102,9 @@ export default function AccountBox({ quiet = false, bare = false }) {
             {t("premium.buy")}
           </button>
         )}
-        {error && (
-          <p role="alert" className="text-xs text-[var(--color-danger)]">
-            {error}
+        {payError && (
+          <p role="alert" className="w-full text-xs text-[var(--color-danger)]">
+            {payError}
           </p>
         )}
       </div>

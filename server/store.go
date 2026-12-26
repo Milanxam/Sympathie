@@ -69,6 +69,17 @@ func OpenStore(path string) (*Store, error) {
 			email TEXT NOT NULL,
 			PRIMARY KEY (deck_id, email)
 		);
+		CREATE TABLE IF NOT EXISTS stat_samples (
+			at INTEGER PRIMARY KEY,
+			players INTEGER NOT NULL,
+			connected INTEGER NOT NULL,
+			rooms INTEGER NOT NULL,
+			hosts INTEGER NOT NULL,
+			average_size REAL NOT NULL,
+			accounts INTEGER NOT NULL,
+			paying INTEGER NOT NULL,
+			signed_in INTEGER NOT NULL
+		);
 	`); err != nil {
 		db.Close()
 		return nil, err
@@ -713,6 +724,64 @@ func (s *Store) saveRating(entryJSON string) (string, error) {
 		return "", err
 	}
 	return id, nil
+}
+
+type statSample struct {
+	At          int64   `json:"at"`
+	Players     float64 `json:"players"`
+	Connected   float64 `json:"connected"`
+	Rooms       float64 `json:"rooms"`
+	Hosts       float64 `json:"hosts"`
+	AverageSize float64 `json:"averageSize"`
+	Accounts    float64 `json:"accounts"`
+	Paying      float64 `json:"paying"`
+	SignedIn    float64 `json:"signedIn"`
+	Conversion  float64 `json:"conversion"`
+}
+
+func (s *Store) saveStatSample(sample statSample) error {
+	minute := sample.At - sample.At%60
+	_, err := s.db.Exec(`
+		INSERT INTO stat_samples (at, players, connected, rooms, hosts, average_size, accounts, paying, signed_in)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT(at) DO UPDATE SET
+			players=excluded.players,
+			connected=excluded.connected,
+			rooms=excluded.rooms,
+			hosts=excluded.hosts,
+			average_size=excluded.average_size,
+			accounts=excluded.accounts,
+			paying=excluded.paying,
+			signed_in=excluded.signed_in
+	`, minute, int(sample.Players), int(sample.Connected), int(sample.Rooms), int(sample.Hosts), sample.AverageSize, int(sample.Accounts), int(sample.Paying), int(sample.SignedIn))
+	if err != nil {
+		return err
+	}
+	_, err = s.db.Exec(`DELETE FROM stat_samples WHERE at < ?`, time.Now().Add(-8*24*time.Hour).Unix())
+	return err
+}
+
+func (s *Store) statSamples(since int64) ([]statSample, error) {
+	rows, err := s.db.Query(`
+		SELECT at, players, connected, rooms, hosts, average_size, accounts, paying, signed_in
+		FROM stat_samples WHERE at >= ? ORDER BY at
+	`, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []statSample{}
+	for rows.Next() {
+		var sample statSample
+		if err := rows.Scan(&sample.At, &sample.Players, &sample.Connected, &sample.Rooms, &sample.Hosts, &sample.AverageSize, &sample.Accounts, &sample.Paying, &sample.SignedIn); err != nil {
+			return nil, err
+		}
+		if sample.Accounts > 0 {
+			sample.Conversion = sample.Paying / sample.Accounts
+		}
+		out = append(out, sample)
+	}
+	return out, rows.Err()
 }
 
 func randomHex(n int) (string, error) {

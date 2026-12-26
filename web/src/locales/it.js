@@ -736,7 +736,7 @@ export default {
   "premium.yearly": "Annuale",
   "premium.monthPrice": "2,99 € / mese",
   "premium.yearPrice": "24,90 € / anno",
-  "premium.yearSave": "Risparmia circa due mesi",
+  "premium.yearSave": "Risparmia circa tre mesi",
   "premium.compare": "Cosa include",
   "premium.freeCol": "Gratis",
   "premium.rowPlayers": "Giocatori in una stanza",
