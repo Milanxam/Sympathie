@@ -816,7 +816,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                       onClick={() => removeDeckFromGame(d)}
                       className="flex h-11 w-8 touch-manipulation items-center justify-center rounded-lg text-soft active:bg-surface-muted"
                     >
-                      <X className="h-3.5 w-3.5" />
+                      <X className="h-4 w-4" />
                     </button>
                     {menuDeckId === d.id && (
                       <div
