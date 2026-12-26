@@ -232,9 +232,16 @@ function PremiumSheet({ onClose }) {
               >
                 <span className="pr-2 font-semibold leading-snug text-primary">{t(key)}</span>
                 <span className="text-center text-muted">{free}</span>
-                <span className="flex items-center justify-center gap-1 text-center font-black leading-snug text-primary">
-                  <Check className="hidden h-3.5 w-3.5 shrink-0 text-success sm:block" />
-                  {paid}
+                <span className="flex flex-col items-center justify-center text-center font-black leading-snug text-primary">
+                  <span className="flex items-center justify-center gap-1">
+                    <Check className="hidden h-3.5 w-3.5 shrink-0 text-success sm:block" />
+                    {paid}
+                  </span>
+                  {key === "premium.rowPremiumDecks" && (
+                    <span className="mt-0.5 text-[11px] font-semibold leading-tight text-soft">
+                      {t("premium.yesFuture")}
+                    </span>
+                  )}
                 </span>
               </div>
             ))}
