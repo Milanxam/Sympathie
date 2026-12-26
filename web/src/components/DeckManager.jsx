@@ -55,6 +55,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   const decksRef = useRef(decks);
   decksRef.current = decks;
   const deletedIdsRef = useRef(new Set());
+  const savingRef = useRef(new Map());
   const createdRef = useRef(createdDecks);
   createdRef.current = createdDecks;
   const longPressRef = useRef(null);
@@ -178,7 +179,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     const timer = setTimeout(() => {
       for (const deck of pending) {
         if (deletedIdsRef.current.has(deck.id)) continue;
-        saveDeck({
+        const job = saveDeck({
           id: deck.id,
           name: deck.name,
           prompt: deck.prompt || "",
@@ -188,6 +189,10 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
           .catch((err) => {
             if (err.code === "deck_limit") setSaveNote(t(premiumEnabled ? "premium.deckLimit" : "account.deckLimit"));
           });
+        savingRef.current.set(deck.id, job);
+        job.finally(() => {
+          if (savingRef.current.get(deck.id) === job) savingRef.current.delete(deck.id);
+        });
       }
     }, 700);
     return () => clearTimeout(timer);
@@ -421,29 +426,38 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
 
   async function purgeAccountDeck(deck) {
     const wipe = async () => {
-      const data = await listDecks();
-      const matches = (data.decks || []).filter(
-        (saved) => saved.mine !== false && (saved.clientId === deck.id || saved.id === deck.id)
-      );
-      for (const saved of matches) {
-        try {
-          await deleteSavedDeck(saved.id);
-        } catch (err) {
-          if (err.status !== 404) throw err;
-        }
-      }
       try {
         await deleteSavedDeck(deck.id);
       } catch (err) {
         if (err.status !== 404) throw err;
       }
     };
+    // Capture an in-flight save before the first delete. It can finish after that delete.
+    const pendingSave = savingRef.current.get(deck.id);
     await wipe();
-    // A save started just before delete can still land. Wipe again after it.
-    for (let i = 0; i < 2; i += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 600));
+    if (pendingSave) {
+      await pendingSave.catch(() => {});
       await wipe();
     }
+  }
+
+  function dropDeckLocally(deck) {
+    const next = decksRef.current.filter((item) => item.id !== deck.id);
+    decksRef.current = next;
+    commit(next);
+    setCreatedDecks((current) => current.filter((item) => item.id !== deck.id));
+    if (editingId === deck.id) setEditingId(null);
+  }
+
+  function restoreDeletedDeck(deck, created) {
+    deletedIdsRef.current.delete(deck.id);
+    if (!decksRef.current.some((item) => item.id === deck.id)) {
+      const next = [...decksRef.current, deck];
+      decksRef.current = next;
+      commit(next);
+    }
+    setCreatedDecks((current) => (current.some((item) => item.id === deck.id) ? current : created));
+    setDeleteError(t("deck.deleteFailed"));
   }
 
   async function confirmDeleteDeck() {
@@ -452,24 +466,19 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       setPendingDelete(null);
       return;
     }
-    setDeleteBusy(true);
+    if (deleteBusy) return;
     setDeleteError("");
     deletedIdsRef.current.add(deck.id);
-    try {
-      if (email) await purgeAccountDeck(deck);
-    } catch {
-      deletedIdsRef.current.delete(deck.id);
-      setDeleteBusy(false);
-      setDeleteError(t("deck.deleteFailed"));
-      return;
-    }
-    const next = decksRef.current.filter((d) => d.id !== deck.id);
-    decksRef.current = next;
-    commit(next);
-    setCreatedDecks((current) => current.filter((item) => item.id !== deck.id));
-    if (editingId === deck.id) setEditingId(null);
+    const createdSnapshot = createdRef.current;
+    dropDeckLocally(deck);
     setPendingDelete(null);
     setDeleteBusy(false);
+    if (!email) return;
+    try {
+      await purgeAccountDeck(deck);
+    } catch {
+      restoreDeletedDeck(deck, createdSnapshot);
+    }
   }
 
   function removeCard(deckId, cardId) {
@@ -734,6 +743,11 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   return (
     <>
     <div className="paper rounded-2xl p-4">
+      {deleteError && !pendingDelete && (
+        <p role="alert" className="mb-2 text-center text-sm font-semibold text-[var(--color-danger)]">
+          {deleteError}
+        </p>
+      )}
       <ul className="flex flex-col gap-2">
         {decks.map((d) => {
           const active = d.id === activeDeckId;
