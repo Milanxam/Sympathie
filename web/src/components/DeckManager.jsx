@@ -1328,9 +1328,11 @@ function PreviewFan({ cards, tones }) {
             }}
           >
             <CardMedia card={card} size={media} />
-            <span className="mt-1 max-w-full rounded-full bg-surface px-1.5 py-0.5 text-center text-[11px] font-bold leading-tight text-primary ring-1 ring-border">
-              {card.label}
-            </span>
+            {card.label ? (
+              <span className="mt-1 max-w-full rounded-full bg-surface px-1.5 py-0.5 text-center text-[11px] font-bold leading-tight text-primary ring-1 ring-border">
+                {card.label}
+              </span>
+            ) : null}
           </div>
         );
       })}

@@ -21,9 +21,10 @@ var errDeckLimit = errors.New("deck limit")
 var errDeckSize = errors.New("deck size")
 
 var premiumDeckIDs = map[string]bool{
-	"night-out":  true,
-	"dream-jobs": true,
-	"travel":     true,
+	"night-out":     true,
+	"dream-jobs":    true,
+	"travel":        true,
+	"couture-shoes": true,
 }
 
 func playerLimit(premium bool) int {

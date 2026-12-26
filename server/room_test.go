@@ -600,6 +600,7 @@ func TestPremiumDeckStaysOutUntilHostUnlocks(t *testing.T) {
 	r.handle(envelope{client: host, msg: Incoming{Type: "setDecks", Decks: []Deck{
 		{ID: "animals", Name: "Animals", Cards: []Card{{ID: "c1", Type: "emoji", Emoji: "🐶", Label: "Dog"}}},
 		{ID: "deckprem", PresetID: "night-out", Name: "Night out", Cards: []Card{{ID: "c2", Type: "emoji", Emoji: "🌙", Label: "Night"}}},
+		{ID: "deckshoes", PresetID: "couture-shoes", Name: "Pinterest: haute couture shoes", Cards: []Card{{ID: "c3", Type: "image", Src: "/uploads/couture/ynpfhqtu.jpg"}}},
 	}}})
 	if len(r.decks) != 1 || r.decks[0].ID != "animals" {
 		t.Fatalf("premium deck was kept: %+v", r.decks)
