@@ -46,7 +46,7 @@ export default {
   "deck.label": "Label",
   "deck.empty": "Nog geen kaarten — voeg wat foto's toe.",
   "deck.mineTitle": "Mijn decks",
-  "deck.mineHint": "Decks in dit spel. Tik op eentje om die voor de volgende ronde te gebruiken.",
+  "deck.mineHint": "Tik op een deck om het toe te voegen. Tik opnieuw om het te verwijderen.",
   "deck.createTitle": "Nieuwe decks maken",
   "deck.createHint": "Foto's van je telefoon, een Pinterest-zoekopdracht, een openbaar bord of een emoji-deck.",
   "deck.readyTitle": "Kant-en-klare decks",
@@ -755,4 +755,9 @@ export default {
   "deck.deleteCancel": "Annuleren",
   "deck.deleteConfirm": "Verwijderen",
   "deck.deleteFailed": "Dat deck kon niet worden verwijderd. Probeer het opnieuw.",
+  "deck.remove": "Verwijderen",
+  "deck.menu": "Deckmenu",
+  "deck.merge": "Decks samenvoegen",
+  "deck.mergePick": "Kies een deck om samen te voegen",
+  "deck.mergeAction": "Samenvoegen",
 };

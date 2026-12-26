@@ -546,6 +546,11 @@ export function isPremadeDeck(deck) {
   return Boolean(scenarioIdForDeck(deck));
 }
 
+/** Host-made decks, including photo and Pinterest decks. */
+export function isCustomDeck(deck) {
+  return Boolean(deck?.id && deck?.name && !isPeopleDeck(deck) && !isPremadeDeck(deck));
+}
+
 function premadeKey(deck) {
   if (!deck) return null;
   if (deck.id === "animals" || deck.id === PEOPLE_DECK_ID || DECK_PROMPTS[deck.id]) return deck.id;
@@ -766,6 +771,43 @@ export function promptForDeck(deck, lang) {
 }
 
 const DECK_LIBRARY_KEY = "sympathie.decks";
+const CREATED_DECKS_KEY = "sympathie.createdDecks";
+
+function cleanStoredDeck(deck) {
+  if (!deck || typeof deck.id !== "string" || typeof deck.name !== "string") return null;
+  if (deck.id === PEOPLE_DECK_ID) return null;
+  return {
+    id: deck.id,
+    ...(typeof deck.presetId === "string" && deck.presetId ? { presetId: deck.presetId.slice(0, 40) } : {}),
+    name: String(deck.name).slice(0, 40),
+    icon: typeof deck.icon === "string" ? deck.icon.slice(0, 8) : "",
+    prompt: typeof deck.prompt === "string" ? deck.prompt.slice(0, 160) : "",
+    cards: (Array.isArray(deck.cards) ? deck.cards : []).filter(validCard).slice(0, MAX_DECK_CARDS),
+  };
+}
+
+// Decks the host created stay here even after they are removed from the
+// current game, so My Decks can add them back.
+export function loadCreatedDecks() {
+  try {
+    const raw = localStorage.getItem(CREATED_DECKS_KEY);
+    if (!raw) return [];
+    const data = JSON.parse(raw);
+    const list = Array.isArray(data) ? data : data?.decks;
+    if (!Array.isArray(list)) return [];
+    return list.map(cleanStoredDeck).filter((deck) => deck && isCustomDeck(deck) && (deck.cards.length > 0 || deck.name));
+  } catch {
+    return [];
+  }
+}
+
+export function saveCreatedDecks(decks) {
+  try {
+    localStorage.setItem(CREATED_DECKS_KEY, JSON.stringify((decks || []).filter(isCustomDeck).map(cleanStoredDeck).filter(Boolean)));
+  } catch {
+    /* storage full or blocked */
+  }
+}
 
 function validCard(card) {
   if (!card || typeof card.id !== "string") return false;
@@ -788,16 +830,8 @@ export function loadDeckLibrary() {
     const data = JSON.parse(raw);
     if (!Array.isArray(data?.decks)) return null;
     const decks = data.decks
-      .filter((deck) => deck && typeof deck.id === "string" && typeof deck.name === "string" && deck.id !== PEOPLE_DECK_ID)
-      .map((deck) => ({
-        id: deck.id,
-        ...(typeof deck.presetId === "string" && deck.presetId ? { presetId: deck.presetId.slice(0, 40) } : {}),
-        name: String(deck.name).slice(0, 40),
-        icon: typeof deck.icon === "string" ? deck.icon.slice(0, 8) : "",
-        prompt: typeof deck.prompt === "string" ? deck.prompt.slice(0, 160) : "",
-        cards: (Array.isArray(deck.cards) ? deck.cards : []).filter(validCard).slice(0, MAX_DECK_CARDS),
-      }))
-      .filter((deck) => deck.cards.length > 0 || deck.name);
+      .map(cleanStoredDeck)
+      .filter((deck) => deck && (deck.cards.length > 0 || deck.name));
     if (!decks.length) return null;
     const activeDeckId = decks.some((deck) => deck.id === data.activeDeckId)
       ? data.activeDeckId

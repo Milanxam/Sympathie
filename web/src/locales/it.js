@@ -46,7 +46,7 @@ export default {
   "deck.label": "Etichetta",
   "deck.empty": "Ancora nessuna carta — aggiungi qualche foto.",
   "deck.mineTitle": "I miei mazzi",
-  "deck.mineHint": "Mazzi in questa partita. Tocca uno per usarlo nel prossimo round.",
+  "deck.mineHint": "Tocca un mazzo per aggiungerlo. Toccalo di nuovo per toglierlo.",
   "deck.createTitle": "Crea nuovi mazzi",
   "deck.createHint": "Foto dal tuo telefono, una ricerca su Pinterest, una bacheca pubblica o un mazzo di emoji.",
   "deck.readyTitle": "Mazzi già pronti",
@@ -755,4 +755,9 @@ export default {
   "deck.deleteCancel": "Annulla",
   "deck.deleteConfirm": "Elimina",
   "deck.deleteFailed": "Impossibile eliminare quel mazzo. Riprova.",
+  "deck.remove": "Rimuovi",
+  "deck.menu": "Menu del mazzo",
+  "deck.merge": "Unisci mazzi",
+  "deck.mergePick": "Scegli un mazzo da unire",
+  "deck.mergeAction": "Unisci",
 };

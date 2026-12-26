@@ -46,7 +46,7 @@ export default {
   "deck.label": "Rótulo",
   "deck.empty": "Ainda não há cartas — adicione algumas fotos.",
   "deck.mineTitle": "Meus baralhos",
-  "deck.mineHint": "Baralhos neste jogo. Toque num para usá-lo na próxima rodada.",
+  "deck.mineHint": "Toque num baralho para adicioná-lo. Toque de novo para removê-lo.",
   "deck.createTitle": "Criar novos baralhos",
   "deck.createHint": "Fotos do seu celular, uma busca no Pinterest, um painel público ou um baralho de emoji.",
   "deck.readyTitle": "Baralhos prontos",
@@ -755,4 +755,9 @@ export default {
   "deck.deleteCancel": "Cancelar",
   "deck.deleteConfirm": "Excluir",
   "deck.deleteFailed": "Não foi possível excluir esse deck. Tente de novo.",
+  "deck.remove": "Remover",
+  "deck.menu": "Menu do baralho",
+  "deck.merge": "Juntar baralhos",
+  "deck.mergePick": "Escolha um baralho para juntar",
+  "deck.mergeAction": "Juntar",
 };

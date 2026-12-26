@@ -46,7 +46,7 @@ export default {
   "deck.label": "Мітка",
   "deck.empty": "Карток ще немає — додайте фото.",
   "deck.mineTitle": "Мої колоди",
-  "deck.mineHint": "Колоди в цій грі. Торкніться одного, щоб використати його для наступного раунду.",
+  "deck.mineHint": "Торкніться колоди, щоб додати її. Торкніться ще раз, щоб прибрати.",
   "deck.createTitle": "Створюйте нові колоди",
   "deck.createHint": "Фотографії з вашого телефону, пошук у Pinterest, публічна дошка чи колода емодзі.",
   "deck.readyTitle": "Готові колоди",
@@ -755,4 +755,9 @@ export default {
   "deck.deleteCancel": "Скасувати",
   "deck.deleteConfirm": "Видалити",
   "deck.deleteFailed": "Не вдалося видалити колоду. Спробуйте ще раз.",
+  "deck.remove": "Прибрати",
+  "deck.menu": "Меню колоди",
+  "deck.merge": "Об’єднати колоди",
+  "deck.mergePick": "Виберіть колоду для об’єднання",
+  "deck.mergeAction": "Об’єднати",
 };

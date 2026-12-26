@@ -46,7 +46,7 @@ export default {
   "deck.label": "Label",
   "deck.empty": "Belum ada kartu — tambahkan beberapa foto.",
   "deck.mineTitle": "Dek saya",
-  "deck.mineHint": "Dek dalam game ini. Ketuk salah satu untuk menggunakannya pada putaran berikutnya.",
+  "deck.mineHint": "Ketuk dek untuk menambahkannya. Ketuk lagi untuk mengeluarkannya.",
   "deck.createTitle": "Buat deck baru",
   "deck.createHint": "Foto dari ponsel Anda, penelusuran Pinterest, papan publik, atau dek emoji.",
   "deck.readyTitle": "Dek yang sudah jadi",
@@ -755,4 +755,9 @@ export default {
   "deck.deleteCancel": "Batal",
   "deck.deleteConfirm": "Hapus",
   "deck.deleteFailed": "Deck itu tidak bisa dihapus. Coba lagi.",
+  "deck.remove": "Keluarkan",
+  "deck.menu": "Menu dek",
+  "deck.merge": "Gabungkan dek",
+  "deck.mergePick": "Pilih dek untuk digabung",
+  "deck.mergeAction": "Gabungkan",
 };

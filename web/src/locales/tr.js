@@ -46,7 +46,7 @@ export default {
   "deck.label": "Etiket",
   "deck.empty": "Henüz kart yok; birkaç fotoğraf ekleyin.",
   "deck.mineTitle": "Destelerim",
-  "deck.mineHint": "Bu oyunda desteler. Bir sonraki turda kullanmak için birine dokunun.",
+  "deck.mineHint": "Eklemek için desteye dokun. Çıkarmak için tekrar dokun.",
   "deck.createTitle": "Yeni desteler oluştur",
   "deck.createHint": "Telefonunuzdaki fotoğraflar, Pinterest araması, herkese açık bir pano veya bir emoji destesi.",
   "deck.readyTitle": "Hazır desteler",
@@ -755,4 +755,9 @@ export default {
   "deck.deleteCancel": "İptal",
   "deck.deleteConfirm": "Sil",
   "deck.deleteFailed": "Deste silinemedi. Tekrar dene.",
+  "deck.remove": "Çıkar",
+  "deck.menu": "Deste menüsü",
+  "deck.merge": "Desteleri birleştir",
+  "deck.mergePick": "Birleştirilecek desteyi seç",
+  "deck.mergeAction": "Birleştir",
 };

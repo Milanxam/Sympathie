@@ -46,7 +46,7 @@ export default {
   "deck.label": "लेबल",
   "deck.empty": "अभी तक कोई कार्ड नहीं - कुछ फ़ोटो जोड़ें।",
   "deck.mineTitle": "मेरे डेक",
-  "deck.mineHint": "इस खेल में डेक. अगले दौर के लिए इसका उपयोग करने के लिए एक पर टैप करें।",
+  "deck.mineHint": "जोड़ने के लिए डेक पर टैप करें। हटाने के लिए फिर टैप करें।",
   "deck.createTitle": "नए डेक बनाएं",
   "deck.createHint": "आपके फ़ोन से फ़ोटो, Pinterest खोज, सार्वजनिक बोर्ड, या इमोजी डेक।",
   "deck.readyTitle": "तैयार डेक",
@@ -755,4 +755,9 @@ export default {
   "deck.deleteCancel": "रद्द करें",
   "deck.deleteConfirm": "हटाएं",
   "deck.deleteFailed": "वह डेक हटाया नहीं जा सका। फिर कोशिश करें।",
+  "deck.remove": "हटाएँ",
+  "deck.menu": "डेक मेनू",
+  "deck.merge": "डेक मिलाएँ",
+  "deck.mergePick": "मिलाने के लिए डेक चुनें",
+  "deck.mergeAction": "मिलाएँ",
 };

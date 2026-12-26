@@ -46,7 +46,7 @@ export default {
   "deck.label": "이름",
   "deck.empty": "아직 카드가 없어요 — 사진을 추가해 주세요.",
   "deck.mineTitle": "내 덱",
-  "deck.mineHint": "이 게임의 덱이에요. 다음 라운드에 쓸 덱을 하나 탭하세요.",
+  "deck.mineHint": "덱을 탭하면 추가되고, 다시 탭하면 빠집니다.",
   "deck.createTitle": "새 덱 만들기",
   "deck.createHint": "휴대폰 사진, Pinterest 검색, 공개 보드, 또는 이모지 덱으로 만들 수 있어요.",
   "deck.readyTitle": "바로 쓰는 덱",
@@ -755,4 +755,9 @@ export default {
   "deck.deleteCancel": "취소",
   "deck.deleteConfirm": "삭제",
   "deck.deleteFailed": "덱을 삭제하지 못했습니다. 다시 시도하세요.",
+  "deck.remove": "빼기",
+  "deck.menu": "덱 메뉴",
+  "deck.merge": "덱 합치기",
+  "deck.mergePick": "합칠 덱 선택",
+  "deck.mergeAction": "합치기",
 };

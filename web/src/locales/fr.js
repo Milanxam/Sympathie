@@ -46,7 +46,7 @@ export default {
   "deck.label": "Nom",
   "deck.empty": "Aucune carte pour l’instant — ajoute des photos.",
   "deck.mineTitle": "Mes decks",
-  "deck.mineHint": "Decks de cette partie. Appuie sur l’un d’eux pour l’utiliser au prochain tour.",
+  "deck.mineHint": "Appuie sur un deck pour l’ajouter. Appuie encore pour le retirer.",
   "deck.createTitle": "Créer de nouveaux decks",
   "deck.createHint": "Photos de ton téléphone, recherche Pinterest, tableau public ou deck d’emoji.",
   "deck.readyTitle": "Decks prêts à l’emploi",
@@ -755,4 +755,9 @@ export default {
   "deck.deleteCancel": "Annuler",
   "deck.deleteConfirm": "Supprimer",
   "deck.deleteFailed": "Impossible de supprimer ce deck. Réessaie.",
+  "deck.remove": "Retirer",
+  "deck.menu": "Menu du deck",
+  "deck.merge": "Fusionner des decks",
+  "deck.mergePick": "Choisir un deck à fusionner",
+  "deck.mergeAction": "Fusionner",
 };

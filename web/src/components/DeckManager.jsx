@@ -9,11 +9,10 @@ import {
   Link2,
   Pencil,
   Search,
-  Trash2,
   UserRound,
   X,
 } from "lucide-react";
-import { PEOPLE_DECK_ID, deckPlayable, emojiDeckPresets, isPeopleDeck, isPremadeDeck, newCardId, newId, peopleDeckFromPlayers, promptSuggestions, scenarioDeckPresets, scenarioIdForDeck } from "../decks.js";
+import { MAX_DECK_CARDS, PEOPLE_DECK_ID, deckIcon, deckPlayable, emojiDeckPresets, isCustomDeck, isPeopleDeck, isPremadeDeck, loadCreatedDecks, newCardId, newId, peopleDeckFromPlayers, promptSuggestions, saveCreatedDecks, scenarioDeckPresets, scenarioIdForDeck } from "../decks.js";
 import { assignTones, deckToneOrder, swatches } from "../theme.js";
 import { useI18n } from "../i18n.js";
 import { uploadImage, resolveSrc, importSearchedImage, searchBoard } from "../net.js";
@@ -49,10 +48,16 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [createdDecks, setCreatedDecks] = useState(() => loadCreatedDecks());
+  const [menuDeckId, setMenuDeckId] = useState(null);
+  const [mergeSourceId, setMergeSourceId] = useState("");
   const fileRef = useRef(null);
   const decksRef = useRef(decks);
   decksRef.current = decks;
   const deletedIdsRef = useRef(new Set());
+  const createdRef = useRef(createdDecks);
+  createdRef.current = createdDecks;
+  const longPressRef = useRef(null);
 
   const editing = decks.find((d) => d.id === editingId);
 
@@ -76,6 +81,27 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
           cards: (deck.cards || []).map((card) => ({ ...card, id: newId("c") })),
         });
       }
+      const savedMine = (data.decks || [])
+        .filter((deck) => deck?.mine !== false && deck?.name)
+        .map((deck) => ({
+          id: deck.clientId || deck.id,
+          name: deck.name,
+          prompt: deck.prompt || "",
+          cards: deck.cards || [],
+        }))
+        .filter(isCustomDeck);
+      if (savedMine.length) {
+        setCreatedDecks((current) => {
+          const next = [...current];
+          for (const deck of savedMine) {
+            if (deletedIdsRef.current.has(deck.id)) continue;
+            const index = next.findIndex((item) => item.id === deck.id);
+            if (index >= 0) next[index] = deck;
+            else next.push(deck);
+          }
+          return next;
+        });
+      }
       if (!copies.length) return;
       const next = [...decksRef.current, ...copies];
       decksRef.current = next;
@@ -90,6 +116,53 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     // Saved decks are folded into My decks once this account is known.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [email]);
+
+  useEffect(() => {
+    saveCreatedDecks(createdDecks);
+  }, [createdDecks]);
+
+  useEffect(() => {
+    setCreatedDecks((current) => {
+      let changed = false;
+      const next = [...current];
+      for (const deck of decks) {
+        if (!isCustomDeck(deck) || deletedIdsRef.current.has(deck.id)) continue;
+        const snapshot = {
+          id: deck.id,
+          name: deck.name,
+          prompt: deck.prompt || "",
+          icon: deck.icon || "",
+          cards: deck.cards || [],
+        };
+        const index = next.findIndex((item) => item.id === deck.id);
+        if (index < 0) {
+          next.push(snapshot);
+          changed = true;
+        } else if (JSON.stringify(next[index]) !== JSON.stringify(snapshot)) {
+          next[index] = snapshot;
+          changed = true;
+        }
+      }
+      return changed ? next : current;
+    });
+  }, [decks]);
+
+  useEffect(() => {
+    if (!menuDeckId) return undefined;
+    function close(event) {
+      if (event.target.closest?.("[data-deck-menu]")) return;
+      setMenuDeckId(null);
+    }
+    function onKey(event) {
+      if (event.key === "Escape") setMenuDeckId(null);
+    }
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menuDeckId]);
 
   useEffect(() => {
     if (!email) return undefined;
@@ -280,8 +353,70 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
 
   function requestDeleteDeck(deck) {
     if (!deck || isPeopleDeck(deck) || isPremadeDeck(deck)) return;
+    setMenuDeckId(null);
     setDeleteError("");
     setPendingDelete(deck);
+  }
+
+  function removeDeckFromGame(deck) {
+    if (!deck) return;
+    setMenuDeckId(null);
+    const next = decksRef.current.filter((item) => item.id !== deck.id);
+    decksRef.current = next;
+    commit(next, activeDeckId === deck.id ? next[0]?.id || "" : activeDeckId);
+  }
+
+  function addCreatedDeck(deck) {
+    if (!deck || decksRef.current.some((item) => item.id === deck.id)) return;
+    const copy = {
+      id: deck.id,
+      name: deck.name,
+      prompt: deck.prompt || "",
+      ...(deck.icon ? { icon: deck.icon } : {}),
+      cards: (deck.cards || []).map((card) => ({ ...card })),
+    };
+    const next = [...decksRef.current, copy];
+    decksRef.current = next;
+    commit(next, decksRef.current.length === 1 ? copy.id : activeDeckId);
+  }
+
+  function toggleCreatedDeck(deck, anchor) {
+    keepScroll(() => {
+      if (decksRef.current.some((item) => item.id === deck.id)) removeDeckFromGame(deck);
+      else addCreatedDeck(deck);
+    }, anchor);
+  }
+
+  function mergeDecks(targetId, sourceId) {
+    if (!targetId || !sourceId || targetId === sourceId) return;
+    const latest = decksRef.current;
+    const target = latest.find((deck) => deck.id === targetId);
+    const source = latest.find((deck) => deck.id === sourceId);
+    if (!target || !source) return;
+    const cards = [...target.cards, ...source.cards.map((card) => ({ ...card, id: newCardId() }))].slice(0, MAX_DECK_CARDS);
+    const next = latest
+      .filter((deck) => deck.id !== sourceId)
+      .map((deck) => (deck.id === targetId ? { ...deck, cards } : deck));
+    decksRef.current = next;
+    commit(next, activeDeckId === sourceId ? targetId : activeDeckId);
+    setMergeSourceId("");
+  }
+
+  function startLongPress(deck) {
+    clearLongPress();
+    longPressRef.current = {
+      fired: false,
+      timer: window.setTimeout(() => {
+        if (!longPressRef.current) return;
+        longPressRef.current.fired = true;
+        requestDeleteDeck(deck);
+      }, 550),
+    };
+  }
+
+  function clearLongPress() {
+    if (longPressRef.current?.timer) window.clearTimeout(longPressRef.current.timer);
+    if (longPressRef.current) longPressRef.current.timer = null;
   }
 
   async function purgeAccountDeck(deck) {
@@ -331,6 +466,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     const next = decksRef.current.filter((d) => d.id !== deck.id);
     decksRef.current = next;
     commit(next);
+    setCreatedDecks((current) => current.filter((item) => item.id !== deck.id));
     if (editingId === deck.id) setEditingId(null);
     setPendingDelete(null);
     setDeleteBusy(false);
@@ -407,6 +543,37 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
           aria-label={t("deck.customName")}
           className="mb-3 w-full rounded-xl bg-surface-muted px-3 py-2 text-lg font-bold text-primary outline-none ring-1 ring-border focus:ring-2 focus:ring-[var(--color-accent)]"
         />
+        {decks.some((deck) => deck.id !== editing.id) && (
+          <div className="mb-3 rounded-xl bg-surface-muted p-3 ring-1 ring-border">
+            <p className="mb-2 text-center text-sm font-bold text-primary">{t("deck.merge")}</p>
+            <label className="mb-2 block">
+              <span className="sr-only">{t("deck.mergePick")}</span>
+              <select
+                value={mergeSourceId}
+                onChange={(e) => setMergeSourceId(e.target.value)}
+                aria-label={t("deck.mergePick")}
+                className="min-h-11 w-full rounded-xl bg-surface px-3 text-sm font-semibold text-primary outline-none ring-1 ring-border"
+              >
+                <option value="">{t("deck.mergePick")}</option>
+                {decks
+                  .filter((deck) => deck.id !== editing.id)
+                  .map((deck) => (
+                    <option key={deck.id} value={deck.id}>
+                      {deck.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              disabled={!mergeSourceId}
+              onClick={() => mergeDecks(editing.id, mergeSourceId)}
+              className="min-h-11 w-full rounded-xl bg-surface text-sm font-bold text-primary ring-1 ring-border disabled:opacity-50"
+            >
+              {t("deck.mergeAction")}
+            </button>
+          </div>
+        )}
 
         {isPhoto && (
           <>
@@ -576,7 +743,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
               style={{ "--paper": active ? deckTones[d.id] : "var(--color-bg)" }}
               className={`paper rounded-xl p-3 ${
                 active ? "ring-2 ring-[var(--color-accent-text)]" : ""
-              }`}
+              } ${menuDeckId === d.id ? "relative z-30" : ""}`}
             >
               <div className="flex items-center gap-1">
                 <button
@@ -597,25 +764,65 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                   <span className="min-w-0 flex-1 truncate font-semibold text-primary">{d.name}</span>
                   <span className="shrink-0 text-xs text-muted">{d.cards.length}</span>
                 </button>
-                {!isPeopleDeck(d) && (
-                <button
-                  type="button"
-                  aria-label={t("deck.edit")}
-                  onClick={() => setEditingId(d.id)}
-                  className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg text-soft active:bg-surface-muted"
-                >
-                  <Pencil className="h-4 w-4" />
-                </button>
-                )}
-                {!isPeopleDeck(d) && !isPremadeDeck(d) && (
-                  <button
-                    type="button"
-                    aria-label={t("account.delete")}
-                    onClick={() => requestDeleteDeck(d)}
-                    className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg text-[var(--color-danger)] active:bg-surface-muted"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                {isCustomDeck(d) ? (
+                  <div className="relative" data-deck-menu="">
+                    <button
+                      type="button"
+                      aria-label={t("deck.menu")}
+                      aria-haspopup="menu"
+                      aria-expanded={menuDeckId === d.id}
+                      onClick={() => setMenuDeckId((current) => (current === d.id ? null : d.id))}
+                      className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg text-soft active:bg-surface-muted"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    {menuDeckId === d.id && (
+                      <div
+                        role="menu"
+                        className="absolute right-0 z-40 mt-1 min-w-36 overflow-hidden rounded-xl bg-surface py-1 shadow-lg ring-1 ring-border"
+                      >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setMenuDeckId(null);
+                            setMergeSourceId("");
+                            setEditingId(d.id);
+                          }}
+                          className="flex min-h-11 w-full items-center px-3 text-left text-sm font-bold text-primary"
+                        >
+                          {t("deck.edit")}
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => removeDeckFromGame(d)}
+                          className="flex min-h-11 w-full items-center px-3 text-left text-sm font-bold text-primary"
+                        >
+                          {t("deck.remove")}
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => requestDeleteDeck(d)}
+                          className="flex min-h-11 w-full items-center px-3 text-left text-sm font-bold text-[var(--color-danger)]"
+                        >
+                          {t("deck.deleteConfirm")}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  !isPeopleDeck(d) && (
+                    <button
+                      type="button"
+                      aria-label={t("deck.edit")}
+                      onClick={() => setEditingId(d.id)}
+                      className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg text-soft active:bg-surface-muted"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                  )
                 )}
               </div>
               {d.cards.some((c) => c.type === "image" || c.emoji) && (
@@ -650,6 +857,66 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
           );
         })}
       </ul>
+
+      {createdDecks.length > 0 && (
+        <div className="mt-5" id="my-decks">
+          <AddPanel
+            id="mine"
+            tone="#f8f3e9"
+            open={addOpen}
+            setOpen={setAddOpen}
+            icon={<span aria-hidden>🗂️</span>}
+            label={t("deck.mineTitle")}
+          >
+            <p className="mb-3 text-center text-xs leading-relaxed text-muted">{t("deck.mineHint")}</p>
+            <div className="flex flex-wrap justify-center gap-2">
+              {createdDecks.map((deck, index) => {
+                const added = decks.some((item) => item.id === deck.id);
+                const tone = swatches[index % swatches.length];
+                const icon = deckIcon(deck);
+                return (
+                  <button
+                    key={deck.id}
+                    type="button"
+                    data-my-deck={deck.id}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onPointerDown={(e) => {
+                      if (e.pointerType === "mouse") return;
+                      startLongPress(deck);
+                    }}
+                    onPointerUp={clearLongPress}
+                    onPointerLeave={clearLongPress}
+                    onPointerCancel={clearLongPress}
+                    onContextMenu={(e) => e.preventDefault()}
+                    onClick={(e) => {
+                      if (longPressRef.current?.fired) {
+                        longPressRef.current.fired = false;
+                        return;
+                      }
+                      toggleCreatedDeck(deck, e.currentTarget);
+                    }}
+                    disabled={!!uploading}
+                    aria-pressed={added}
+                    style={{
+                      backgroundColor: added ? `color-mix(in srgb, ${tone} 58%, #c9c4b6)` : tone,
+                      opacity: added ? 0.78 : 1,
+                    }}
+                    className="inline-flex min-h-11 items-center rounded-full px-3 py-2 text-sm font-bold text-primary ring-1 ring-border"
+                  >
+                    {added && <Check className="mr-1 h-3.5 w-3.5 shrink-0 text-success" aria-hidden />}
+                    {icon ? (
+                      <span className="mr-1.5" aria-hidden>
+                        {icon}
+                      </span>
+                    ) : null}
+                    {deck.name}
+                  </button>
+                );
+              })}
+            </div>
+          </AddPanel>
+        </div>
+      )}
 
       <div className="mb-3 mt-5 flex items-center justify-center gap-2 text-primary">
         <span className="text-lg leading-none" aria-hidden>

@@ -46,7 +46,7 @@ export default {
   "deck.label": "Nhãn",
   "deck.empty": "Chưa có thẻ - thêm một số ảnh.",
   "deck.mineTitle": "Bộ bài của tôi",
-  "deck.mineHint": "Bộ bài trong trò chơi này. Nhấn vào một cái để sử dụng nó cho vòng tiếp theo.",
+  "deck.mineHint": "Chạm vào bộ bài để thêm. Chạm lại để gỡ.",
   "deck.createTitle": "Tạo bộ bài mới",
   "deck.createHint": "Ảnh từ điện thoại của bạn, tìm kiếm trên Pinterest, bảng công khai hoặc bộ biểu tượng cảm xúc.",
   "deck.readyTitle": "Bộ bài có sẵn",
@@ -755,4 +755,9 @@ export default {
   "deck.deleteCancel": "Hủy",
   "deck.deleteConfirm": "Xóa",
   "deck.deleteFailed": "Không thể xóa bộ bài đó. Thử lại.",
+  "deck.remove": "Gỡ",
+  "deck.menu": "Menu bộ bài",
+  "deck.merge": "Gộp bộ bài",
+  "deck.mergePick": "Chọn bộ bài để gộp",
+  "deck.mergeAction": "Gộp",
 };
