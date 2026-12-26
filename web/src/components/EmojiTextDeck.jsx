@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { newId, suggestEmoji } from "../decks.js";
+import { newId } from "../decks.js";
 import { useI18n } from "../i18n.js";
 
 const fieldClass =
@@ -27,7 +27,7 @@ export default function EmojiTextDeck({ onCreate, disabled, maxCards = 250, onLi
       onLimit?.();
       return;
     }
-    setCards((prev) => [...prev, { id: newId("c"), type: "emoji", emoji: suggestEmoji(label), label }]);
+    setCards((prev) => [...prev, { id: newId("c"), type: "emoji", emoji: "", label }]);
     setText("");
   }
 
@@ -40,7 +40,7 @@ export default function EmojiTextDeck({ onCreate, disabled, maxCards = 250, onLi
     event?.preventDefault();
     const label = draft.trim();
     if (!editingId || !label) return;
-    setCards((prev) => prev.map((card) => (card.id === editingId ? { ...card, label, emoji: suggestEmoji(label) } : card)));
+    setCards((prev) => prev.map((card) => (card.id === editingId ? { ...card, label } : card)));
     setEditingId(null);
     setDraft("");
   }
@@ -116,9 +116,11 @@ export default function EmojiTextDeck({ onCreate, disabled, maxCards = 250, onLi
                 </form>
               ) : (
                 <div className="flex items-center gap-2">
-                  <span className="emoji-clip flex h-7 w-7 shrink-0 items-center justify-center" aria-hidden>
-                    <span className="emoji-glyph emoji-glyph-builder">{card.emoji}</span>
-                  </span>
+                  {card.emoji ? (
+                    <span className="emoji-clip flex h-7 w-7 shrink-0 items-center justify-center" aria-hidden>
+                      <span className="emoji-glyph emoji-glyph-builder">{card.emoji}</span>
+                    </span>
+                  ) : null}
                   <span className="min-w-0 flex-1 truncate text-sm font-bold text-primary">
                     {card.label}
                   </span>

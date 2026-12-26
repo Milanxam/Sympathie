@@ -179,7 +179,8 @@ export default function PromptScreen({ state, isRanker, rankerId, startRound }) 
                   : "bg-surface-muted text-soft ring-border"
               }`}
             >
-              <span aria-hidden>{deckIcon(d)}</span> {d.name}
+              {deckIcon(d) ? <span aria-hidden>{deckIcon(d)} </span> : null}
+              {d.name}
             </button>
           ))}
         </div>
