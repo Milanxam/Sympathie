@@ -193,7 +193,13 @@ export default function Game({ code, name, playerId, onLeave }) {
     );
   }
 
-  const shared = { ...game, code, onLeave: () => setConfirmExit(true) };
+  // The lobby Leave button exits at once. During a game, and on the results
+  // screen, leaving still asks first so a stray tap does not drop the player.
+  const shared = {
+    ...game,
+    code,
+    onLeave: state.phase === "lobby" ? handleLeave : () => setConfirmExit(true),
+  };
 
   let screen;
   switch (state.phase) {
@@ -239,8 +245,8 @@ export default function Game({ code, name, playerId, onLeave }) {
 }
 
 // Small grey exit control, top left during a game and after it. The lobby
-// keeps its own Leave button. Leaving waits for the confirmation popup so a
-// stray tap does not drop the player.
+// keeps its own Leave button, and that button leaves immediately. Elsewhere,
+// leaving waits for the confirmation popup so a stray tap does not drop the player.
 function ExitButton({ onClick }) {
   const { t } = useI18n();
   return (
