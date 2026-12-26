@@ -465,23 +465,21 @@ export function Lightbox({ card, onClose, footer = null }) {
                 )}
               </div>
             )}
-            <div className="flex justify-center px-4 pb-3 pt-2">
-              <button
-                type="button"
-                autoFocus
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onClose();
-                }}
-                className="flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full bg-surface px-4 py-2 text-sm font-bold text-primary ring-1 ring-border"
-              >
-                <X className="h-5 w-5" /> {t("light.close")}
-              </button>
-            </div>
           </motion.div>
           {card.label && card.type === "image" && (
             <p className="mt-3 text-base font-semibold text-on-dark">{card.label}</p>
           )}
+          <button
+            type="button"
+            autoFocus
+            onClick={(e) => {
+              e.stopPropagation();
+              onClose();
+            }}
+            className="mt-3 flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full bg-surface px-4 py-2 text-sm font-bold text-primary ring-1 ring-border"
+          >
+            <X className="h-5 w-5" /> {t("light.close")}
+          </button>
           {footer}
           <p className="mt-2 text-sm text-on-dark opacity-80">
             {card.type === "image" ? t("light.zoomHint") : t("light.tapClose")}
