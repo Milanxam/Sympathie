@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, X } from "lucide-react";
 import { useAuth } from "./auth.js";
 import { useFeatures } from "./features.js";
@@ -9,18 +10,36 @@ const PremiumContext = createContext(null);
 export function PremiumProvider({ children }) {
   const { premiumEnabled } = useFeatures();
   const [open, setOpen] = useState(false);
+  const [limitNotice, setLimitNotice] = useState(null);
   const openPremium = useCallback(() => {
     if (!premiumEnabled) return;
+    setLimitNotice(null);
     setOpen(true);
   }, [premiumEnabled]);
   const closePremium = useCallback(() => setOpen(false), []);
+  const showFreeLimit = useCallback((notice) => {
+    if (!notice) return;
+    setLimitNotice({
+      kind: notice.kind || "decks",
+      limit: Number(notice.limit) || 0,
+      seePro: notice.seePro !== false,
+    });
+  }, []);
+  const closeFreeLimit = useCallback(() => setLimitNotice(null), []);
   const value = useMemo(
-    () => ({ open, openPremium, closePremium }),
-    [open, openPremium, closePremium]
+    () => ({ open, openPremium, closePremium, showFreeLimit, closeFreeLimit }),
+    [open, openPremium, closePremium, showFreeLimit, closeFreeLimit]
   );
   return (
     <PremiumContext.Provider value={value}>
       {children}
+      {limitNotice && (
+        <FreeLimitPopup
+          notice={limitNotice}
+          onClose={closeFreeLimit}
+          onSeePro={openPremium}
+        />
+      )}
       {premiumEnabled && open && <PremiumSheet onClose={closePremium} />}
     </PremiumContext.Provider>
   );
@@ -30,6 +49,77 @@ export function usePremiumSheet() {
   const ctx = useContext(PremiumContext);
   if (!ctx) throw new Error("usePremiumSheet must be used within PremiumProvider");
   return ctx;
+}
+
+function limitCopy(t, notice) {
+  const limit = notice.limit;
+  if (notice.kind === "cards") {
+    return notice.seePro ? t("premium.limitCardsFree", { limit }) : t("premium.limitCards", { limit });
+  }
+  if (notice.kind === "players") return t("premium.limitPlayers", { limit });
+  if (notice.kind === "pins") return t("premium.limitPins", { limit });
+  if (notice.kind === "proDeck") return t("premium.limitProDeck");
+  return t("premium.limitDecks", { limit });
+}
+
+function FreeLimitPopup({ notice, onClose, onSeePro }) {
+  const { t } = useI18n();
+  const dialogRef = useRef(null);
+  const seePro = Boolean(notice.seePro);
+
+  useEffect(() => {
+    dialogRef.current?.querySelector("button")?.focus();
+    function onKey(e) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[90] flex items-end justify-center bg-overlay p-4 sm:items-center"
+      onClick={onClose}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="free-limit-title"
+        aria-describedby="free-limit-body"
+        className="w-full max-w-sm rounded-3xl bg-surface p-5 shadow-lg ring-1 ring-border"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 id="free-limit-title" className="text-lg font-black text-primary">
+          {t("premium.limitTitle")}
+        </h2>
+        <p id="free-limit-body" className="mt-2 text-sm leading-relaxed text-muted">
+          {limitCopy(t, notice)}
+        </p>
+        <div className="mt-5 flex flex-col gap-2">
+          {seePro && (
+            <button
+              type="button"
+              onClick={onSeePro}
+              className="see-pro-button min-h-11 w-full rounded-xl px-3 py-2 text-sm font-bold text-on-accent ring-1 ring-border"
+            >
+              {t("premium.buy")}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-11 w-full rounded-2xl bg-surface-muted px-4 py-2.5 text-[15px] font-bold text-primary shadow-sm ring-1 ring-border"
+          >
+            {t("light.close")}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
 }
 
 function PremiumSheet({ onClose }) {

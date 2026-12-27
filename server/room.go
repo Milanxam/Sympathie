@@ -446,9 +446,7 @@ func (r *Room) handle(e envelope) {
 			if !r.hostPremium && deckIsPremium(d) {
 				continue
 			}
-			if len(d.Cards) > maxDeckCards {
-				d.Cards = d.Cards[:maxDeckCards]
-			}
+			d = clipDeckCards(d, r.hostPremium)
 			d.Name = clipRunes(strings.TrimSpace(d.Name), 40)
 			d.PresetID = clipRunes(strings.TrimSpace(d.PresetID), 40)
 			d.Icon = clipRunes(strings.TrimSpace(d.Icon), 8)

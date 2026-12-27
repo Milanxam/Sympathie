@@ -19,7 +19,7 @@ export default function PinterestBoard({ onCreate, disabled, embedded }) {
   const { t } = useI18n();
   const { premium } = useAuth();
   const { premiumEnabled } = useFeatures();
-  const { openPremium } = usePremiumSheet();
+  const { showFreeLimit } = usePremiumSheet();
   const [link, setLink] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -30,7 +30,7 @@ export default function PinterestBoard({ onCreate, disabled, embedded }) {
     const url = link.trim();
     if (!url || busy || disabled) return;
     if (premiumEnabled && !premium && count > PIN_COUNT_FREE) {
-      openPremium();
+      showFreeLimit({ kind: "pins", limit: PIN_COUNT_FREE });
       return;
     }
     setBusy(true);

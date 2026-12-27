@@ -471,6 +471,9 @@ func (s *Store) deleteUser(user account) error {
 }
 
 func (s *Store) saveDeck(owner account, clientID, name, prompt string, cards []Card) (savedDeck, error) {
+	if len(cards) > customDeckCardLimit(premiumEnabled && s.isPremium(owner)) {
+		return savedDeck{}, errCardLimit
+	}
 	cards, ok := cleanLibraryCards(cards)
 	if !ok {
 		return savedDeck{}, errors.New("bad cards")
@@ -549,7 +552,11 @@ func (s *Store) listDecks(user account) ([]savedDeck, error) {
 	if err := rows.Close(); err != nil {
 		return nil, err
 	}
+	cap := customDeckCardLimit(premiumEnabled && s.isPremium(user))
 	for i := range out {
+		if len(out[i].Cards) > cap {
+			out[i].Cards = out[i].Cards[:cap]
+		}
 		if !out[i].Mine {
 			continue
 		}
