@@ -97,6 +97,10 @@ body,
   background: transparent;
   color: var(--color-text);
 }
+img,
+video {
+  max-width: 100%;
+}
 body {
   margin: 0;
   -webkit-tap-highlight-color: transparent;
@@ -369,6 +373,13 @@ textarea {
       0 3px 8px -4px color-mix(in srgb, var(--color-shadow) 45%, transparent);
     filter: url(#paper-rough);
     pointer-events: none;
+  }
+  /* Coarse pointers pay for every SVG displacement on every paper sheet.
+     Keep the grain; skip the expensive edge warp so typing and scrolling stay smooth. */
+  @media (hover: none) and (pointer: coarse) {
+    .paper::before {
+      filter: none;
+    }
   }
   .paper:nth-child(4n + 2) { --tex-x: -310px; --tex-y: -140px; }
   .paper:nth-child(4n + 3) { --tex-x: -90px; --tex-y: -520px; }

@@ -12,15 +12,27 @@ applyTheme();
 
 // iOS Safari's URL/tool chrome changes the visible height; pin the app shell
 // to visualViewport so fit screens do not get crushed or clipped.
+// Scroll is ignored: iOS fires visualViewport scroll while typing and that
+// used to rewrite --app-height on every keystroke.
+let lastAppHeight = 0;
+let appHeightFrame = 0;
 function syncAppHeight() {
   const h = Math.round(window.visualViewport?.height ?? window.innerHeight);
+  if (!h || Math.abs(h - lastAppHeight) < 2) return;
+  lastAppHeight = h;
   document.documentElement.style.setProperty("--app-height", `${h}px`);
 }
+function scheduleAppHeight() {
+  if (appHeightFrame) return;
+  appHeightFrame = window.requestAnimationFrame(() => {
+    appHeightFrame = 0;
+    syncAppHeight();
+  });
+}
 syncAppHeight();
-window.visualViewport?.addEventListener("resize", syncAppHeight);
-window.visualViewport?.addEventListener("scroll", syncAppHeight);
-window.addEventListener("resize", syncAppHeight);
-window.addEventListener("orientationchange", syncAppHeight);
+window.visualViewport?.addEventListener("resize", scheduleAppHeight);
+window.addEventListener("resize", scheduleAppHeight);
+window.addEventListener("orientationchange", scheduleAppHeight);
 
 // Native Capacitor shells ship their own assets; skip the service worker there.
 const nativeShell =
@@ -51,5 +63,7 @@ function renderApp() {
   }
 }
 
-// Wait for the active language so the first screen is not a flash of English.
-loadCatalog(detectLang()).catch(() => {}).finally(renderApp);
+// Paint immediately. English is already in the first bundle; other catalogs
+// swap in from I18nProvider so a slow language file cannot leave a blank page.
+renderApp();
+loadCatalog(detectLang()).catch(() => {});

@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, Flag, Megaphone } from "lucide-react";
 import { Screen, Brand, Button, Lightbox, SafeImage, Pill, useCardTones, usePlayerTones } from "../components/ui.jsx";
 import { useI18n } from "../i18n.js";
-import { resolveSrc } from "../net.js";
+import { thumbSrc } from "../net.js";
 
 // Same face classic mode uses for another player's ranking thumbs.
 function Face({ card }) {
   if (card?.type === "image") {
-    return <SafeImage src={resolveSrc(card.src)} alt="" className="h-full w-full" imgClassName="h-full w-full object-cover" />;
+    return <SafeImage src={thumbSrc(card.src, 240)} alt="" className="h-full w-full" imgClassName="h-full w-full object-cover" />;
   }
   if (card?.emoji) {
     return (

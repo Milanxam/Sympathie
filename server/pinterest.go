@@ -547,11 +547,15 @@ func extForType(ct string) string {
 }
 
 func saveUpload(data []byte, ext string) (string, error) {
+	fitted, fittedExt, err := fitUpload(data, ext)
+	if err != nil {
+		return "", err
+	}
 	if err := os.MkdirAll(uploadsDir, 0o755); err != nil {
 		return "", err
 	}
-	name := randID() + ext
-	if err := os.WriteFile(filepath.Join(uploadsDir, name), data, 0o644); err != nil {
+	name := randID() + fittedExt
+	if err := os.WriteFile(filepath.Join(uploadsDir, name), fitted, 0o644); err != nil {
 		return "", err
 	}
 	return "/uploads/" + name, nil

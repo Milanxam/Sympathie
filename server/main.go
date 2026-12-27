@@ -292,6 +292,15 @@ func handleUploadedFile(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	w.Header().Set("Cache-Control", "public, max-age=604800, immutable")
+	if width := parseThumbWidth(r.URL.Query().Get("w")); width > 0 {
+		thumb, err := ensureThumb(name, width)
+		if err == nil {
+			w.Header().Set("Content-Type", "image/jpeg")
+			http.ServeFile(w, r, thumb)
+			return
+		}
+	}
 	http.ServeFile(w, r, filepath.Join(uploadsDir, name))
 }
 

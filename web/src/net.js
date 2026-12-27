@@ -115,6 +115,23 @@ export function resolveSrc(src) {
   return `${httpBase()}${src}`;
 }
 
+// Card tiles are small. Ask the server for a thumbnail so a tablet does not
+// decode the full stored photo for every square in the lobby.
+export function thumbSrc(src, width = 240) {
+  const url = resolveSrc(src);
+  if (!url) return url;
+  if (url.startsWith("blob:") || url.startsWith("data:")) return url;
+  if (!url.includes("/uploads/")) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}w=${width}`;
+}
+
+// Pinterest search tiles are ~180px. 236x is enough to choose a picture;
+// import still uses the larger search URL.
+export function pinThumbUrl(url) {
+  if (!url || typeof url !== "string") return url;
+  return url.replace(/^(https:\/\/(?:[\w.-]+\.)?pinimg\.com)\/(?:\d+x|originals)\//i, "$1/236x/");
+}
+
 async function readJSON(res) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
