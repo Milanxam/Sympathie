@@ -121,6 +121,7 @@ func handleAuthMe(w http.ResponseWriter, r *http.Request) {
 		"canManage":         customer != "" && subscription != "",
 		"deckLimit":         accounts.deckLimit(user),
 		"playerLimit":       playerLimit(premium),
+		"cardLimit":         customDeckCardLimit(premium),
 		"ratingPromptShown": accounts.ratingPromptShown(user.ID),
 	})
 }
@@ -191,6 +192,10 @@ func handleLibrary(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			if errors.Is(err, errDeckLimit) {
 				writeJSON(w, http.StatusConflict, map[string]any{"error": "deck_limit", "deckLimit": accounts.deckLimit(user)})
+				return
+			}
+			if errors.Is(err, errCardLimit) {
+				writeJSON(w, http.StatusConflict, map[string]any{"error": "card_limit", "cardLimit": customDeckCardLimit(premiumEnabled && accounts.isPremium(user))})
 				return
 			}
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "bad_deck"})

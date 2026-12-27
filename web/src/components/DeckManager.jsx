@@ -16,7 +16,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { MAX_DECK_CARDS, PEOPLE_DECK_ID, deckIcon, deckPlayable, emojiDeckPresets, isCustomDeck, isPeopleDeck, isPremadeDeck, loadCreatedDecks, newCardId, newId, peopleDeckFromPlayers, promptSuggestions, saveCreatedDecks, scenarioDeckPresets, scenarioIdForDeck } from "../decks.js";
+import { MAX_DECK_CARDS, PEOPLE_DECK_ID, customDeckCardCap, deckIcon, deckPlayable, emojiDeckPresets, isCustomDeck, isPeopleDeck, isPremadeDeck, loadCreatedDecks, newCardId, newId, peopleDeckFromPlayers, promptSuggestions, saveCreatedDecks, scenarioDeckPresets, scenarioIdForDeck } from "../decks.js";
 import { assignTones, deckToneOrder, swatches } from "../theme.js";
 import { useI18n } from "../i18n.js";
 import { uploadImage, resolveSrc, importSearchedImage, searchBoard } from "../net.js";
@@ -35,8 +35,8 @@ import PinterestPicker from "./PinterestPicker.jsx";
 export default function DeckManager({ decks, activeDeckId, players, onChange, onZoom }) {
   const { t, lang } = useI18n();
   const peopleOn = decks.some((d) => d.id === PEOPLE_DECK_ID);
-  const { email, premium, saveDeck, listDecks, deleteDeck: deleteSavedDeck } = useAuth();
-  const { openPremium } = usePremiumSheet();
+  const { email, premium, deckLimit, cardLimit, saveDeck, listDecks, deleteDeck: deleteSavedDeck } = useAuth();
+  const { openPremium, showFreeLimit } = usePremiumSheet();
   const { premiumEnabled } = useFeatures();
   const [saveNote, setSaveNote] = useState("");
   const [uploadError, setUploadError] = useState("");
@@ -63,8 +63,65 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   const createdRef = useRef(createdDecks);
   createdRef.current = createdDecks;
   const longPressRef = useRef(null);
+  const deckLimitPopupRef = useRef(false);
 
   const editing = decks.find((d) => d.id === editingId);
+
+  function customDeckCap() {
+    if (premium) return Number(deckLimit) || 30;
+    return 3;
+  }
+
+  function customDeckCount() {
+    const ids = new Set();
+    for (const deck of createdRef.current) {
+      if (isCustomDeck(deck)) ids.add(deck.id);
+    }
+    for (const deck of decksRef.current) {
+      if (isCustomDeck(deck)) ids.add(deck.id);
+    }
+    return ids.size;
+  }
+
+  function blockedByDeckLimit() {
+    if (customDeckCount() < customDeckCap()) return false;
+    if (!premium && premiumEnabled) {
+      showFreeLimit({ kind: "decks", limit: 3 });
+    } else {
+      setSaveNote(t("account.deckLimit"));
+    }
+    return true;
+  }
+
+  function customCardCap() {
+    if (premium) return Number(cardLimit) || customDeckCardCap(true);
+    return customDeckCardCap(false);
+  }
+
+  function cardCapFor(deck) {
+    return isCustomDeck(deck) ? customCardCap() : MAX_DECK_CARDS;
+  }
+
+  function showCardLimit(deck) {
+    const custom = !deck || isCustomDeck(deck);
+    const limit = custom ? customCardCap() : MAX_DECK_CARDS;
+    showFreeLimit({ kind: "cards", limit, seePro: custom && !premium });
+  }
+
+  function clipCustomDeck(deck) {
+    if (!isCustomDeck(deck)) return deck;
+    const cap = customCardCap();
+    if ((deck.cards || []).length <= cap) return deck;
+    return { ...deck, cards: deck.cards.slice(0, cap) };
+  }
+
+  function blockedByCardLimit(deck, extra = 1) {
+    const count = deck?.cards?.length || 0;
+    const cap = cardCapFor(deck);
+    if (count < cap && count + extra <= cap) return false;
+    showCardLimit(deck);
+    return true;
+  }
 
   async function pullSavedDecks() {
     if (!email) return;
@@ -125,6 +182,16 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   useEffect(() => {
     saveCreatedDecks(createdDecks);
   }, [createdDecks]);
+
+  useEffect(() => {
+    const current = decksRef.current;
+    if (!current.some((deck) => isCustomDeck(deck) && (deck.cards || []).length > customCardCap())) return;
+    const next = current.map(clipCustomDeck);
+    decksRef.current = next;
+    commit(next);
+    // Clip stored custom decks down to this account's card cap.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [decks, premium, cardLimit]);
 
   useEffect(() => {
     setCreatedDecks((current) => {
@@ -192,11 +259,23 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
           id: deck.id,
           name: deck.name,
           prompt: deck.prompt || "",
-          cards: deck.cards,
+          cards: (deck.cards || []).slice(0, customCardCap()),
         })
           .then(() => setSaveNote(""))
           .catch((err) => {
-            if (err.code === "deck_limit") setSaveNote(t(premiumEnabled ? "premium.deckLimit" : "account.deckLimit"));
+            if (err.code === "card_limit") {
+              showCardLimit(deck);
+              return;
+            }
+            if (err.code !== "deck_limit") return;
+            if (premiumEnabled && !premium) {
+              if (!deckLimitPopupRef.current) {
+                deckLimitPopupRef.current = true;
+                showFreeLimit({ kind: "decks", limit: 3 });
+              }
+              return;
+            }
+            setSaveNote(t("account.deckLimit"));
           });
         savingRef.current.set(deck.id, job);
         job.finally(() => {
@@ -205,14 +284,15 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
       }
     }, 700);
     return () => clearTimeout(timer);
-  }, [email, decks, saveDeck, premiumEnabled, t]);
+  }, [email, decks, saveDeck, premiumEnabled, premium, cardLimit, showFreeLimit, t]);
 
   function commit(nextDecks, nextActive = activeDeckId) {
+    const clipped = nextDecks.map(clipCustomDeck);
     let active = nextActive;
-    if (!nextDecks.some((d) => d.id === active)) {
-      active = nextDecks[0]?.id || "";
+    if (!clipped.some((d) => d.id === active)) {
+      active = clipped[0]?.id || "";
     }
-    onChange(nextDecks, active);
+    onChange(clipped, active);
   }
 
   function keepScroll(action, anchor) {
@@ -277,6 +357,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     const list = Array.from(files || []);
     const deckName = (name || "").trim();
     if (list.length === 0 || !deckName) return false;
+    if (blockedByDeckLimit()) return false;
     setUploadError("");
     setUploading({ done: 0, total: list.length });
     const cards = [];
@@ -297,6 +378,10 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     if (cards.length < list.length) {
       setUploadError(t("deck.uploadPartial", { done: cards.length, total: list.length }));
     }
+    if (cards.length > customCardCap()) {
+      cards.length = customCardCap();
+      showCardLimit(null);
+    }
     const deck = {
       id: newId("deck"),
       name: deckName.slice(0, 40),
@@ -312,6 +397,9 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
 
   async function addPinterestCards(targetId, items, query, nameOverride) {
     if (!items?.length) return;
+    if (!targetId && blockedByDeckLimit()) return;
+    const target = targetId ? decksRef.current.find((d) => d.id === targetId) : null;
+    if (target && blockedByCardLimit(target)) return;
     setUploading({ done: 0, total: items.length });
     const cards = [];
     for (const item of items) {
@@ -332,12 +420,21 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     if (cards.length === 0) throw new Error("import failed");
     if (targetId) {
       const latest = decksRef.current;
-      const next = latest.map((d) =>
-        d.id === targetId ? { ...d, cards: [...d.cards, ...cards] } : d
-      );
+      const next = latest.map((d) => {
+        if (d.id !== targetId) return d;
+        const room = Math.max(0, cardCapFor(d) - d.cards.length);
+        if (cards.length > room) {
+          showCardLimit(d);
+        }
+        return { ...d, cards: [...d.cards, ...cards.slice(0, room)] };
+      });
       decksRef.current = next;
       commit(next);
       return;
+    }
+    if (cards.length > customCardCap()) {
+      cards.length = customCardCap();
+      showCardLimit(null);
     }
     const name = nameOverride
       ? nameOverride
@@ -352,6 +449,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   }
 
   async function addBoardDeck(link, limit = 80) {
+    if (blockedByDeckLimit()) return;
     const data = await searchBoard(link, limit);
     if (!data.items?.length) {
       const err = new Error("empty");
@@ -407,7 +505,12 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     const target = latest.find((deck) => deck.id === targetId);
     const source = latest.find((deck) => deck.id === sourceId);
     if (!target || !source) return;
-    const cards = [...target.cards, ...source.cards.map((card) => ({ ...card, id: newCardId() }))].slice(0, MAX_DECK_CARDS);
+    const merged = [...target.cards, ...source.cards.map((card) => ({ ...card, id: newCardId() }))];
+    const cap = cardCapFor(target);
+    if (merged.length > cap) {
+      showCardLimit(target);
+    }
+    const cards = merged.slice(0, cap);
     const next = latest
       .filter((deck) => deck.id !== sourceId)
       .map((deck) => (deck.id === targetId ? { ...deck, cards } : deck));
@@ -480,6 +583,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
     deletedIdsRef.current.add(deck.id);
     const createdSnapshot = createdRef.current;
     dropDeckLocally(deck);
+    deckLimitPopupRef.current = false;
     setPendingDelete(null);
     setDeleteBusy(false);
     if (!email || isPremadeDeck(deck)) return;
@@ -515,6 +619,8 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
 
   function commitAddCard(deckId, card) {
     const latest = decksRef.current;
+    const current = latest.find((d) => d.id === deckId);
+    if (blockedByCardLimit(current)) return;
     const next = latest.map((d) =>
       d.id === deckId ? { ...d, cards: [...d.cards, card] } : d
     );
@@ -525,10 +631,17 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
   async function onFiles(deckId, fileList) {
     const files = Array.from(fileList || []);
     if (files.length === 0) return;
+    const current = decksRef.current.find((d) => d.id === deckId);
+    if (blockedByCardLimit(current)) return;
     setUploadError("");
     setUploading({ done: 0, total: files.length });
     let added = 0;
     for (const file of files) {
+      const latest = decksRef.current.find((d) => d.id === deckId);
+      if ((latest?.cards?.length || 0) >= cardCapFor(latest)) {
+        showCardLimit(latest);
+        break;
+      }
       try {
         const url = await uploadImage(file);
         commitAddCard(deckId, { id: newCardId(), type: "image", src: url, label: "" });
@@ -721,7 +834,11 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
         onClick={(e) => {
           if (premiumEnabled && preset.premium && !premium) {
             setSaveNote("");
-            setPremiumPreviewId((current) => (current === preset.id ? "" : preset.id));
+            setPremiumPreviewId((current) => {
+              const next = current === preset.id ? "" : preset.id;
+              if (next) showFreeLimit({ kind: "proDeck" });
+              return next;
+            });
             return;
           }
           setPremiumPreviewId("");
@@ -1038,7 +1155,14 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
           <p className="mb-3 text-center text-xs leading-relaxed text-muted">{t("deck.textHint")}</p>
           <EmojiTextDeck
             disabled={!!uploading}
+            maxCards={customCardCap()}
+            onLimit={() => showCardLimit(null)}
             onCreate={(deck) => {
+              if (blockedByDeckLimit()) return;
+              if ((deck.cards || []).length > customCardCap()) {
+                showCardLimit(null);
+                deck = { ...deck, cards: deck.cards.slice(0, customCardCap()) };
+              }
               commit([...decks, deck], decks.length === 0 ? deck.id : activeDeckId);
             }}
           />
