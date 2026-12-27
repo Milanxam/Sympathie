@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Crown, LogOut, RotateCcw, Share2, Star } from "lucide-react";
 import { Screen, Brand, Button, Avatar, Pill, usePlayerTones } from "../components/ui.jsx";
+import { CompatibilityHeatmap, KnowsRadar, RelationshipWeb } from "../components/ResultsChart.jsx";
 import { useI18n } from "../i18n.js";
-import { displayName, seatedRanking, tableStories } from "../ranking.js";
+import { displayName, pct, seatedRanking, tableHighlights, tableStories } from "../ranking.js";
+import { posterBlob } from "../resultsPoster.js";
 
 function roundsLine(t, rounds) {
   const n = Number(rounds) || 0;
@@ -53,194 +55,28 @@ function StoryCard({ kicker, title, body }) {
   );
 }
 
-function shareText(t, { rounds, ranked, storyCards }) {
+function HighlightCard({ kicker, title, body, tone }) {
+  return (
+    <div className="rounded-3xl p-4 text-center ring-1 ring-border" style={{ background: tone }}>
+      <p className="text-xs font-bold uppercase tracking-widest text-accent">{kicker}</p>
+      <p className="mt-1 text-lg font-black leading-snug text-primary">{title}</p>
+      {body ? <p className="mt-1 text-sm text-muted">{body}</p> : null}
+    </div>
+  );
+}
+
+function shareText(t, { rounds, ranked, highlightCards, storyCards }) {
   const lines = [t("over.shareLead"), roundsLine(t, rounds)];
   ranked.forEach((p, i) => {
     lines.push(`${i + 1}. ${displayName(p)} — ${t("over.points", { score: p.score })}`);
+  });
+  highlightCards.forEach((card) => {
+    lines.push(`${card.kicker}: ${card.title}`);
   });
   storyCards.forEach((card) => {
     lines.push(`${card.kicker}: ${card.title}`);
   });
   return lines.join("\n");
-}
-
-function wrapLines(ctx, text, maxWidth) {
-  const value = String(text || "").trim();
-  if (!value) return [];
-  const words = value.split(/\s+/);
-  const lines = [];
-  let current = "";
-
-  function pushChunk(chunk) {
-    if (!chunk) return;
-    if (ctx.measureText(chunk).width <= maxWidth) {
-      if (!current) current = chunk;
-      else if (ctx.measureText(`${current} ${chunk}`).width <= maxWidth) current = `${current} ${chunk}`;
-      else {
-        lines.push(current);
-        current = chunk;
-      }
-      return;
-    }
-    if (current) {
-      lines.push(current);
-      current = "";
-    }
-    let piece = "";
-    for (const ch of chunk) {
-      const next = piece + ch;
-      if (piece && ctx.measureText(next).width > maxWidth) {
-        lines.push(piece);
-        piece = ch;
-      } else {
-        piece = next;
-      }
-    }
-    current = piece;
-  }
-
-  words.forEach(pushChunk);
-  if (current) lines.push(current);
-  return lines;
-}
-
-function fitLine(ctx, text, maxWidth) {
-  const value = String(text || "");
-  if (ctx.measureText(value).width <= maxWidth) return value;
-  let cut = value;
-  while (cut.length > 1 && ctx.measureText(`${cut}…`).width > maxWidth) {
-    cut = cut.slice(0, -1);
-  }
-  return `${cut}…`;
-}
-
-async function posterBlob({ brand, title, subtitle, ranked, storyCards, rtl }) {
-  const width = 1080;
-  const pad = 64;
-  const inner = width - pad * 2;
-  const measure = document.createElement("canvas").getContext("2d");
-  const styles = getComputedStyle(document.documentElement);
-  const bg = styles.getPropertyValue("--color-bg").trim() || "#ece3d0";
-  const surface = styles.getPropertyValue("--color-surface").trim() || "#fbf7ec";
-  const muted = styles.getPropertyValue("--color-surface-muted").trim() || "#f6f0e1";
-  const text = styles.getPropertyValue("--color-text").trim() || "#2b271b";
-  const accent = styles.getPropertyValue("--color-accent-text").trim() || "#6e5520";
-  const faint = styles.getPropertyValue("--color-text-muted").trim() || "#5c5439";
-
-  try {
-    await document.fonts.load('700 64px "Melloida"');
-  } catch {
-    /* Keep the poster even if the display face is unavailable. */
-  }
-
-  measure.font = "800 34px sans-serif";
-  const storyBlocks = storyCards.map((card) => {
-    measure.font = "700 22px sans-serif";
-    const kickerLines = wrapLines(measure, card.kicker, inner - 56);
-    measure.font = "800 32px sans-serif";
-    const titleLines = wrapLines(measure, card.title, inner - 56);
-    measure.font = "600 24px sans-serif";
-    const bodyLines = wrapLines(measure, card.body, inner - 56);
-    const height = 36 + kickerLines.length * 28 + titleLines.length * 40 + (bodyLines.length ? 10 + bodyLines.length * 32 : 0) + 28;
-    return { card, kickerLines, titleLines, bodyLines, height };
-  });
-
-  const headerH = 250;
-  const rowH = 84;
-  const storiesH = storyBlocks.reduce((sum, block) => sum + block.height + 16, 0);
-  const height = headerH + ranked.length * rowH + storiesH + 72;
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  ctx.direction = rtl ? "rtl" : "ltr";
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, width, height);
-
-  const align = rtl ? "right" : "left";
-  const startX = rtl ? width - pad : pad;
-  ctx.textAlign = align;
-  ctx.fillStyle = text;
-  ctx.font = '700 64px "Melloida", sans-serif';
-  ctx.fillText(brand, startX, 100);
-
-  ctx.fillStyle = accent;
-  ctx.font = "700 32px sans-serif";
-  ctx.fillText(title, startX, 158);
-
-  ctx.fillStyle = faint;
-  ctx.font = "600 26px sans-serif";
-  ctx.fillText(subtitle, startX, 206);
-
-  let y = headerH;
-  ranked.forEach((p, i) => {
-    ctx.fillStyle = surface;
-    roundRect(ctx, pad - 16, y, width - (pad - 16) * 2, 68, 20);
-    ctx.fill();
-    ctx.fillStyle = muted;
-    roundRect(ctx, pad - 4, y + 10, 48, 48, 16);
-    ctx.fill();
-    ctx.fillStyle = text;
-    ctx.font = "800 28px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(String(i + 1), pad + 20, y + 44);
-    ctx.textAlign = align;
-    ctx.font = "700 30px sans-serif";
-    const score = String(p.score ?? 0);
-    const nameMax = inner - 140;
-    const name = fitLine(ctx, displayName(p), nameMax);
-    ctx.fillText(name, rtl ? width - pad - 64 : pad + 64, y + 44);
-    ctx.font = "800 30px sans-serif";
-    ctx.textAlign = rtl ? "left" : "right";
-    ctx.fillText(score, rtl ? pad : width - pad, y + 44);
-    y += rowH;
-  });
-
-  storyBlocks.forEach((block) => {
-    y += 16;
-    ctx.fillStyle = surface;
-    roundRect(ctx, pad - 16, y, width - (pad - 16) * 2, block.height, 24);
-    ctx.fill();
-    let ty = y + 40;
-    ctx.fillStyle = accent;
-    ctx.font = "700 22px sans-serif";
-    block.kickerLines.forEach((line) => {
-      ctx.textAlign = "center";
-      ctx.fillText(line, width / 2, ty);
-      ty += 28;
-    });
-    ty += 8;
-    ctx.fillStyle = text;
-    ctx.font = "800 32px sans-serif";
-    block.titleLines.forEach((line) => {
-      ctx.textAlign = "center";
-      ctx.fillText(line, width / 2, ty);
-      ty += 40;
-    });
-    if (block.bodyLines.length) {
-      ty += 6;
-      ctx.fillStyle = faint;
-      ctx.font = "600 24px sans-serif";
-      block.bodyLines.forEach((line) => {
-        ctx.textAlign = "center";
-        ctx.fillText(line, width / 2, ty);
-        ty += 32;
-      });
-    }
-    y += block.height;
-  });
-
-  return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-}
-
-function roundRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
 }
 
 function downloadBlob(blob, name) {
@@ -252,11 +88,30 @@ function downloadBlob(blob, name) {
   URL.revokeObjectURL(url);
 }
 
+const HIGHLIGHT_TONES = ["#f8d0d8", "#dcefe6", "#efe6f0", "#f9e5d8", "#e2e8b8"];
+
 export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
   const { t } = useI18n();
   const playerTones = usePlayerTones();
+  const compare = state.mode === "personal";
   const ranked = useMemo(() => seatedRanking(state.players), [state.players]);
-  const stories = useMemo(() => tableStories(state.bonds, state.deckBonds), [state.bonds, state.deckBonds]);
+  const board = useMemo(
+    () => tableHighlights({ mode: state.mode, players: state.players, bonds: state.bonds, myId }),
+    [state.mode, state.players, state.bonds, myId]
+  );
+  const stories = useMemo(
+    () => tableStories(state.bonds, state.deckBonds, { mode: state.mode, players: state.players }),
+    [state.bonds, state.deckBonds, state.mode, state.players]
+  );
+  const highlightCards = useMemo(
+    () =>
+      board.highlights.map((item) => ({
+        kicker: t(item.kicker, item.vars),
+        title: t(item.title, item.vars),
+        body: t(item.body, item.vars),
+      })),
+    [board.highlights, t]
+  );
   const storyCards = useMemo(
     () =>
       stories.map((story) => ({
@@ -275,20 +130,33 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
   const [posterUrl, setPosterUrl] = useState("");
   const [posterFile, setPosterFile] = useState(null);
 
-  const text = shareText(t, { rounds: state.round, ranked, storyCards });
+  const text = shareText(t, { rounds: state.round, ranked, highlightCards, storyCards });
   const posterTitle = t("over.shareLead");
   const posterSubtitle = roundsLine(t, state.round);
   const rtl = typeof document !== "undefined" && document.documentElement.dir === "rtl";
+  const winnerLabel = compare ? t("over.winnerCompare") : t("over.winnerClassic");
+  const pairLines = useMemo(() => {
+    if (compare) {
+      return (board.pairs || []).map((pair) => `${pair.aName} · ${pair.bName} · ${pct(pair.rate)}%`);
+    }
+    return (board.couples || []).flatMap((pair) => [
+      t("over.coupleLine", { a: pair.aName, b: pair.bName, pct: pct(pair.aRate) }),
+      t("over.coupleLine", { a: pair.bName, b: pair.aName, pct: pct(pair.bRate) }),
+    ]);
+  }, [board.couples, board.pairs, compare, t]);
 
   useEffect(() => {
     let cancelled = false;
     let url = "";
     posterBlob({
-      brand: "Piko",
       title: posterTitle,
       subtitle: posterSubtitle,
       ranked,
+      highlightCards,
       storyCards,
+      chart: board.chart,
+      pairLines,
+      tones: playerTones,
       rtl,
     }).then((blob) => {
       if (cancelled || !blob) return;
@@ -302,16 +170,19 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
       setPosterUrl("");
       setPosterFile(null);
     };
-  }, [posterTitle, posterSubtitle, ranked, storyCards, rtl]);
+  }, [posterTitle, posterSubtitle, ranked, highlightCards, storyCards, board.chart, pairLines, playerTones, rtl]);
 
   async function currentPoster() {
     if (posterFile) return posterFile;
     const blob = await posterBlob({
-      brand: "Piko",
       title: posterTitle,
       subtitle: posterSubtitle,
       ranked,
+      highlightCards,
       storyCards,
+      chart: board.chart,
+      pairLines,
+      tones: playerTones,
       rtl,
     });
     return blob ? new File([blob], "piko-results.png", { type: "image/png" }) : null;
@@ -372,31 +243,6 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
                 {posterTitle}
               </p>
               <p className="mt-1 text-center text-sm text-muted">{posterSubtitle}</p>
-              {winner && (
-                <div className="mt-4 text-center">
-                  <Crown className="mx-auto h-8 w-8 text-warning" />
-                  <p className="mt-1 text-2xl font-black text-primary">{displayName(winner)}</p>
-                  <p className="text-sm text-warning">{t("over.points", { score: winner.score })}</p>
-                </div>
-              )}
-              <ol className="mt-4 flex flex-col gap-2">
-                {ranked.map((p, i) => (
-                  <li key={p.id} className="flex items-center gap-3 rounded-2xl bg-surface-muted px-3 py-2">
-                    <span className="w-5 text-center text-sm font-black text-soft">{i + 1}</span>
-                    <span className="min-w-0 flex-1 truncate font-semibold text-primary">{displayName(p)}</span>
-                    {p.connected === false && <Pill>{t("lobby.away")}</Pill>}
-                    <span className="font-black text-accent">{p.score}</span>
-                  </li>
-                ))}
-              </ol>
-              <div className="mt-4 flex flex-col gap-2">
-                {storyCards.map((card) => (
-                  <div key={card.kicker} className="rounded-2xl bg-surface-muted px-3 py-3 text-center">
-                    <p className="text-xs font-bold uppercase tracking-widest text-accent">{card.kicker}</p>
-                    <p className="mt-1 font-black text-primary">{card.title}</p>
-                  </div>
-                ))}
-              </div>
             </div>
           )}
         </div>
@@ -430,7 +276,7 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
   }
 
   return (
-    <Screen>
+    <Screen wide>
       <div className="mb-4 text-center">
         <Brand small />
         <p className="mt-2 text-sm font-semibold uppercase tracking-widest text-faint">
@@ -447,7 +293,7 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
           className="mb-5 rounded-3xl bg-surface p-6 text-center ring-1 ring-border"
         >
           <Crown className="mx-auto mb-2 h-10 w-10 text-warning" />
-          <p className="text-sm font-semibold uppercase tracking-widest text-accent">{t("over.winner")}</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-accent">{winnerLabel}</p>
           <div className="mt-2 flex items-center justify-center gap-3">
             <Avatar name={displayName(winner)} id={winner.id} size="lg" />
             <div className="text-left">
@@ -492,6 +338,93 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
         </ul>
       </div>
 
+      {highlightCards.length > 0 && (
+        <div className="mt-5">
+          <p className="mb-2 text-sm font-bold text-soft">{t("over.highlights")}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {highlightCards.map((card, i) => (
+              <HighlightCard key={board.highlights[i].id} {...card} tone={HIGHLIGHT_TONES[i % HIGHLIGHT_TONES.length]} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {compare && board.mine?.length > 0 && (
+        <div className="mt-5 rounded-3xl bg-surface p-4 ring-1 ring-border">
+          <p className="text-xs font-bold uppercase tracking-widest text-accent">{t("over.tasteKicker")}</p>
+          <ul className="mt-3 flex flex-col gap-2">
+            {board.mine.map((row) => (
+              <li key={row.id} className="flex items-center gap-3">
+                <span className="min-w-0 flex-1 truncate font-semibold text-primary">{row.name}</span>
+                <span className="relative h-3 w-28 overflow-hidden rounded-full bg-surface-muted">
+                  <span
+                    className="absolute inset-y-0 left-0 rounded-full bg-[#53bfcc]"
+                    style={{ width: `${Math.max(8, pct(row.rate))}%` }}
+                  />
+                </span>
+                <span className="w-12 text-right text-sm font-black text-accent">{pct(row.rate)}%</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {!compare && board.couples?.length > 0 && (
+        <div className="mt-5 rounded-3xl bg-surface p-4 ring-1 ring-border">
+          <p className="text-xs font-bold uppercase tracking-widest text-accent">{t("over.coupleKicker")}</p>
+          <ul className="mt-3 flex flex-col gap-3">
+            {board.couples.map((pair) => (
+              <li key={`${pair.a}-${pair.b}`} className="rounded-2xl bg-surface-muted px-3 py-3">
+                <p className="font-black text-primary">
+                  {pair.aName} · {pair.bName}
+                </p>
+                <p className="mt-1 text-sm text-muted">
+                  {t("over.coupleLine", { a: pair.aName, b: pair.bName, pct: pct(pair.aRate) })}
+                </p>
+                <p className="text-sm text-muted">
+                  {t("over.coupleLine", { a: pair.bName, b: pair.aName, pct: pct(pair.bRate) })}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {compare && board.pairs?.length > 0 && (
+        <div className="mt-5 rounded-3xl bg-surface p-4 ring-1 ring-border">
+          <p className="text-xs font-bold uppercase tracking-widest text-accent">{t("over.tasteFactorKicker")}</p>
+          <ul className="mt-3 flex flex-col gap-2">
+            {board.pairs.map((pair) => (
+              <li key={`${pair.a}-${pair.b}`} className="flex items-center justify-between gap-3 rounded-2xl bg-surface-muted px-3 py-2">
+                <span className="min-w-0 truncate font-semibold text-primary">
+                  {pair.aName} · {pair.bName}
+                </span>
+                <span className="shrink-0 font-black text-accent">{pct(pair.rate)}%</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {(board.chart?.people || []).length >= 2 && (
+        <div className="mt-5 rounded-3xl bg-surface p-4 ring-1 ring-border">
+          <p className="text-xs font-bold uppercase tracking-widest text-accent">
+            {compare ? t("over.chartHeat") : t("over.coupleKicker")}
+          </p>
+          <p className="mt-1 text-sm text-muted">{compare ? t("over.chartHintCompare") : t("over.chartHintClassic")}</p>
+          <div className="mt-3">
+            <CompatibilityHeatmap chart={board.chart} youLabel={myId} directed={!compare} />
+            {!compare && (board.chart?.people || []).length >= 3 && (
+              <div className="mt-4">
+                <RelationshipWeb chart={board.chart} tones={playerTones} />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {!compare && <KnowsRadarBlock axes={board.radarAxes} t={t} />}
+
       <div className="mt-5">
         <p className="mb-2 text-sm font-bold text-soft">{t("over.stories")}</p>
         {storyCards.length === 0 ? (
@@ -504,10 +437,7 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
               <StoryCard key={card.kicker} {...card} />
             ))}
             {revealed < storyCards.length && (
-              <Button
-                variant="secondary"
-                onClick={() => setRevealed((n) => n + 1)}
-              >
+              <Button variant="secondary" onClick={() => setRevealed((n) => n + 1)}>
                 {revealed === 0 ? t("over.reveal") : t("over.nextStory")}
               </Button>
             )}
@@ -529,5 +459,21 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
         </Button>
       </div>
     </Screen>
+  );
+}
+
+function KnowsRadarBlock({ axes, t }) {
+  const usable = (axes || []).filter((axis) => axis.hasKnowsMe || axis.hasIKnow);
+  if (usable.length < 3) return null;
+  return (
+    <div className="mt-5 rounded-3xl bg-surface p-4 ring-1 ring-border">
+      <p className="text-xs font-bold uppercase tracking-widest text-accent">{t("over.chartRadar")}</p>
+      <p className="mt-1 text-sm text-muted">{t("over.chartHintRadar")}</p>
+      <div className="mt-2 flex justify-center gap-4 text-xs font-bold">
+        <span className="text-[#2a7f8a]">{t("over.radarKnowsMe")}</span>
+        <span className="text-[#a34468]">{t("over.radarIKnow")}</span>
+      </div>
+      <KnowsRadar axes={axes} />
+    </div>
   );
 }

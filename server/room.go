@@ -960,19 +960,24 @@ func (r *Room) addBond(store map[string]*Bond, key, knower, known string, matche
 }
 
 func (r *Room) bondList() []Bond {
-	return bondValues(r.bonds, r.playerName)
+	return r.seatedBondValues(r.bonds)
 }
 
 func (r *Room) deckBondList() []Bond {
-	return bondValues(r.deckBonds, r.playerName)
+	return r.seatedBondValues(r.deckBonds)
 }
 
-func bondValues(store map[string]*Bond, nameOf func(string) string) []Bond {
+// seatedBondValues keeps stories about people still at the table. A player who
+// tapped Leave is gone from the ranking, so their guesses drop out too.
+func (r *Room) seatedBondValues(store map[string]*Bond) []Bond {
 	out := make([]Bond, 0, len(store))
 	for _, bond := range store {
+		if r.players[bond.Knower] == nil || r.players[bond.Known] == nil {
+			continue
+		}
 		cp := *bond
-		cp.KnowerName = nameOf(bond.Knower)
-		cp.KnownName = nameOf(bond.Known)
+		cp.KnowerName = r.playerName(bond.Knower)
+		cp.KnownName = r.playerName(bond.Known)
 		out = append(out, cp)
 	}
 	sort.Slice(out, func(i, j int) bool {
