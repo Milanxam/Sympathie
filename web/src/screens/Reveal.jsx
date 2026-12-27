@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, Crown, Eye, FastForward, Flag, Megaphone, Star } from "lucide-react";
 import { Screen, Brand, Button, Avatar, Lightbox, SafeImage, useCardTones, usePlayerTones } from "../components/ui.jsx";
 import { useI18n } from "../i18n.js";
-import { resolveSrc } from "../net.js";
+import { thumbSrc } from "../net.js";
 import { seatedRanking } from "../ranking.js";
 import PersonalReveal from "./PersonalReveal.jsx";
 
@@ -17,7 +17,7 @@ const WINNER_MS = 3000;
 
 function Face({ card }) {
   if (card?.type === "image") {
-    return <SafeImage src={resolveSrc(card.src)} alt="" className="h-full w-full" imgClassName="h-full w-full object-cover" />;
+    return <SafeImage src={thumbSrc(card.src, 240)} alt="" className="h-full w-full" imgClassName="h-full w-full object-cover" />;
   }
   if (card?.emoji) {
     return (

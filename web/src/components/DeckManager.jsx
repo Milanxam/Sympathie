@@ -19,7 +19,7 @@ import {
 import { MAX_DECK_CARDS, PEOPLE_DECK_ID, deckIcon, deckPlayable, emojiDeckPresets, isCustomDeck, isPeopleDeck, isPremadeDeck, loadCreatedDecks, newCardId, newId, peopleDeckFromPlayers, promptSuggestions, saveCreatedDecks, scenarioDeckPresets, scenarioIdForDeck } from "../decks.js";
 import { assignTones, deckToneOrder, swatches } from "../theme.js";
 import { useI18n } from "../i18n.js";
-import { uploadImage, resolveSrc, importSearchedImage, searchBoard } from "../net.js";
+import { uploadImage, thumbSrc, importSearchedImage, searchBoard, downscaleImage } from "../net.js";
 import { useAuth } from "../auth.js";
 import AccountBox from "./AccountBox.jsx";
 import { useFeatures } from "../features.js";
@@ -650,7 +650,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
               >
                 {c.type === "image" ? (
                   <SafeImage
-                    src={resolveSrc(c.src)}
+                    src={thumbSrc(c.src, 240)}
                     alt={c.label || ""}
                     className="h-full w-full"
                     imgClassName="h-full w-full object-cover"
@@ -867,7 +867,7 @@ export default function DeckManager({ decks, activeDeckId, players, onChange, on
                     >
                       {c.type === "image" ? (
                         <SafeImage
-                          src={resolveSrc(c.src)}
+                          src={thumbSrc(c.src, 128)}
                           alt=""
                           className="h-11 w-11"
                           imgClassName="h-full w-full object-cover"
@@ -1321,7 +1321,7 @@ function CardFan({ cards }) {
             >
               {photo ? (
                 <SafeImage
-                  src={resolveSrc(card.src)}
+                  src={thumbSrc(card.src, 240)}
                   alt=""
                   className="pro-preview-fan-photo"
                   imgClassName="h-full w-full object-cover"
@@ -1351,9 +1351,23 @@ function PhotoCreate({ disabled, onCreate, t }) {
   const [previews, setPreviews] = useState([]);
 
   useEffect(() => {
-    const urls = files.map((file) => URL.createObjectURL(file));
-    setPreviews(urls);
-    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+    let gone = false;
+    const urls = [];
+    (async () => {
+      const next = [];
+      for (const file of files) {
+        const small = await downscaleImage(file, 160, 0.72);
+        if (gone) return;
+        const url = URL.createObjectURL(small);
+        urls.push(url);
+        next.push(url);
+      }
+      if (!gone) setPreviews(next);
+    })();
+    return () => {
+      gone = true;
+      urls.forEach((url) => URL.revokeObjectURL(url));
+    };
   }, [files]);
 
   function pick(list) {

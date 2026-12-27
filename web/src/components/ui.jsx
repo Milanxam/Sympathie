@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Image as ImageIcon, X } from "lucide-react";
-import { resolveSrc } from "../net.js";
+import { resolveSrc, thumbSrc } from "../net.js";
 import { useI18n } from "../i18n.js";
 import { assignTones, playerToneOrder, swatchFor, swatchInk } from "../theme.js";
 
@@ -16,6 +16,7 @@ export function SafeImage({
   onLoad,
   onError,
   draggable = false,
+  loading = "lazy",
   ...rest
 }) {
   const [status, setStatus] = useState("loading");
@@ -50,7 +51,7 @@ export function SafeImage({
           ref={imgRef}
           src={src}
           alt={alt}
-          loading="eager"
+          loading={loading}
           decoding="async"
           referrerPolicy="no-referrer"
           draggable={draggable}
@@ -246,7 +247,7 @@ export function CardMedia({ card, size = "md", className = "", imgClassName = ""
   if (card.type === "image") {
     return (
       <SafeImage
-        src={resolveSrc(card.src)}
+        src={thumbSrc(card.src, size === "lg" || size === "fill" ? 320 : 160)}
         alt={card.label || ""}
         className={`shrink-0 overflow-hidden ring-1 ring-border ${box} ${className}`}
         imgClassName={`h-full w-full object-cover ${imgClassName}`}
@@ -399,6 +400,7 @@ function ZoomableImage({ src, alt }) {
         alt={alt}
         className="max-h-[min(62dvh,560px)] w-full bg-transparent"
         imgClassName="max-h-[min(62dvh,560px)] w-full select-none object-contain"
+        loading="eager"
         style={{
           transform: `translate(${t.x}px, ${t.y}px) scale(${t.scale})`,
           touchAction: "none",

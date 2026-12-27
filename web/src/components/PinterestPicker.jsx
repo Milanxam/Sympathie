@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CheckCheck, Plus, Search, X } from "lucide-react";
 import { SafeImage, Spinner } from "./ui.jsx";
+import { pinThumbUrl } from "../net.js";
 import PinCountSlider, { PIN_COUNT_DEFAULT, PIN_COUNT_FREE } from "./PinCountSlider.jsx";
 import { useI18n } from "../i18n.js";
 import { searchImages } from "../net.js";
@@ -192,10 +193,11 @@ export default function PinterestPicker({ onAdd, onSave, disabled, addLabel, emb
                 }`}
               >
                 <SafeImage
-                  src={item.image}
+                  src={pinThumbUrl(item.image)}
                   alt={item.title || ""}
                   className="h-full w-full"
                   imgClassName="h-full w-full object-cover"
+                  loading="lazy"
                 />
                 <span
                   className={`absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full text-sm font-black shadow ${

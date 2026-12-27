@@ -101,6 +101,8 @@ export default function Home({
             <img
               src="/home-mark.webp"
               alt={t("home.artAlt")}
+              width={768}
+              height={451}
               decoding="async"
               fetchpriority="high"
               className={

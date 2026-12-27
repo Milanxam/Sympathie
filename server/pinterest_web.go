@@ -216,7 +216,14 @@ func (p *pinWeb) searchPins(ctx context.Context, query string, limit int) ([]pin
 	var bookmark string
 	var pool []pinCandidate
 	seen := map[string]bool{}
-	for page := 0; page < pinSearchPages && len(pool) < pinPoolSize; page++ {
+	need := limit + 40
+	if need < 80 {
+		need = 80
+	}
+	if need > pinPoolSize {
+		need = pinPoolSize
+	}
+	for page := 0; page < pinSearchPages && len(pool) < need; page++ {
 		opts := map[string]any{"query": query, "scope": "pins"}
 		if bookmark != "" {
 			opts["bookmarks"] = []string{bookmark}
@@ -228,7 +235,7 @@ func (p *pinWeb) searchPins(ctx context.Context, query string, limit int) ([]pin
 			}
 			return nil, err
 		}
-		added := collectPins(&pool, seen, decodeWebPins(env.ResourceResponse.Data), pinPoolSize)
+		added := collectPins(&pool, seen, decodeWebPins(env.ResourceResponse.Data), need)
 		next := env.ResourceResponse.Bookmark
 		if added == 0 || next == "" || next == "-end-" || next == bookmark {
 			break
