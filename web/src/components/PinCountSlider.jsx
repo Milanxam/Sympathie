@@ -13,7 +13,7 @@ export default function PinCountSlider({ value, onChange, disabled }) {
   const { t } = useI18n();
   const { premium } = useAuth();
   const { premiumEnabled } = useFeatures();
-  const { openPremium } = usePremiumSheet();
+  const { showFreeLimit } = usePremiumSheet();
   const premiumOn = premiumEnabled && premium;
   const cap = premiumEnabled ? PIN_COUNT_MAX : PIN_COUNT_FREE;
   const overFree = premiumEnabled && !premium && value > PIN_COUNT_FREE;
@@ -56,7 +56,7 @@ export default function PinCountSlider({ value, onChange, disabled }) {
       {overFree && (
         <button
           type="button"
-          onClick={openPremium}
+          onClick={() => showFreeLimit({ kind: "pins", limit: PIN_COUNT_FREE })}
           className="mt-2 min-h-11 w-full rounded-xl bg-surface px-3 text-sm font-bold text-primary ring-1 ring-border"
         >
           {t("pin.needPremium")}

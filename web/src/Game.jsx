@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { LogOut } from "lucide-react";
 import { useGame } from "./useGame.js";
 import { useAuth } from "./auth.js";
+import { useFeatures } from "./features.js";
+import { usePremiumSheet } from "./premium.jsx";
 import { useI18n } from "./i18n.js";
 import { Screen, Brand, Button, ConnectionBadge, Spinner, TonesProvider } from "./components/ui.jsx";
 import Lobby from "./screens/Lobby.jsx";
@@ -94,6 +96,8 @@ export default function Game({ code, name, playerId, onLeave }) {
   const game = useGame(code, name, playerId);
   const { state, status, roomFull } = game;
   const { email, premium, ready, ratingPromptShown, markRatingPromptShown } = useAuth();
+  const { premiumEnabled } = useFeatures();
+  const { showFreeLimit } = usePremiumSheet();
   const [joinSlow, setJoinSlow] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
   const [rateAfterLeave, setRateAfterLeave] = useState(false);
@@ -123,6 +127,12 @@ export default function Game({ code, name, playerId, onLeave }) {
     // Re-check the host account after sign-in or a premium unlock.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [email, premium]);
+
+  useEffect(() => {
+    if (!roomFull || !premiumEnabled || premium) return;
+    if (roomFull > 6) return;
+    showFreeLimit({ kind: "players", limit: roomFull });
+  }, [roomFull, premiumEnabled, premium, showFreeLimit]);
 
   function handleLeave() {
     setConfirmExit(false);

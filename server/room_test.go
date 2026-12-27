@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -590,6 +591,48 @@ func TestFreeRoomRejectsSeventhPlayer(t *testing.T) {
 		}
 	default:
 		t.Fatal("no full message")
+	}
+}
+
+func TestCustomDeckCardsClipToHostPlan(t *testing.T) {
+	r := NewRoom("1234", func() {})
+	host := &Client{id: "hosthost"}
+	r.hostID = host.id
+	cards := make([]Card, 120)
+	for i := range cards {
+		cards[i] = Card{ID: fmt.Sprintf("card%04d", i), Type: "emoji", Label: "Card"}
+	}
+	r.handle(envelope{client: host, msg: Incoming{Type: "setDecks", Decks: []Deck{
+		{ID: "deckcustom", Name: "Custom", Cards: cards},
+		{ID: "countries", PresetID: "countries", Name: "Countries", Cards: cards},
+	}}})
+	if len(r.decks) != 2 {
+		t.Fatalf("kept %d decks", len(r.decks))
+	}
+	if len(r.decks[0].Cards) != freeCustomDeckCards {
+		t.Fatalf("free custom deck kept %d cards, want %d", len(r.decks[0].Cards), freeCustomDeckCards)
+	}
+	if len(r.decks[1].Cards) != 120 {
+		t.Fatalf("built-in deck was clipped to %d", len(r.decks[1].Cards))
+	}
+	r.hostPremium = true
+	proCards := make([]Card, 260)
+	for i := range proCards {
+		proCards[i] = Card{ID: fmt.Sprintf("pro%04d", i), Type: "emoji", Label: "Card"}
+	}
+	r.handle(envelope{client: host, msg: Incoming{Type: "setDecks", Decks: []Deck{
+		{ID: "deckcustom", Name: "Custom", Cards: proCards},
+		{ID: "countries", PresetID: "countries", Name: "Countries", Cards: proCards},
+	}}})
+	wantCustom := premiumCustomDeckCards
+	if !premiumEnabled {
+		wantCustom = freeCustomDeckCards
+	}
+	if len(r.decks[0].Cards) != wantCustom {
+		t.Fatalf("pro custom deck kept %d cards, want %d", len(r.decks[0].Cards), wantCustom)
+	}
+	if len(r.decks[1].Cards) != 260 {
+		t.Fatalf("built-in deck was clipped to %d", len(r.decks[1].Cards))
 	}
 }
 

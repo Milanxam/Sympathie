@@ -30,6 +30,12 @@ export const PEOPLE_DECK_ID = "lobby-people";
 export const MAX_ROUND_CARDS = 12;
 // Countries uses every Unicode country flag, which is more than the old 200-card cap.
 export const MAX_DECK_CARDS = 300;
+export const FREE_CUSTOM_DECK_CARDS = 100;
+export const PREMIUM_CUSTOM_DECK_CARDS = 250;
+
+export function customDeckCardCap(premium) {
+  return premium ? PREMIUM_CUSTOM_DECK_CARDS : FREE_CUSTOM_DECK_CARDS;
+}
 export const MAX_DECK_REROLLS = 3;
 
 function cardKey(card) {
@@ -782,7 +788,7 @@ function cleanStoredDeck(deck) {
     name: String(deck.name).slice(0, 40),
     icon: typeof deck.icon === "string" ? deck.icon.slice(0, 8) : "",
     prompt: typeof deck.prompt === "string" ? deck.prompt.slice(0, 160) : "",
-    cards: (Array.isArray(deck.cards) ? deck.cards : []).filter(validCard).slice(0, MAX_DECK_CARDS),
+    cards: (Array.isArray(deck.cards) ? deck.cards : []).filter(validCard).slice(0, isCustomDeck(deck) ? PREMIUM_CUSTOM_DECK_CARDS : MAX_DECK_CARDS),
   };
 }
 
