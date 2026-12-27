@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, X } from "lucide-react";
 import { useAuth } from "./auth.js";
 import { useFeatures } from "./features.js";
@@ -6,22 +7,36 @@ import { useI18n } from "./i18n.js";
 
 const PremiumContext = createContext(null);
 
+// Limits this branch actually grants. Custom decks stay at 300 cards for free
+// and Pro here, so the unlocked list only names the caps Pro raises.
+const PRO_UNLOCK_PLAYERS = 16;
+const PRO_UNLOCK_DECKS = 30;
+const PRO_UNLOCK_PINS = 200;
+
 export function PremiumProvider({ children }) {
   const { premiumEnabled } = useFeatures();
   const [open, setOpen] = useState(false);
+  const [unlockedOpen, setUnlockedOpen] = useState(false);
   const openPremium = useCallback(() => {
     if (!premiumEnabled) return;
     setOpen(true);
   }, [premiumEnabled]);
   const closePremium = useCallback(() => setOpen(false), []);
+  const showProUnlocked = useCallback(() => {
+    if (!premiumEnabled) return;
+    setOpen(false);
+    setUnlockedOpen(true);
+  }, [premiumEnabled]);
+  const closeProUnlocked = useCallback(() => setUnlockedOpen(false), []);
   const value = useMemo(
-    () => ({ open, openPremium, closePremium }),
-    [open, openPremium, closePremium]
+    () => ({ open, openPremium, closePremium, showProUnlocked }),
+    [open, openPremium, closePremium, showProUnlocked]
   );
   return (
     <PremiumContext.Provider value={value}>
       {children}
-      {premiumEnabled && open && <PremiumSheet onClose={closePremium} />}
+      {premiumEnabled && open && <PremiumSheet onClose={closePremium} onUnlocked={showProUnlocked} />}
+      {premiumEnabled && unlockedOpen && <ProUnlockedPopup onClose={closeProUnlocked} />}
     </PremiumContext.Provider>
   );
 }
@@ -32,7 +47,86 @@ export function usePremiumSheet() {
   return ctx;
 }
 
-function PremiumSheet({ onClose }) {
+function ProUnlockedPopup({ onClose }) {
+  const { t } = useI18n();
+  const dialogRef = useRef(null);
+  const items = [
+    t("premium.unlockedPlayers", { players: PRO_UNLOCK_PLAYERS }),
+    t("premium.unlockedDecks", { decks: PRO_UNLOCK_DECKS }),
+    t("premium.unlockedPins", { pins: PRO_UNLOCK_PINS }),
+    t("premium.unlockedProDecks", {
+      night: t("scenario.night-out"),
+      jobs: t("scenario.dream-jobs"),
+      travel: t("scenario.travel"),
+    }),
+  ];
+
+  useEffect(() => {
+    dialogRef.current?.querySelector("button")?.focus();
+    function onKey(e) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[90] flex items-end justify-center bg-overlay p-4 sm:items-center"
+      onClick={onClose}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pro-unlocked-title"
+        aria-describedby="pro-unlocked-body"
+        className="w-full max-w-sm rounded-3xl bg-surface p-5 shadow-lg ring-1 ring-border"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-widest text-accent">{t("premium.badge")}</p>
+            <h2 id="pro-unlocked-title" className="text-lg font-black leading-tight text-primary">
+              {t("premium.unlockedTitle")}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("light.close")}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-muted text-primary ring-1 ring-border"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <p id="pro-unlocked-body" className="mt-2 text-sm leading-relaxed text-muted">
+          {t("premium.unlockedBody")}
+        </p>
+        <ul className="mt-3 space-y-2">
+          {items.map((item) => (
+            <li key={item} className="flex items-start gap-2 text-sm font-semibold leading-snug text-primary">
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+        <button
+          type="button"
+          onClick={onClose}
+          className="mt-5 min-h-12 w-full rounded-2xl bg-accent px-3 text-sm font-black text-on-accent shadow-md ring-1 ring-border hover:bg-[var(--color-accent-hover)]"
+        >
+          {t("premium.unlockedClose")}
+        </button>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+function PremiumSheet({ onClose, onUnlocked }) {
   const { t } = useI18n();
   const { email, premium, canManage, requestCode, verify, startCheckout, applyPromo, openPortal, refresh } = useAuth();
   const [plan, setPlan] = useState("year");
@@ -101,8 +195,12 @@ function PremiumSheet({ onClose }) {
     try {
       const data = await applyPromo(typed);
       if (data.premium) {
-        await refresh();
-        onClose();
+        try {
+          await refresh();
+        } catch {
+          /* Pro is already granted; the popup should still open. */
+        }
+        onUnlocked();
         return;
       }
       if (data.kind === "percent") {
@@ -128,8 +226,12 @@ function PremiumSheet({ onClose }) {
         return;
       }
       if (data.premium) {
-        await refresh();
-        onClose();
+        try {
+          await refresh();
+        } catch {
+          /* Pro is already granted; the popup should still open. */
+        }
+        onUnlocked();
         return;
       }
       setError(t("premium.checkoutFailed"));
