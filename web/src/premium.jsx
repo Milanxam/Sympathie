@@ -92,10 +92,10 @@ function FreeLimitPopup({ notice, onClose, onSeePro }) {
         className="w-full max-w-sm rounded-3xl bg-surface p-5 shadow-lg ring-1 ring-border"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id="free-limit-title" className="text-lg font-black text-primary">
+        <h2 id="free-limit-title" className="text-center text-lg font-black text-primary">
           {t("premium.limitTitle")}
         </h2>
-        <p id="free-limit-body" className="mt-2 text-sm leading-relaxed text-muted">
+        <p id="free-limit-body" className="mt-2 text-center text-sm leading-relaxed text-muted">
           {limitCopy(t, notice)}
         </p>
         <div className="mt-5 flex flex-col gap-2">
@@ -103,7 +103,7 @@ function FreeLimitPopup({ notice, onClose, onSeePro }) {
             <button
               type="button"
               onClick={onSeePro}
-              className="see-pro-button min-h-11 w-full rounded-xl px-3 py-2 text-sm font-bold text-on-accent ring-1 ring-border"
+              className="min-h-11 w-full rounded-2xl bg-accent px-4 py-2.5 text-[15px] font-bold text-on-accent shadow-md ring-1 ring-border hover:bg-[var(--color-accent-hover)]"
             >
               {t("premium.buy")}
             </button>
