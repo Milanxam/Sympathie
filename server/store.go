@@ -81,19 +81,23 @@ func OpenStore(path string) (*Store, error) {
 	_, _ = db.Exec(`ALTER TABLE users ADD COLUMN stripe_subscription TEXT`)
 	_, _ = db.Exec(`ALTER TABLE users ADD COLUMN premium_lifetime INTEGER NOT NULL DEFAULT 0`)
 	_, _ = db.Exec(`ALTER TABLE users ADD COLUMN rating_prompt_shown INTEGER NOT NULL DEFAULT 0`)
+	_, _ = db.Exec(`ALTER TABLE promo_redemptions ADD COLUMN code TEXT`)
+	_, _ = db.Exec(`ALTER TABLE promo_pending ADD COLUMN code TEXT`)
 	if _, err := db.Exec(`
 		CREATE TABLE IF NOT EXISTS promo_redemptions (
 			code_hash TEXT NOT NULL,
 			user_id TEXT NOT NULL,
 			kind TEXT NOT NULL,
 			created_at INTEGER NOT NULL,
+			code TEXT,
 			PRIMARY KEY (code_hash, user_id)
 		);
 		CREATE TABLE IF NOT EXISTS promo_pending (
 			session_id TEXT PRIMARY KEY,
 			code_hash TEXT NOT NULL,
 			user_id TEXT NOT NULL,
-			created_at INTEGER NOT NULL
+			created_at INTEGER NOT NULL,
+			code TEXT
 		);
 		CREATE TABLE IF NOT EXISTS ratings (
 			id TEXT PRIMARY KEY,
@@ -278,7 +282,7 @@ func (s *Store) promoUserRedeemed(codeHash, userID string) (bool, error) {
 	return n > 0, err
 }
 
-func (s *Store) grantLifetimePromo(userID, codeHash string, maxUses int) error {
+func (s *Store) grantLifetimePromo(userID, codeHash, code string, maxUses int) error {
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
@@ -302,11 +306,16 @@ func (s *Store) grantLifetimePromo(userID, codeHash string, maxUses int) error {
 			}
 		}
 		if _, err := tx.Exec(
-			`INSERT INTO promo_redemptions (code_hash, user_id, kind, created_at) VALUES (?, ?, ?, ?)`,
-			codeHash, userID, promoKindLifetime, time.Now().Unix(),
+			`INSERT INTO promo_redemptions (code_hash, user_id, kind, created_at, code) VALUES (?, ?, ?, ?, ?)`,
+			codeHash, userID, promoKindLifetime, time.Now().Unix(), strings.TrimSpace(code),
 		); err != nil {
 			return err
 		}
+	} else if strings.TrimSpace(code) != "" {
+		_, _ = tx.Exec(
+			`UPDATE promo_redemptions SET code=? WHERE code_hash=? AND user_id=? AND (code IS NULL OR code='')`,
+			strings.TrimSpace(code), codeHash, userID,
+		)
 	}
 	if _, err := tx.Exec(`UPDATE users SET premium=1, premium_lifetime=1 WHERE id=?`, userID); err != nil {
 		return err
@@ -314,10 +323,10 @@ func (s *Store) grantLifetimePromo(userID, codeHash string, maxUses int) error {
 	return tx.Commit()
 }
 
-func (s *Store) savePromoPending(sessionID, codeHash, userID string) error {
+func (s *Store) savePromoPending(sessionID, codeHash, userID, code string) error {
 	_, err := s.db.Exec(
-		`INSERT OR REPLACE INTO promo_pending (session_id, code_hash, user_id, created_at) VALUES (?, ?, ?, ?)`,
-		sessionID, codeHash, userID, time.Now().Unix(),
+		`INSERT OR REPLACE INTO promo_pending (session_id, code_hash, user_id, created_at, code) VALUES (?, ?, ?, ?, ?)`,
+		sessionID, codeHash, userID, time.Now().Unix(), strings.TrimSpace(code),
 	)
 	return err
 }
@@ -329,7 +338,8 @@ func (s *Store) redeemPendingPromo(sessionID, userID string) error {
 	}
 	defer tx.Rollback()
 	var codeHash, pendingUser string
-	err = tx.QueryRow(`SELECT code_hash, user_id FROM promo_pending WHERE session_id=?`, sessionID).Scan(&codeHash, &pendingUser)
+	var code sql.NullString
+	err = tx.QueryRow(`SELECT code_hash, user_id, code FROM promo_pending WHERE session_id=?`, sessionID).Scan(&codeHash, &pendingUser, &code)
 	if err == sql.ErrNoRows {
 		return nil
 	}
@@ -340,8 +350,8 @@ func (s *Store) redeemPendingPromo(sessionID, userID string) error {
 		return nil
 	}
 	if _, err := tx.Exec(
-		`INSERT OR IGNORE INTO promo_redemptions (code_hash, user_id, kind, created_at) VALUES (?, ?, ?, ?)`,
-		codeHash, userID, promoKindPercent, time.Now().Unix(),
+		`INSERT OR IGNORE INTO promo_redemptions (code_hash, user_id, kind, created_at, code) VALUES (?, ?, ?, ?, ?)`,
+		codeHash, userID, promoKindPercent, time.Now().Unix(), strings.TrimSpace(code.String),
 	); err != nil {
 		return err
 	}

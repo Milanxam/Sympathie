@@ -8,6 +8,16 @@ import { usePremiumSheet } from "./premium.jsx";
 
 // Game pulls in the lobby, ranking, and charts. Home stays in the first load.
 const Game = lazy(() => import("./Game.jsx"));
+const OwnerDashboard = lazy(() => import("./screens/OwnerDashboard.jsx"));
+
+function isOwnerPath() {
+  try {
+    const path = (window.location.pathname || "/").replace(/\/+$/, "") || "/";
+    return path === "/owner";
+  } catch {
+    return false;
+  }
+}
 
 function warmGame() {
   import("./Game.jsx");
@@ -132,6 +142,22 @@ export default function App() {
   const { premiumEnabled } = useFeatures();
   const { showProUnlocked } = usePremiumSheet();
   const [premiumNote, setPremiumNote] = useState("");
+
+  if (isOwnerPath()) {
+    return (
+      <Suspense
+        fallback={
+          <Screen>
+            <div className="flex flex-1 flex-col items-center justify-center gap-3">
+              <Spinner />
+            </div>
+          </Screen>
+        }
+      >
+        <OwnerDashboard />
+      </Suspense>
+    );
+  }
 
   useEffect(() => {
     if (!premiumEnabled || !ready || !email) return undefined;

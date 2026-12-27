@@ -75,7 +75,7 @@ func handleBillingCheckout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if promo.Kind == promoKindPercent && sessionID != "" {
-		_ = accounts.savePromoPending(sessionID, promo.Hash, user.ID)
+		_ = accounts.savePromoPending(sessionID, promo.Hash, user.ID, normalizePromoCode(body.Code))
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"url": checkoutURL})
 }
