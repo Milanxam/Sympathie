@@ -690,6 +690,47 @@ func TestLeaveRemovesPlayerFromSnapshot(t *testing.T) {
 	_ = host
 }
 
+func TestLeaveDropsBondsFromResults(t *testing.T) {
+	r := NewRoom("1234", func() {})
+	r.phase = "ranking"
+	r.rankerID = "ranker01"
+	r.players["ranker01"] = &Player{ID: "ranker01", Name: "Michaela"}
+	r.players["guesser1"] = &Player{ID: "guesser1", Name: "Max"}
+	r.players["guesser2"] = &Player{ID: "guesser2", Name: "Chris"}
+	r.knownNames["ranker01"] = "Michaela"
+	r.knownNames["guesser1"] = "Max"
+	r.knownNames["guesser2"] = "Chris"
+	ranker := &Client{id: "ranker01", send: make(chan []byte, 2)}
+	guesser := &Client{id: "guesser1", send: make(chan []byte, 2)}
+	leaver := &Client{id: "guesser2", send: make(chan []byte, 2)}
+	r.clients[ranker] = true
+	r.clients[guesser] = true
+	r.clients[leaver] = true
+	r.conns[ranker.id] = ranker
+	r.conns[guesser.id] = guesser
+	r.conns[leaver.id] = leaver
+	r.cards = []Card{{ID: "c1"}, {ID: "c2"}}
+	r.lockedIn["ranker01"] = []string{"c1", "c2"}
+	r.lockedIn["guesser1"] = []string{"c1", "c2"}
+	r.lockedIn["guesser2"] = []string{"c2", "c1"}
+	r.maybeFinalize()
+	if len(r.bondList()) != 2 {
+		t.Fatalf("bonds before leave = %#v", r.bondList())
+	}
+	r.phase = "gameOver"
+	r.handle(envelope{client: leaver, msg: Incoming{Type: "leave"}})
+	bonds := r.bondList()
+	if len(bonds) != 1 {
+		t.Fatalf("bonds after leave = %#v", bonds)
+	}
+	if bonds[0].KnowerName != "Max" || bonds[0].KnownName != "Michaela" {
+		t.Fatalf("remaining bond = %#v", bonds[0])
+	}
+	if strings.Contains(string(r.snapshot()), `"knowerName":"Chris"`) || strings.Contains(string(r.snapshot()), `"knownName":"Chris"`) {
+		t.Fatal("leaver still in result bonds")
+	}
+}
+
 func TestResultsDisconnectKeepsSeat(t *testing.T) {
 	r := NewRoom("1234", func() {})
 	addOnline(r, "hosthost", "Max")
