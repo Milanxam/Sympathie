@@ -45,6 +45,7 @@ export function AuthProvider({ children }) {
   const [canManage, setCanManage] = useState(false);
   const [deckLimit, setDeckLimit] = useState(3);
   const [playerLimit, setPlayerLimit] = useState(6);
+  const [cardLimit, setCardLimit] = useState(100);
   const [ratingPromptShown, setRatingPromptShown] = useState(false);
   const [ready, setReady] = useState(false);
 
@@ -54,6 +55,7 @@ export function AuthProvider({ children }) {
     setCanManage(Boolean(data?.canManage));
     setDeckLimit(Number(data?.deckLimit) || (data?.premium ? 30 : 3));
     setPlayerLimit(Number(data?.playerLimit) || (data?.premium ? 16 : 6));
+    setCardLimit(Number(data?.cardLimit) || (data?.premium ? 250 : 100));
     setRatingPromptShown(Boolean(data?.ratingPromptShown));
   }, []);
 
@@ -205,6 +207,7 @@ export function AuthProvider({ children }) {
       canManage,
       deckLimit,
       playerLimit,
+      cardLimit,
       ratingPromptShown,
       ready,
       requestCode,
@@ -223,7 +226,7 @@ export function AuthProvider({ children }) {
       unshareDeck,
       markRatingPromptShown,
     }),
-    [email, premium, canManage, deckLimit, playerLimit, ratingPromptShown, ready, requestCode, verify, logout, deleteAccount, refresh, startCheckout, applyPromo, openPortal, confirmCheckout, listDecks, saveDeck, deleteDeck, shareDeck, unshareDeck, markRatingPromptShown]
+    [email, premium, canManage, deckLimit, playerLimit, cardLimit, ratingPromptShown, ready, requestCode, verify, logout, deleteAccount, refresh, startCheckout, applyPromo, openPortal, confirmCheckout, listDecks, saveDeck, deleteDeck, shareDeck, unshareDeck, markRatingPromptShown]
   );
 
   return createElement(AuthContext.Provider, { value }, children);

@@ -209,11 +209,51 @@ func TestSaveDeckKeepsCountryFlagCount(t *testing.T) {
 	for i := range cards {
 		cards[i] = Card{ID: fmt.Sprintf("flag%04d", i), Type: "emoji", Emoji: "🏳️", Label: "Country"}
 	}
+	if _, err := st.saveDeck(user, "countries-client", "Countries", "", cards); err != errCardLimit {
+		t.Fatalf("free custom deck should stop at %d cards, got %v", freeCustomDeckCards, err)
+	}
+	cards = cards[:freeCustomDeckCards]
 	saved, err := st.saveDeck(user, "countries-client", "Countries", "", cards)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(saved.Cards) != 260 {
-		t.Fatalf("saved %d cards, want 260", len(saved.Cards))
+	if len(saved.Cards) != freeCustomDeckCards {
+		t.Fatalf("saved %d cards, want %d", len(saved.Cards), freeCustomDeckCards)
+	}
+}
+
+func TestPremiumCustomDeckCardLimit(t *testing.T) {
+	dir := t.TempDir()
+	st, err := OpenStore(filepath.Join(dir, "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	user, err := st.ensureUser("pro-cards@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.setPremium(user.ID); err != nil {
+		t.Fatal(err)
+	}
+	cards := make([]Card, premiumCustomDeckCards+1)
+	for i := range cards {
+		cards[i] = Card{ID: fmt.Sprintf("card%04d", i), Type: "emoji", Emoji: "🏳️", Label: "Card"}
+	}
+	if premiumEnabled {
+		if _, err := st.saveDeck(user, "pro-deck", "Pro deck", "", cards); err != errCardLimit {
+			t.Fatalf("pro custom deck should stop at %d cards, got %v", premiumCustomDeckCards, err)
+		}
+		saved, err := st.saveDeck(user, "pro-deck", "Pro deck", "", cards[:premiumCustomDeckCards])
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(saved.Cards) != premiumCustomDeckCards {
+			t.Fatalf("saved %d cards, want %d", len(saved.Cards), premiumCustomDeckCards)
+		}
+		return
+	}
+	if _, err := st.saveDeck(user, "pro-deck", "Pro deck", "", cards[:freeCustomDeckCards+1]); err != errCardLimit {
+		t.Fatalf("premium is hidden, so the free card limit should stay, got %v", err)
 	}
 }
