@@ -168,6 +168,11 @@ the site when the Render address changes.
      Restart the server after changing it. Local runs also accept the
      test-only codes `PIKOTESTLIFE` and `PIKOTEST50`. Those are not
      production secrets and they stay off on Render.
+   - `OWNER_DASHBOARD_SECRET` to open the private owner dashboard at
+     `/owner`. Leave it empty to keep the dashboard closed. Put the
+     value only in the host environment, not in the repo. Restart the
+     server after changing it. The dashboard lists stored reviews,
+     accounts with created time and Pro status, and used promo codes.
    The free instance sleeps when idle and its disk is replaced on a new
    deploy, which clears accounts and pictures. To keep them, add a Render disk
    mounted at `/var/data` and set `DATA_DIR=/var/data`.
@@ -266,5 +271,8 @@ and account-deletion pages live at `/privacy.html`, `/support.html`, and
   VAT. That matches a German Kleinunternehmer, who does not charge VAT.
 - Promo codes are checked on the server. Add them with `PIKO_PROMO_CODES`
   on the host. Do not commit real codes.
+- The owner dashboard at `/owner` stays closed until
+  `OWNER_DASHBOARD_SECRET` is set on the server. It is not linked from
+  the game.
 - The join code is still 4 digits. Collision and guessing remain possible;
   rooms live only in memory on one instance.

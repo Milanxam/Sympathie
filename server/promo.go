@@ -240,7 +240,7 @@ func handleBillingPromo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if def.Kind == promoKindLifetime {
-		if err := accounts.grantLifetimePromo(user.ID, def.Hash, def.MaxUses); err != nil {
+		if err := accounts.grantLifetimePromo(user.ID, def.Hash, normalizePromoCode(body.Code), def.MaxUses); err != nil {
 			writePromoError(w, err)
 			return
 		}
@@ -276,7 +276,7 @@ func applyCheckoutPromo(user account, code, interval string) (amount string, pro
 		return "", promoDef{}, err
 	}
 	if def.Kind == promoKindLifetime {
-		if err := accounts.grantLifetimePromo(user.ID, def.Hash, def.MaxUses); err != nil {
+		if err := accounts.grantLifetimePromo(user.ID, def.Hash, normalizePromoCode(code), def.MaxUses); err != nil {
 			return "", promoDef{}, err
 		}
 		return "", def, nil
