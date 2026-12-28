@@ -73,11 +73,7 @@ function ProUnlockedPopup({ onClose }) {
     t("premium.unlockedPlayers", { players: PRO_UNLOCK_PLAYERS }),
     t("premium.unlockedDecks", { decks: PRO_UNLOCK_DECKS }),
     t("premium.unlockedPins", { pins: PRO_UNLOCK_PINS }),
-    t("premium.unlockedProDecks", {
-      night: t("scenario.night-out"),
-      jobs: t("scenario.dream-jobs"),
-      travel: t("scenario.travel"),
-    }),
+    t("premium.unlockedProDecks"),
   ];
 
   useEffect(() => {
