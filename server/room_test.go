@@ -801,3 +801,59 @@ func TestResultsDisconnectKeepsSeat(t *testing.T) {
 		t.Fatal("away player was not marked disconnected")
 	}
 }
+
+func TestReturnToLobbyKeepsRoomAndClearsScores(t *testing.T) {
+	r := NewRoom("1234", func() {})
+	host := addOnline(r, "hosthost", "Ada")
+	guest := addOnline(r, "guestgst", "Bea")
+	r.hostID = host.id
+	r.mode = "personal"
+	r.decks = []Deck{{ID: "animals", Name: "Animals", Cards: []Card{{ID: "c1"}}}}
+	r.activeDeckID = "animals"
+	r.players[host.id].Score = 8
+	r.players[guest.id].Score = 5
+	r.players[host.id].Perfects = 1
+	r.round = 2
+	r.rankerID = guest.id
+	r.phase = "gameOver"
+	r.bonds["x"] = &Bond{Knower: host.id, Known: guest.id, Matches: 3, Spots: 5, Rounds: 1}
+	r.handle(envelope{client: guest, msg: Incoming{Type: "returnToLobby"}})
+	if r.phase != "lobby" {
+		t.Fatalf("phase = %s", r.phase)
+	}
+	if r.players[host.id] == nil || r.players[guest.id] == nil {
+		t.Fatal("players left the room")
+	}
+	if r.players[host.id].Score != 0 || r.players[guest.id].Score != 0 || r.players[host.id].Perfects != 0 {
+		t.Fatal("scores were kept")
+	}
+	if r.round != 0 || len(r.bonds) != 0 {
+		t.Fatal("round history was kept")
+	}
+	if r.mode != "personal" || r.activeDeckID != "animals" || len(r.decks) != 1 {
+		t.Fatal("lobby lost the mode or deck")
+	}
+	r.handle(envelope{client: host, msg: Incoming{Type: "setMode", Mode: "classic"}})
+	if r.mode != "classic" {
+		t.Fatal("mode could not change after returning to the lobby")
+	}
+}
+
+func TestPlayAgainFromResultsStartsAFreshGame(t *testing.T) {
+	r := NewRoom("1234", func() {})
+	host := addOnline(r, "hosthost", "Ada")
+	guest := addOnline(r, "guestgst", "Bea")
+	r.hostID = host.id
+	r.players[host.id].Score = 6
+	r.players[guest.id].Score = 4
+	r.round = 3
+	r.phase = "gameOver"
+	r.handle(envelope{client: host, msg: Incoming{Type: "nextRound"}})
+	if r.phase != "prompt" || r.round != 1 {
+		t.Fatalf("phase %s round %d", r.phase, r.round)
+	}
+	if r.players[host.id].Score != 0 || r.players[guest.id].Score != 0 {
+		t.Fatal("play again kept the old scores")
+	}
+	_ = guest
+}
