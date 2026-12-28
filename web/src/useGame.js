@@ -203,6 +203,7 @@ export function useGame(code, name, playerId) {
   );
   const lockIn = useCallback((order) => send({ type: "lockIn", order }), [send]);
   const nextRound = useCallback(() => send({ type: "nextRound" }), [send]);
+  const returnToLobby = useCallback(() => send({ type: "returnToLobby" }), [send]);
   const endGame = useCallback(() => send({ type: "endGame" }), [send]);
   const callOut = useCallback(
     (cardId, owner) => send({ type: "callOut", cardId, owner }),
@@ -243,6 +244,7 @@ export function useGame(code, name, playerId) {
     startRound,
     lockIn,
     nextRound,
+    returnToLobby,
     endGame,
     claimHost,
     skipRound,

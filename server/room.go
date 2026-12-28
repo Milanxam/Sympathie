@@ -500,7 +500,17 @@ func (r *Room) handle(e envelope) {
 		if r.phase != "lobby" && r.phase != "reveal" && r.phase != "gameOver" {
 			return
 		}
+		if r.phase == "gameOver" {
+			r.resetMatch()
+		}
 		r.advanceRound()
+
+	case "returnToLobby": // any seated player, after the game, keeps the room
+		if r.players[e.client.id] == nil || r.phase != "gameOver" {
+			return
+		}
+		r.resetMatch()
+		r.phase = "lobby"
 
 	case "sync": // heartbeat from a client: answer with the state, to them alone
 		if !r.clients[e.client] {
@@ -745,6 +755,27 @@ func (r *Room) nextRanker() string {
 		}
 	}
 	return present[0]
+}
+
+// resetMatch clears scores and round history so the same room can play again.
+// Players, decks, and the chosen mode stay.
+func (r *Room) resetMatch() {
+	for _, p := range r.players {
+		p.Score = 0
+		p.Perfects = 0
+	}
+	r.bonds = make(map[string]*Bond)
+	r.deckBonds = make(map[string]*Bond)
+	r.round = 0
+	r.rankerID = ""
+	r.prompt = ""
+	r.cards = nil
+	r.lockedIn = make(map[string][]string)
+	r.result = nil
+	r.callouts = nil
+	r.calloutSeq = 0
+	r.roundDeckID = ""
+	r.roundDeckName = ""
 }
 
 func (r *Room) personal() bool {

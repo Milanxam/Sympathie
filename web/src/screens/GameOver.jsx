@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Crown, LogOut, RotateCcw, Share2, Star } from "lucide-react";
+import { ChevronDown, Crown, LogOut, RotateCcw, Share2, Star, Undo2 } from "lucide-react";
 import { Screen, Brand, Button, Avatar, Pill, usePlayerTones } from "../components/ui.jsx";
 import { CompatibilityHeatmap, KnowsRadar, RelationshipWeb } from "../components/ResultsChart.jsx";
 import { useI18n } from "../i18n.js";
@@ -90,7 +90,19 @@ function downloadBlob(blob, name) {
 
 const HIGHLIGHT_TONES = ["#f8d0d8", "#dcefe6", "#efe6f0", "#f9e5d8", "#e2e8b8"];
 
-export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
+function StatsFold({ title, children }) {
+  return (
+    <details className="group mt-5 rounded-3xl bg-surface ring-1 ring-border">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-bold text-soft [&::-webkit-details-marker]:hidden">
+        <span>{title}</span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-accent transition group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="px-3 pb-4">{children}</div>
+    </details>
+  );
+}
+
+export default function GameOver({ state, myId, isHost, nextRound, returnToLobby, onLeave }) {
   const { t } = useI18n();
   const playerTones = usePlayerTones();
   const compare = state.mode === "personal";
@@ -124,6 +136,8 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
 
   const winner = ranked[0];
   const topScore = winner?.score ?? 0;
+  const leaders = ranked.filter((p) => (p.score || 0) === topScore);
+  const tied = leaders.length > 1;
   const [revealed, setRevealed] = useState(0);
   const [sharing, setSharing] = useState(false);
   const [shareNote, setShareNote] = useState("");
@@ -294,13 +308,20 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
         >
           <Crown className="mx-auto mb-2 h-10 w-10 text-warning" />
           <p className="text-sm font-semibold uppercase tracking-widest text-accent">{winnerLabel}</p>
-          <div className="mt-2 flex items-center justify-center gap-3">
-            <Avatar name={displayName(winner)} id={winner.id} size="lg" />
-            <div className="text-left">
-              <p className="text-2xl font-black text-primary">{displayName(winner)}</p>
-              <p className="text-sm text-warning">{t("over.points", { score: winner.score })}</p>
+          {tied ? (
+            <div className="mt-2">
+              <p className="text-2xl font-black text-primary">{leaders.map((p) => displayName(p)).join(" · ")}</p>
+              <p className="text-sm text-warning">{t("over.tied")} · {t("over.points", { score: topScore })}</p>
             </div>
-          </div>
+          ) : (
+            <div className="mt-2 flex items-center justify-center gap-3">
+              <Avatar name={displayName(winner)} id={winner.id} size="lg" />
+              <div className="text-left">
+                <p className="text-2xl font-black text-primary">{displayName(winner)}</p>
+                <p className="text-sm text-warning">{t("over.points", { score: winner.score })}</p>
+              </div>
+            </div>
+          )}
         </motion.div>
       )}
 
@@ -339,20 +360,18 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
       </div>
 
       {highlightCards.length > 0 && (
-        <div className="mt-5">
-          <p className="mb-2 text-sm font-bold text-soft">{t("over.highlights")}</p>
+        <StatsFold title={t("over.highlights")}>
           <div className="grid gap-3 sm:grid-cols-2">
             {highlightCards.map((card, i) => (
               <HighlightCard key={board.highlights[i].id} {...card} tone={HIGHLIGHT_TONES[i % HIGHLIGHT_TONES.length]} />
             ))}
           </div>
-        </div>
+        </StatsFold>
       )}
 
       {compare && board.mine?.length > 0 && (
-        <div className="mt-5 rounded-3xl bg-surface p-4 ring-1 ring-border">
-          <p className="text-xs font-bold uppercase tracking-widest text-accent">{t("over.tasteKicker")}</p>
-          <ul className="mt-3 flex flex-col gap-2">
+        <StatsFold title={t("over.tasteKicker")}>
+          <ul className="flex flex-col gap-2 px-1">
             {board.mine.map((row) => (
               <li key={row.id} className="flex items-center gap-3">
                 <span className="min-w-0 flex-1 truncate font-semibold text-primary">{row.name}</span>
@@ -366,13 +385,12 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
               </li>
             ))}
           </ul>
-        </div>
+        </StatsFold>
       )}
 
       {!compare && board.couples?.length > 0 && (
-        <div className="mt-5 rounded-3xl bg-surface p-4 ring-1 ring-border">
-          <p className="text-xs font-bold uppercase tracking-widest text-accent">{t("over.coupleKicker")}</p>
-          <ul className="mt-3 flex flex-col gap-3">
+        <StatsFold title={t("over.coupleKicker")}>
+          <ul className="flex flex-col gap-3">
             {board.couples.map((pair) => (
               <li key={`${pair.a}-${pair.b}`} className="rounded-2xl bg-surface-muted px-3 py-3">
                 <p className="font-black text-primary">
@@ -387,31 +405,30 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
               </li>
             ))}
           </ul>
-        </div>
+        </StatsFold>
       )}
 
       {compare && board.pairs?.length > 0 && (
-        <div className="mt-5 rounded-3xl bg-surface p-4 ring-1 ring-border">
-          <p className="text-xs font-bold uppercase tracking-widest text-accent">{t("over.tasteFactorKicker")}</p>
-          <ul className="mt-3 flex flex-col gap-2">
+        <StatsFold title={t("over.tasteFactorKicker")}>
+          <ul className="flex flex-col gap-2">
             {board.pairs.map((pair) => (
               <li key={`${pair.a}-${pair.b}`} className="flex items-center justify-between gap-3 rounded-2xl bg-surface-muted px-3 py-2">
                 <span className="min-w-0 truncate font-semibold text-primary">
                   {pair.aName} · {pair.bName}
                 </span>
-                <span className="shrink-0 font-black text-accent">{pct(pair.rate)}%</span>
+                <span className="shrink-0 text-right font-black text-accent">
+                  {pct(pair.rate)}%
+                  <span className="mt-0.5 block text-xs font-semibold text-muted">{pair.matches} of {pair.spots}</span>
+                </span>
               </li>
             ))}
           </ul>
-        </div>
+        </StatsFold>
       )}
 
       {(board.chart?.people || []).length >= 2 && (
-        <div className="mt-5 rounded-3xl bg-surface p-4 ring-1 ring-border">
-          <p className="text-xs font-bold uppercase tracking-widest text-accent">
-            {compare ? t("over.chartHeat") : t("over.coupleKicker")}
-          </p>
-          <p className="mt-1 text-sm text-muted">{compare ? t("over.chartHintCompare") : t("over.chartHintClassic")}</p>
+        <StatsFold title={compare ? t("over.chartHeat") : t("over.chartClassic")}>
+          <p className="px-1 text-sm text-muted">{compare ? t("over.chartHintCompare") : t("over.chartHintClassic")}</p>
           <div className="mt-3">
             <CompatibilityHeatmap chart={board.chart} youLabel={myId} directed={!compare} />
             {!compare && (board.chart?.people || []).length >= 3 && (
@@ -420,7 +437,7 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
               </div>
             )}
           </div>
-        </div>
+        </StatsFold>
       )}
 
       {!compare && <KnowsRadarBlock axes={board.radarAxes} t={t} />}
@@ -454,6 +471,9 @@ export default function GameOver({ state, myId, isHost, nextRound, onLeave }) {
             <RotateCcw className="h-5 w-5" /> {t("over.again")}
           </Button>
         )}
+        <Button variant="secondary" onClick={returnToLobby}>
+          <Undo2 className="h-5 w-5" /> {t("over.lobby")}
+        </Button>
         <Button variant="ghost" onClick={onLeave}>
           <LogOut className="h-5 w-5" /> {t("over.leave")}
         </Button>
@@ -466,14 +486,13 @@ function KnowsRadarBlock({ axes, t }) {
   const usable = (axes || []).filter((axis) => axis.hasKnowsMe || axis.hasIKnow);
   if (usable.length < 3) return null;
   return (
-    <div className="mt-5 rounded-3xl bg-surface p-4 ring-1 ring-border">
-      <p className="text-xs font-bold uppercase tracking-widest text-accent">{t("over.chartRadar")}</p>
-      <p className="mt-1 text-sm text-muted">{t("over.chartHintRadar")}</p>
+    <StatsFold title={t("over.chartRadar")}>
+      <p className="px-1 text-sm text-muted">{t("over.chartHintRadar")}</p>
       <div className="mt-2 flex justify-center gap-4 text-xs font-bold">
         <span className="text-[#2a7f8a]">{t("over.radarKnowsMe")}</span>
         <span className="text-[#a34468]">{t("over.radarIKnow")}</span>
       </div>
       <KnowsRadar axes={axes} />
-    </div>
+    </StatsFold>
   );
 }

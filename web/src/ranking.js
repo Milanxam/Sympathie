@@ -150,7 +150,9 @@ function mutualPairs(bonds) {
       bName,
       matches: forward.matches + back.matches,
       spots: forward.spots + back.spots,
-      rate: (forward.matches / forward.spots + back.matches / back.spots) / 2,
+      // Pool both directions. An average of the two rates would drift when
+      // one person guessed the other more often.
+      rate: (forward.matches + back.matches) / (forward.spots + back.spots),
       aRate: aGuessedB.matches / aGuessedB.spots,
       bRate: bGuessedA.matches / bGuessedA.spots,
       gap: Math.abs(aGuessedB.matches / aGuessedB.spots - bGuessedA.matches / bGuessedA.spots),
@@ -262,7 +264,8 @@ export function tableHighlights({ mode, players, bonds, myId }) {
     for (const row of alike) {
       if (betterRate(row, closest)) closest = row;
     }
-    if (closest && alike.length > 1) {
+    const furthest = alike.reduce((worst, row) => (!worst || row.rate < worst.rate ? row : worst), null);
+    if (closest && alike.length > 1 && furthest && closest.rate > furthest.rate) {
       highlights.push({
         id: "taste-table",
         kicker: "over.tasteTableKicker",
@@ -349,7 +352,8 @@ export function tableHighlights({ mode, players, bonds, myId }) {
   for (const row of readers) {
     if (betterRate(row, reader)) reader = row;
   }
-  if (reader) {
+  const weakestReader = readers.reduce((worst, row) => (!worst || row.rate < worst.rate ? row : worst), null);
+  if (reader && readers.length > 1 && weakestReader && reader.rate > weakestReader.rate) {
     highlights.push({
       id: "guesser",
       kicker: "over.bestGuesserKicker",
